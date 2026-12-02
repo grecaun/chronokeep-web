@@ -72,7 +72,7 @@ export interface TeamResultTableProps {
 export interface ResultsTableProps {
     distance: string
     results: TimeResult[]
-    key: number
+    key: string | number
     info: { slug: string | undefined, year: string | undefined }
     show_title: boolean
     search: string

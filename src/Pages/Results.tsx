@@ -780,14 +780,14 @@ function Results() {
                                 </div>
                             }
                             {
-                                shown_distances.filter(isDisplayed).map((distance, index) => {
+                                shown_distances.filter(isDisplayed).map(distance => {
                                     if (state.event!.type === "time") {
                                         return (
                                             <TimeResultsTable
                                                 distance={distance}
                                                 results={current_results[distance]}
                                                 info={info}
-                                                key={index}
+                                                key={distance}
                                                 show_title={distances.length > 1}
                                                 search={state.search}
                                                 sort_by={state.sort_by}
@@ -805,7 +805,7 @@ function Results() {
                                                 distance={distance}
                                                 results={current_results[distance]}
                                                 info={info}
-                                                key={index}
+                                                key={distance}
                                                 show_title={distances.length > 1}
                                                 search={state.search}
                                                 sort_by={state.sort_by}
@@ -823,7 +823,7 @@ function Results() {
                                                 distance={distance}
                                                 results={current_results[distance]}
                                                 info={info}
-                                                key={index}
+                                                key={distance}
                                                 show_title={distances.length > 1}
                                                 search={state.search}
                                                 sort_by={state.sort_by}

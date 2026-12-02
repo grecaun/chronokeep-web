@@ -554,3 +554,81 @@ a.chronokeep-pagination-active:hover {
     display: none;
   }
 }
+/*
+ * Paging for results tables (Parts/PagedTable): small round arrows either side of a table's title and under it,
+ * in the site's slate grey with its red on hover, and a rounded button like them to show every row or go back to pages.
+ */
+.table-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.table-title-text {
+  min-width: 0;
+}
+.table-pages-header {
+  border-bottom-width: 0;
+  padding-bottom: 0 !important;
+}
+.page-arrow {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #dee2e6;
+  border-radius: 50%;
+  background-color: #fff;
+  color: #5c6c7d;
+  font-size: 13px;
+  line-height: 1;
+}
+.page-arrow:hover:not(:disabled) {
+  border-color: #adb5bd;
+  color: rgb(225, 36, 22);
+}
+.page-arrow:focus-visible {
+  outline: 2px solid rgb(225, 36, 22);
+  outline-offset: 2px;
+}
+.page-arrow:disabled {
+  opacity: .35;
+  cursor: default;
+}
+.results-paging {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 2px;
+  color: #5c6c7d;
+  font-size: 14px;
+}
+.results-paging-pages {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.results-paging-page {
+  font-variant-numeric: tabular-nums;
+}
+.results-paging-toggle {
+  padding: 3px 14px;
+  border: 1px solid #dee2e6;
+  border-radius: 999px;
+  background-color: #fff;
+  color: #5c6c7d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.results-paging-toggle:hover {
+  border-color: #adb5bd;
+  color: rgb(225, 36, 22);
+}
+.results-paging-toggle:focus-visible {
+  outline: 2px solid rgb(225, 36, 22);
+  outline-offset: 2px;
+}

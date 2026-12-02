@@ -1,4 +1,6 @@
 import { Component } from 'react';
+import PagedTable from './PagedTable';
+import TableTitle from './TableTitle';
 import { DoubleResultsTableProps } from '../Interfaces/props';
 import { DoubleResult } from '../Interfaces/types';
 import { the_double } from '../Pages/Results';
@@ -178,112 +180,114 @@ class DoubleResultsTable extends Component<DoubleResultsTableProps> {
         const clock_time = rank_by_chip ? "Chip Time" : "Clock Time";
         return (
             <div className="table-responsive-sm m-3" key={the_double} id={the_double}>
-                <table className="table table-sm">
-                    <thead>
-                        <tr>
-                            <th className="table-distance-header text-important text-center" colSpan={10}>{the_double}</th>
-                        </tr>
-                        <tr>
-                            <th className="col-sm text-center">Place</th>
-                            <th className="col-xl">Name</th>
-                            <th className="overflow-hidden-lg col-sm text-center">Age</th>
-                            <th className="overflow-hidden-lg col-sm text-center">Pl</th>
-                            <th className="overflow-hidden-sm col-sm text-center">Gender</th>
-                            <th className="overflow-hidden-sm col-sm text-center">Pl</th>
-                            <th className="overflow-hidden-lg col-lg text-center">{distances[0]}</th>
-                            <th className="overflow-hidden-lg col-lg text-center">{distances[1]}</th>
-                            <th className="overflow-hidden-lg col-lg text-center"><a href="#disclaimer" className="nav-link m-0 p-0">{chip_time}</a></th>
-                            <th className="col-lg text-center">{clock_time}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {
-                            sorted.map(result => {
-                                // Use variables for displaying rank strings so we can hide if not a finish time
-                                let rankStr = result.ranking.toString()
-                                let arankStr = result.age_ranking.toString()
-                                if (result.age_ranking < 1) {
-                                    arankStr = "";
+                <PagedTable rows={sorted} resetKey={`${search}|${this.props.sort_by}`} label={`${the_double} results pages`}>
+                    {(visible, pager) => (
+                        <table className="table table-sm">
+                            <thead>
+                                <TableTitle title={the_double} showTitle={true} colSpan={10} pager={pager} />
+                                <tr>
+                                    <th className="col-sm text-center">Place</th>
+                                    <th className="col-xl">Name</th>
+                                    <th className="overflow-hidden-lg col-sm text-center">Age</th>
+                                    <th className="overflow-hidden-lg col-sm text-center">Pl</th>
+                                    <th className="overflow-hidden-sm col-sm text-center">Gender</th>
+                                    <th className="overflow-hidden-sm col-sm text-center">Pl</th>
+                                    <th className="overflow-hidden-lg col-lg text-center">{distances[0]}</th>
+                                    <th className="overflow-hidden-lg col-lg text-center">{distances[1]}</th>
+                                    <th className="overflow-hidden-lg col-lg text-center"><a href="#disclaimer" className="nav-link m-0 p-0">{chip_time}</a></th>
+                                    <th className="col-lg text-center">{clock_time}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {
+                                    visible.map(result => {
+                                        // Use variables for displaying rank strings so we can hide if not a finish time
+                                        let rankStr = result.ranking.toString()
+                                        let arankStr = result.age_ranking.toString()
+                                        if (result.age_ranking < 1) {
+                                            arankStr = "";
+                                        }
+                                        let grankStr = result.gender_ranking.toString()
+                                        if (result.gender_ranking < 1) {
+                                            grankStr = "";
+                                        }
+                                        // If ranking is set to -1, or it is a start time then ignore output
+                                        // otherwise display the current ranking for that value
+                                        if (result.ranking < 1) {
+                                            rankStr = arankStr = grankStr = ""
+                                        }
+                                        // Modify the gender field. 
+                                        // Make string into the upper case string for easier checks.
+                                        result.gender = result.gender.toLocaleUpperCase();
+                                        // Check for NB or NS before consolidating down to 2 characters.
+                                        if (result.gender === "NON-BINARY" || result.gender === "NON BINARY" || result.gender === "NONBINARY") {
+                                            result.gender = "X"
+                                        }
+                                        if (result.gender === "NOT SPECIFIED") {
+                                            arankStr = grankStr = ""
+                                            result.gender = ""
+                                        }
+                                        // We only want the first two characters for display here.
+                                        result.gender = result.gender.substring(0,2)
+                                        if (result.gender === "U" || result.gender === "O" || result.gender === "UN" || result.gender === "OT" || result.gender === "NS") {
+                                            arankStr = grankStr = ""
+                                            result.gender = ""
+                                        }
+                                        if (result.gender === "WO" || result.gender === "W") {
+                                            result.gender = "W"
+                                        }
+                                        if (result.gender === "FE" || result.gender === "F") {
+                                            result.gender = "F"
+                                        }
+                                        if (result.gender === "M" || result.gender === "MA") {
+                                            result.gender = "M"
+                                        }
+                                        let seconds = 0;
+                                        let milliseconds = 0;
+                                        let chip_seconds = 0;
+                                        let chip_milliseconds = 0;
+                                        if (result.seconds_one > 0 && result.seconds_two > 0) {
+                                            seconds = result.seconds_one + result.seconds_two;
+                                            milliseconds = result.milliseconds_one + result.milliseconds_two;
+                                            if (milliseconds > 1000) {
+                                                seconds += 1;
+                                                milliseconds -= 1000;
+                                            }
+                                            chip_seconds = result.chip_seconds_one + result.chip_seconds_two;
+                                            chip_milliseconds = result.chip_milliseconds_one + result.chip_milliseconds_two;
+                                            if (chip_milliseconds > 1000) {
+                                                chip_seconds += 1;
+                                                chip_milliseconds -= 1000;
+                                            }
+                                        }
+                                        return (
+                                            <tr key={`${result.first}${result.last}doub`}>
+                                                <td className="text-center">{rankStr}</td>
+                                                <td>{result.anonymous === true ? `Anon` : `${result.first} ${result.last}`}</td>
+                                                <td className="overflow-hidden-lg text-center">{result.age > 0 && result.age < 130 ? result.age : ""}</td>
+                                                <td className="overflow-hidden-lg text-center">{arankStr}</td>
+                                                <td className="overflow-hidden-sm text-center">{result.gender}</td>
+                                                <td className="overflow-hidden-sm text-center">{grankStr}</td>
+                                                <td className="overflow-hidden-lg text-center">{
+                                                    rank_by_chip ? SimpleFormatTime(result.chip_seconds_one, result.chip_milliseconds_one) : SimpleFormatTime(result.seconds_one, result.milliseconds_one)
+                                                }</td>
+                                                <td className="overflow-hidden-lg text-center">{
+                                                    rank_by_chip ? SimpleFormatTime(result.chip_seconds_two, result.chip_milliseconds_two) : SimpleFormatTime(result.seconds_two, result.milliseconds_two)
+                                                }</td>
+                                                <td className="overflow-hidden-lg text-center">{
+                                                    rank_by_chip ? SimpleFormatTime(seconds, milliseconds) : SimpleFormatTime(chip_seconds, chip_milliseconds)
+                                                }</td>
+                                                <td className="text-center">{
+                                                    rank_by_chip ? SimpleFormatTime(chip_seconds, chip_milliseconds) : SimpleFormatTime(seconds, milliseconds)
+                                                }</td>
+                                            </tr>
+                                        );
+                                    })
                                 }
-                                let grankStr = result.gender_ranking.toString()
-                                if (result.gender_ranking < 1) {
-                                    grankStr = "";
-                                }
-                                // If ranking is set to -1, or it is a start time then ignore output
-                                // otherwise display the current ranking for that value
-                                if (result.ranking < 1) {
-                                    rankStr = arankStr = grankStr = ""
-                                }
-                                // Modify the gender field. 
-                                // Make string into the upper case string for easier checks.
-                                result.gender = result.gender.toLocaleUpperCase();
-                                // Check for NB or NS before consolidating down to 2 characters.
-                                if (result.gender === "NON-BINARY" || result.gender === "NON BINARY" || result.gender === "NONBINARY") {
-                                    result.gender = "X"
-                                }
-                                if (result.gender === "NOT SPECIFIED") {
-                                    arankStr = grankStr = ""
-                                    result.gender = ""
-                                }
-                                // We only want the first two characters for display here.
-                                result.gender = result.gender.substring(0,2)
-                                if (result.gender === "U" || result.gender === "O" || result.gender === "UN" || result.gender === "OT" || result.gender === "NS") {
-                                    arankStr = grankStr = ""
-                                    result.gender = ""
-                                }
-                                if (result.gender === "WO" || result.gender === "W") {
-                                    result.gender = "W"
-                                }
-                                if (result.gender === "FE" || result.gender === "F") {
-                                    result.gender = "F"
-                                }
-                                if (result.gender === "M" || result.gender === "MA") {
-                                    result.gender = "M"
-                                }
-                                let seconds = 0;
-                                let milliseconds = 0;
-                                let chip_seconds = 0;
-                                let chip_milliseconds = 0;
-                                if (result.seconds_one > 0 && result.seconds_two > 0) {
-                                    seconds = result.seconds_one + result.seconds_two;
-                                    milliseconds = result.milliseconds_one + result.milliseconds_two;
-                                    if (milliseconds > 1000) {
-                                        seconds += 1;
-                                        milliseconds -= 1000;
-                                    }
-                                    chip_seconds = result.chip_seconds_one + result.chip_seconds_two;
-                                    chip_milliseconds = result.chip_milliseconds_one + result.chip_milliseconds_two;
-                                    if (chip_milliseconds > 1000) {
-                                        chip_seconds += 1;
-                                        chip_milliseconds -= 1000;
-                                    }
-                                }
-                                return (
-                                    <tr key={`${result.first}${result.last}doub`}>
-                                        <td className="text-center">{rankStr}</td>
-                                        <td>{result.anonymous === true ? `Anon` : `${result.first} ${result.last}`}</td>
-                                        <td className="overflow-hidden-lg text-center">{result.age > 0 && result.age < 130 ? result.age : ""}</td>
-                                        <td className="overflow-hidden-lg text-center">{arankStr}</td>
-                                        <td className="overflow-hidden-sm text-center">{result.gender}</td>
-                                        <td className="overflow-hidden-sm text-center">{grankStr}</td>
-                                        <td className="overflow-hidden-lg text-center">{
-                                            rank_by_chip ? SimpleFormatTime(result.chip_seconds_one, result.chip_milliseconds_one) : SimpleFormatTime(result.seconds_one, result.milliseconds_one)
-                                        }</td>
-                                        <td className="overflow-hidden-lg text-center">{
-                                            rank_by_chip ? SimpleFormatTime(result.chip_seconds_two, result.chip_milliseconds_two) : SimpleFormatTime(result.seconds_two, result.milliseconds_two)
-                                        }</td>
-                                        <td className="overflow-hidden-lg text-center">{
-                                            rank_by_chip ? SimpleFormatTime(seconds, milliseconds) : SimpleFormatTime(chip_seconds, chip_milliseconds)
-                                        }</td>
-                                        <td className="text-center">{
-                                            rank_by_chip ? SimpleFormatTime(chip_seconds, chip_milliseconds) : SimpleFormatTime(seconds, milliseconds)
-                                        }</td>
-                                    </tr>
-                                );
-                            })
-                        }
-                    </tbody>
-                </table>
+                            </tbody>
+                        </table>
+                    )}
+                </PagedTable>
             </div>
         )
     }

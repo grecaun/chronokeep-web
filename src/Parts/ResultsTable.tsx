@@ -1,4 +1,6 @@
 import { Component } from 'react';
+import PagedTable from './PagedTable';
+import TableTitle from './TableTitle';
 import { Link } from 'react-router-dom';
 import FormatTime from './FormatTime';
 import { ResultsTableProps } from '../Interfaces/props';
@@ -155,118 +157,114 @@ class ResultsTable extends Component<ResultsTableProps> {
         const gend_pl_column = disp_gend ? "overflow-hidden-sm col-sm text-center" : "hidden";
         return (
             <div className="table-responsive-sm m-3" key={distance} id={distance}>
-                <table className="table table-sm">
-                    <thead>
-                        { showTitle &&
-                        <tr>
-                            <th className="table-distance-header text-important text-center" colSpan={10}>{distance}
-                                { this.props.certification !== undefined &&
-                                    <div className='chronokeep-certification'>Course Certification: {this.props.certification}</div>
+                <PagedTable rows={sorted} resetKey={`${search}|${this.props.sort_by}`} label={`${distance} results pages`}>
+                    {(visible, pager) => (
+                        <table className="table table-sm">
+                            <thead>
+                                <TableTitle title={distance} showTitle={showTitle} certification={this.props.certification} colSpan={10} pager={pager} />
+                                <tr>
+                                    <th className="overflow-hidden-sm col-md text-center">Bib</th>
+                                    <th className="col-sm text-center">Place</th>
+                                    <th className="col-xl">Name</th>
+                                    <th className={age_column}>Age</th>
+                                    <th className={age_pl_column}>Pl</th>
+                                    <th className={gend_column}>Gender</th>
+                                    <th className={gend_pl_column}>Pl</th>
+                                    <th className={chip_column}><a href="#disclaimer" className="nav-link m-0 p-0">{chip_time}</a></th>
+                                    <th className="col-lg text-center">{clock_time}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {
+                                    visible.map(result => {
+                                        // Use variables for displaying rank strings so we can hide if not a finish time
+                                        let rankStr = result.ranking.toString()
+                                        let arankStr = result.age_ranking.toString()
+                                        if (result.age_ranking < 1) {
+                                            arankStr = "";
+                                        }
+                                        let grankStr = result.gender_ranking.toString()
+                                        if (result.gender_ranking < 1) {
+                                            grankStr = "";
+                                        }
+                                        // If ranking is set to -1, or it is a start time then ignore output
+                                        // otherwise display the current ranking for that value
+                                        if (result.ranking < 1 || result.occurence === 0) {
+                                            rankStr = arankStr = grankStr = ""
+                                        }
+                                        // DNF - DNF - DNS
+                                        if (result.type === 3 || result.type === 30 || result.type === 31) {
+                                            rankStr = arankStr = grankStr = ""
+                                        }
+                                        // Drop
+                                        if (result.type === 10) {
+                                            rankStr = `${rankStr}d`
+                                        }
+                                        // Early start time
+                                        if (result.type === 1 || result.type === 11) {
+                                            rankStr = `${rankStr}e`
+                                        }
+                                        // Unofficial time
+                                        if (result.type === 2 || result.type === 12) {
+                                            rankStr = `${rankStr}u`
+                                        }
+                                        // Virtual
+                                        if (result.type === 13) {
+                                            rankStr = `${rankStr}v`
+                                        }
+                                        // Late time
+                                        if (result.type === 14) {
+                                            rankStr = `${rankStr}l`
+                                        }
+                                        // Modify the gender field. 
+                                        // Make string into the upper case string for easier checks.
+                                        result.gender = result.gender.toLocaleUpperCase();
+                                        // Check for NB or NS before consolidating down to 2 characters.
+                                        if (result.gender === "NON-BINARY" || result.gender === "NON BINARY" || result.gender === "NONBINARY") {
+                                            result.gender = "X"
+                                        }
+                                        if (result.gender === "NOT SPECIFIED") {
+                                            arankStr = grankStr = ""
+                                            result.gender = ""
+                                        }
+                                        // We only want the first two characters for display here.
+                                        result.gender = result.gender.substring(0,2)
+                                        if (result.gender === "U" || result.gender === "O" || result.gender === "UN" || result.gender === "OT" || result.gender === "NS") {
+                                            arankStr = grankStr = ""
+                                            result.gender = ""
+                                        }
+                                        if (result.gender === "WO" || result.gender === "W") {
+                                            result.gender = "W"
+                                        }
+                                        if (result.gender === "FE" || result.gender === "F") {
+                                            result.gender = "F"
+                                        }
+                                        if (result.gender === "M" || result.gender === "MA") {
+                                            result.gender = "M"
+                                        }
+                                        return (
+                                            <tr key={freshRowKey(result, this.props.fresh)} className={freshRowClass(result, this.props.fresh)}>
+                                                <td className="overflow-hidden-sm text-center">{result.bib}</td>
+                                                <td className="text-center">{rankStr}</td>
+                                                <td><Link to={`/results/${info.slug}/${info.year}/${result.bib}`} className="nav-link m-0 p-0">{result.anonymous === true ? `Bib ${result.bib}` : `${result.first} ${result.last}`}</Link></td>
+                                                <td className={age_column}>{result.age > 0 && result.age < 130 ? result.age : ""}</td>
+                                                <td className={age_pl_column}>{arankStr}</td>
+                                                <td className={gend_column}>{result.gender}</td>
+                                                <td className={gend_pl_column}>{grankStr}</td>
+                                                <td className={chip_column}>{
+                                                    rank_by_chip ? FormatTime(result.seconds, result.milliseconds, result, true) : FormatTime(result.chip_seconds, result.chip_milliseconds, result)
+                                                }</td>
+                                                <td className="text-center">{
+                                                    rank_by_chip ? FormatTime(result.chip_seconds, result.chip_milliseconds, result) : FormatTime(result.seconds, result.milliseconds, result, true)
+                                                }</td>
+                                            </tr>
+                                        );
+                                    })
                                 }
-                            </th>
-                        </tr>
-                        }
-                        <tr>
-                            <th className="overflow-hidden-sm col-md text-center">Bib</th>
-                            <th className="col-sm text-center">Place</th>
-                            <th className="col-xl">Name</th>
-                            <th className={age_column}>Age</th>
-                            <th className={age_pl_column}>Pl</th>
-                            <th className={gend_column}>Gender</th>
-                            <th className={gend_pl_column}>Pl</th>
-                            <th className={chip_column}><a href="#disclaimer" className="nav-link m-0 p-0">{chip_time}</a></th>
-                            <th className="col-lg text-center">{clock_time}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {
-                            sorted.map(result => {
-                                // Use variables for displaying rank strings so we can hide if not a finish time
-                                let rankStr = result.ranking.toString()
-                                let arankStr = result.age_ranking.toString()
-                                if (result.age_ranking < 1) {
-                                    arankStr = "";
-                                }
-                                let grankStr = result.gender_ranking.toString()
-                                if (result.gender_ranking < 1) {
-                                    grankStr = "";
-                                }
-                                // If ranking is set to -1, or it is a start time then ignore output
-                                // otherwise display the current ranking for that value
-                                if (result.ranking < 1 || result.occurence === 0) {
-                                    rankStr = arankStr = grankStr = ""
-                                }
-                                // DNF - DNF - DNS
-                                if (result.type === 3 || result.type === 30 || result.type === 31) {
-                                    rankStr = arankStr = grankStr = ""
-                                }
-                                // Drop
-                                if (result.type === 10) {
-                                    rankStr = `${rankStr}d`
-                                }
-                                // Early start time
-                                if (result.type === 1 || result.type === 11) {
-                                    rankStr = `${rankStr}e`
-                                }
-                                // Unofficial time
-                                if (result.type === 2 || result.type === 12) {
-                                    rankStr = `${rankStr}u`
-                                }
-                                // Virtual
-                                if (result.type === 13) {
-                                    rankStr = `${rankStr}v`
-                                }
-                                // Late time
-                                if (result.type === 14) {
-                                    rankStr = `${rankStr}l`
-                                }
-                                // Modify the gender field. 
-                                // Make string into the upper case string for easier checks.
-                                result.gender = result.gender.toLocaleUpperCase();
-                                // Check for NB or NS before consolidating down to 2 characters.
-                                if (result.gender === "NON-BINARY" || result.gender === "NON BINARY" || result.gender === "NONBINARY") {
-                                    result.gender = "X"
-                                }
-                                if (result.gender === "NOT SPECIFIED") {
-                                    arankStr = grankStr = ""
-                                    result.gender = ""
-                                }
-                                // We only want the first two characters for display here.
-                                result.gender = result.gender.substring(0,2)
-                                if (result.gender === "U" || result.gender === "O" || result.gender === "UN" || result.gender === "OT" || result.gender === "NS") {
-                                    arankStr = grankStr = ""
-                                    result.gender = ""
-                                }
-                                if (result.gender === "WO" || result.gender === "W") {
-                                    result.gender = "W"
-                                }
-                                if (result.gender === "FE" || result.gender === "F") {
-                                    result.gender = "F"
-                                }
-                                if (result.gender === "M" || result.gender === "MA") {
-                                    result.gender = "M"
-                                }
-                                return (
-                                    <tr key={freshRowKey(result, this.props.fresh)} className={freshRowClass(result, this.props.fresh)}>
-                                        <td className="overflow-hidden-sm text-center">{result.bib}</td>
-                                        <td className="text-center">{rankStr}</td>
-                                        <td><Link to={`/results/${info.slug}/${info.year}/${result.bib}`} className="nav-link m-0 p-0">{result.anonymous === true ? `Bib ${result.bib}` : `${result.first} ${result.last}`}</Link></td>
-                                        <td className={age_column}>{result.age > 0 && result.age < 130 ? result.age : ""}</td>
-                                        <td className={age_pl_column}>{arankStr}</td>
-                                        <td className={gend_column}>{result.gender}</td>
-                                        <td className={gend_pl_column}>{grankStr}</td>
-                                        <td className={chip_column}>{
-                                            rank_by_chip ? FormatTime(result.seconds, result.milliseconds, result, true) : FormatTime(result.chip_seconds, result.chip_milliseconds, result)
-                                        }</td>
-                                        <td className="text-center">{
-                                            rank_by_chip ? FormatTime(result.chip_seconds, result.chip_milliseconds, result) : FormatTime(result.seconds, result.milliseconds, result, true)
-                                        }</td>
-                                    </tr>
-                                );
-                            })
-                        }
-                    </tbody>
-                </table>
+                            </tbody>
+                        </table>
+                    )}
+                </PagedTable>
             </div>
         )
     }
