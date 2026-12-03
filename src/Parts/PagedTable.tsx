@@ -85,7 +85,7 @@ function PagedTable<T>(props: { rows: T[], resetKey: string, label: string, chil
                             setPage(1);
                         })}
                         >
-                        {all ? `Show ${PAGE_SIZE} at a time` : `Show all ${rows.length}`}
+                        {all ? `Show ${PAGE_SIZE} at a time` : 'Show all results'}
                     </button>
                 </div>
             }

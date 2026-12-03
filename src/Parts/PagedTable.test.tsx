@@ -60,7 +60,7 @@ describe('PagedTable', () => {
         expect(arrows('Next')).toHaveLength(2)
         // only under the table
         expect(screen.getAllByText('Page 1 of 3')).toHaveLength(1)
-        expect(screen.getByRole('button', { name: 'Show all 60' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Show all results' })).toBeInTheDocument()
     })
 
     it('turns pages from the top or the bottom', async () => {
@@ -84,7 +84,7 @@ describe('PagedTable', () => {
 
     it('shows every row, then goes back to pages', async () => {
         render(<Table count={60} />)
-        await userEvent.click(screen.getByRole('button', { name: 'Show all 60' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Show all results' }))
         expect(shownRows()).toHaveLength(60)
         expect(arrows('Next')).toHaveLength(0)
         await userEvent.click(screen.getByRole('button', { name: 'Show 25 at a time' }))
@@ -117,7 +117,7 @@ describe('PagedTable', () => {
             .mockReturnValueOnce({ top: 500 } as DOMRect)
             .mockReturnValueOnce({ top: 1400 } as DOMRect)
 
-        fireEvent.click(screen.getByRole('button', { name: 'Show all 60' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Show all results' }))
 
         expect(scrollBy).toHaveBeenCalledWith({ top: 900, behavior: 'instant' })
     })
