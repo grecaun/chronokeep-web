@@ -109,16 +109,58 @@ describe('PagedTable', () => {
         expect(shownRows()[0]).toBe('Row 26')
     })
 
-    it('scrolls to keep the button clicked where it was', () => {
+    it('goes to the top of the table for a new page when its top is above the screen', () => {
+        render(<Table count={60} />)
+        const scrollIntoView = vi.fn()
+        HTMLElement.prototype.scrollIntoView = scrollIntoView
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: -800 } as DOMRect)
+
+        fireEvent.click(arrows('Next')[1])
+
+        expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'instant' })
+    })
+
+    it('leaves the page where it is for a new page when the top of the table is on screen', () => {
+        render(<Table count={60} />)
+        const scrollIntoView = vi.fn()
+        HTMLElement.prototype.scrollIntoView = scrollIntoView
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: 120 } as DOMRect)
+
+        fireEvent.click(arrows('Next')[0])
+
+        expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('keeps the row at the top of the screen where it was when showing every row', () => {
         render(<Table count={60} />)
         const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
-        // The toggle is at 500 when clicked, and the table growing pushes it down to 1400.
-        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-            .mockReturnValueOnce({ top: 500 } as DOMRect)
-            .mockReturnValueOnce({ top: 1400 } as DOMRect)
+        // Row 3 is the first one showing, at 40; once every row shows it's drawn at 90.
+        const row3 = screen.getByText('Row 3').closest('tr')!
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            const index = Number(this.textContent?.replace('Row ', ''))
+            return { top: index === 3 ? (scrollBy.mock.calls.length === 0 && screen.queryByText('Row 60') === null ? 40 : 90) : 0, bottom: index >= 3 ? 100 : -1 } as DOMRect
+        })
 
         fireEvent.click(screen.getByRole('button', { name: 'Show all results' }))
 
-        expect(scrollBy).toHaveBeenCalledWith({ top: 900, behavior: 'instant' })
+        expect(row3.isConnected).toBe(true)
+        expect(scrollBy).toHaveBeenCalledWith({ top: 50, behavior: 'instant' })
+    })
+
+    it('goes to the top of the table when the row at the top of the screen goes away', () => {
+        render(<Table count={60} />)
+        fireEvent.click(screen.getByRole('button', { name: 'Show all results' }))
+        const scrollIntoView = vi.fn()
+        HTMLElement.prototype.scrollIntoView = scrollIntoView
+        // Row 40 is the first one showing, and it isn't on the first page.
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            const index = Number(this.textContent?.replace('Row ', ''))
+            return { top: -2000, bottom: index >= 40 ? 100 : -1 } as DOMRect
+        })
+
+        fireEvent.click(screen.getByRole('button', { name: 'Show 25 at a time' }))
+
+        expect(screen.queryByText('Row 40')).toBeNull()
+        expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'instant' })
     })
 })
