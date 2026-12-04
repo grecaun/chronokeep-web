@@ -7,13 +7,14 @@ import ManageAccounts from '../Parts/ManageAccounts';
 import ServiceAccount from '../Parts/ServiceAccount';
 import { accessType, canUse, serviceNames, services } from '../Parts/access';
 import { UserAccount } from '../Interfaces/types';
+import { useHeaderMenu } from '../Parts/headerMenuContext';
 
 // sections lists the parts of the account page this account can see, in menu order.
 function sections(account: UserAccount): { path: string, name: string }[] {
     const output = [{ path: 'profile', name: 'Profile' }];
-    // events sit just above results, so the two APIs stay next to each other
+    // registration sits just above results, so the two APIs stay next to each other
     if (canUse(account, 'results')) {
-        output.push({ path: 'events', name: 'Events' });
+        output.push({ path: 'registration', name: 'Registration' });
     }
     for (const service of services) {
         if (canUse(account, service)) {
@@ -32,12 +33,18 @@ function canLink(account: UserAccount): boolean {
     return results === 'admin' || results === 'paid';
 }
 
-// Account is the logged in account's page. A menu down the side switches between the profile (name,
+// Account is the logged in account's page. A menu card down the side switches between the profile (name,
 // email and password, which every API shares), what results and remote keep for the account, and for
 // admins the list of every account.
 function Account() {
     const params = useParams();
     const { state, setState } = MyAccountLoader();
+    const available = state.account === null ? [] : sections(state.account);
+    // Without a section, open the first API the account can use, or its profile.
+    const fallback = services.find(service => state.account !== null && canUse(state.account, service)) ?? 'profile';
+    const section = params.section ?? fallback;
+    // on a phone the sections are in the header's menu instead of the menu on the page
+    useHeaderMenu(available.map(s => ({ path: `/account/${s.path}`, name: s.name, active: s.path === section })));
 
     document.title = `Chronokeep - Account`
     if (state.error === true && [401, 403].indexOf(state.status) !== -1) {
@@ -55,17 +62,13 @@ function Account() {
         )
     }
     const account = state.account;
-    const available = sections(account);
-    // Without a section, open the first API the account can use, or its profile.
-    const fallback = services.find(service => canUse(account, service)) ?? 'profile';
-    const section = params.section ?? fallback;
     if (!available.some(s => s.path === section)) {
         return <Navigate to={'/account'} replace />
     }
     return (
         <div className="account-layout">
-            <nav className="account-menu" aria-label="Account">
-                <div className="account-menu-name">{account.name}</div>
+            <nav className="account-menu card chronokeep-card" aria-label="Account">
+                <div className="card-header chronokeep-card-header account-menu-name">{account.name}</div>
                 { available.map(s => (
                     <Link key={s.path} to={`/account/${s.path}`} className={'account-menu-link' + (s.path === section ? ' active' : '')} aria-current={s.path === section ? 'page' : undefined}>
                         {s.name}
@@ -79,7 +82,7 @@ function Account() {
                 { section === 'results' &&
                     <ServiceAccount service='results' part='keys' key='results' />
                 }
-                { section === 'events' &&
+                { section === 'registration' &&
                     <ServiceAccount service='results' part='events' key='events' />
                 }
                 { section === 'remote' &&

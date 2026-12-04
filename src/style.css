@@ -86,6 +86,67 @@ ul.nav a:hover, a.nav-link:hover, button.nav-link:hover, a.list-group-item:hover
 a.active:hover, button.nav-link.active:hover {
   color:rgba(0,0,0,.9) !important;
 }
+/* On a phone the header's links are in a pop-out behind the menu button (Parts/Header), like
+   Hearthwatch's: a panel under the bar at the right, with lines between its groups. */
+.ck-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  width: 2.2rem;
+  padding: 0;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  background: transparent;
+  color: #5c6c7d;
+}
+.ck-menu-btn:hover,
+.ck-menu-btn[aria-expanded="true"] {
+  color: #212529;
+  background-color: #f6f7f9;
+}
+.ck-menu-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Header picks when to use the pop-out (.ck-nav-popout): below 576px, or below 850px on a page with
+   its own links in it. */
+.ck-nav-popout {
+  position: relative;
+  z-index: 1030;
+}
+.ck-nav-popout .ck-menu-popout {
+  position: absolute;
+  top: calc(100% + 1px);
+  right: 1rem;
+  min-width: 14rem;
+  padding: 0.5rem 1rem;
+  background-color: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.ck-nav-popout .header-submenu {
+  margin-top: 0.25rem;
+  padding: 0.25rem 0 0.25rem 0.75rem;
+  border-top: 1px solid #dee2e6;
+}
+.ck-nav-popout .ck-menu-end {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid #dee2e6;
+}
+/* the account page's sections are in the header's pop-out wherever its menu would move to the top */
+@media (max-width: 849px) {
+  .account-menu {
+    display: none !important;
+  }
+}
 .logo {
   max-width: 40px;
 }
@@ -375,9 +436,25 @@ button.close {
   margin-top: var(--bs-gutter-y);
   margin-bottom: var(--bs-gutter-y);
 }
-.event-list {
-  max-width: 375px;
-  margin: 30px auto;
+/* The account's events for registration (Parts/EventList): a search box, then a line per event with
+   its date at the end. */
+.event-list-search {
+  padding: 10px 16px;
+}
+.event-list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+  color: #212529;
+}
+.event-list-item:hover {
+  color: rgb(225, 36, 22);
+}
+.event-list-pages .pagination {
+  margin-bottom: 12px !important;
 }
 /* Bootstrap page buttons (Parts/Pagination) in the site's slate grey, matching .btn-chronokeep,
    with the same red on hover as the site's links. */
@@ -648,15 +725,17 @@ a.chronokeep-pagination-active:hover {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  /* room under the last link, and the active link's red bar runs to the card's edge */
+  padding-bottom: 6px;
+  overflow: hidden;
   position: sticky;
   top: 20px;
 }
 .account-menu-name {
   color: #5c6c7d;
   font-size: 0.85rem;
-  padding: 0 12px 8px;
-  border-bottom: 1px solid #dee2e6;
-  margin-bottom: 6px;
+  padding: 12px;
+  margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -682,9 +761,7 @@ a.chronokeep-pagination-active:hover {
   flex: 1 1 auto;
   min-width: 0;
 }
-.account-content .account-info,
-.account-content .event-list,
-.account-content .key-info-container {
+.account-content .account-info {
   margin-top: 0;
 }
 .account-content .account-container > * + * {
@@ -722,45 +799,14 @@ a.chronokeep-pagination-active:hover {
   /* wide enough for both buttons, so the access columns line up from row to row */
   width: 140px;
 }
-.account-locked-button {
-  background-color: #b42316;
-  border-color: #962316;
-}
-.account-badge {
-  background-color: #5c6c7d;
-  font-weight: 500;
-}
-.account-badge-linked {
-  background-color: #2f6f8f;
-  font-weight: 500;
-}
-.account-badge-locked {
-  background-color: #b42316;
-  font-weight: 500;
-}
-@media (max-width: 767px) {
+/* The menu moves to the top while the tables beside it would still be too narrow for their
+   columns (the accounts table needs a 584px card, and the menu takes about 218px with its gap and
+   the page's padding), so they don't switch between columns and stacks more than once. */
+@media (max-width: 849px) {
   .account-layout {
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
-  }
-  .account-menu {
-    position: static;
-    flex: none;
-    flex-direction: row;
-    flex-wrap: wrap;
-    width: 100%;
-    border-bottom: 1px solid #dee2e6;
-  }
-  .account-menu-name {
-    display: none;
-  }
-  .account-menu-link {
-    border-left: none;
-    border-bottom: 3px solid transparent;
-  }
-  .account-menu-link.active {
-    border-bottom-color: rgb(225, 36, 22);
   }
 }
 /* a profile value with its save and edit buttons beside it */
@@ -785,6 +831,8 @@ a.chronokeep-pagination-active:hover {
 .ck-table-card {
   overflow: hidden;
   width: 100%;
+  /* the tables below change their layout by the card's width, not the page's */
+  container-type: inline-size;
 }
 .ck-table-head,
 .ck-table-row {
@@ -822,6 +870,57 @@ a.chronokeep-pagination-active:hover {
 .account-content > * + * {
   margin-top: 24px;
 }
+/* A value shown where a form box goes when it's edited: the same text size and place as in the
+   box, with no border. */
+.ck-value {
+  min-height: calc(1.5em + 0.5rem + 2px);
+  padding: calc(0.25rem + 1px) calc(0.5rem + 1px);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+/* the name of a column of those values, lined up with their text */
+.ck-head-value {
+  padding-left: calc(0.5rem + 1px);
+}
+/* Small marks beside an account's name: admin, locked, and how it's linked. */
+.ck-mark {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  vertical-align: -2px;
+  color: #8a96a3;
+}
+.ck-mark .ck-icon {
+  width: 15px;
+  height: 15px;
+}
+.ck-mark-admin {
+  color: #c08a12;
+}
+.ck-mark-locked {
+  color: #b42316;
+}
+.ck-mark-linked {
+  color: #2f6f8f;
+}
+.ck-mark-button {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.ck-mark-button:hover {
+  color: rgb(225, 36, 22);
+}
+.ck-mark-button:disabled {
+  opacity: 0.4;
+}
+.ck-note {
+  padding: 6px 16px;
+  font-size: 0.8rem;
+  color: #5c6c7d;
+  text-align: center;
+}
 .ck-muted {
   color: #8a96a3;
 }
@@ -830,6 +929,56 @@ a.chronokeep-pagination-active:hover {
   justify-content: flex-end;
   gap: 6px;
 }
+/* An icon drawn in the color of the text around it (see Parts/Icon). */
+.ck-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  -webkit-mask: var(--ck-icon) center / contain no-repeat;
+  mask: var(--ck-icon) center / contain no-repeat;
+}
+/* Buttons that are just an icon: grey, turning red on hover like the site's links. */
+.ck-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-color: transparent;
+  background-color: transparent;
+  color: #5c6c7d;
+}
+.ck-icon-button:hover,
+.ck-icon-button:active,
+.ck-icon-button:focus-visible {
+  border-color: transparent;
+  background-color: transparent;
+  color: rgb(225, 36, 22);
+}
+.ck-icon-button:focus-visible {
+  box-shadow: 0 0 0 .2rem rgba(92, 108, 125, .4);
+}
+.ck-icon-button:disabled {
+  border-color: transparent;
+  color: #5c6c7d;
+  opacity: 0.4;
+}
+/* The add button is as wide as the buttons in the rows above it: edit (or save) and delete (or
+   cancel) for a key, and those and lock for an account. */
+.key-table .ck-table-add .ck-icon-button,
+.key-table-hosts .ck-table-add .ck-icon-button {
+  width: 78px;
+}
+.accounts-table .ck-table-add .ck-icon-button {
+  width: 120px;
+}
+/* a locked account's lock stays red, so locked accounts stand out */
+.ck-icon-button-locked,
+.ck-icon-button-locked:disabled {
+  color: #b42316;
+}
 .ck-row-message {
   grid-column: 1 / -1;
   margin: 8px 0 0;
@@ -837,35 +986,173 @@ a.chronokeep-pagination-active:hover {
 .key-value {
   font-family: var(--bs-font-monospace);
 }
+/* A key is two rows that read as one: the key itself across the whole table, then its settings. */
+.ck-key {
+  border-top: 1px solid #dee2e6;
+}
+.ck-key > .ck-table-row {
+  border-top: none;
+}
+.ck-key-value-row {
+  padding-bottom: 0;
+}
+.ck-key > .ck-table-row + .ck-table-row {
+  padding-top: 2px;
+}
+.ck-key-value-cell {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
+}
+/* the key copies itself when clicked */
+.key-copy {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.key-copy:hover {
+  color: rgb(225, 36, 22);
+}
+.key-copied {
+  color: #5c6c7d;
+  font-size: 0.75rem;
+}
 .key-table-hosts {
-  --ck-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 0.8fr) 136px;
+  --ck-columns: minmax(100px, 1.3fr) minmax(90px, 0.8fr) minmax(100px, 1fr) minmax(90px, 0.8fr) 78px;
 }
 .key-table {
-  --ck-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 136px;
+  --ck-columns: minmax(100px, 1.5fr) minmax(140px, 1fr) minmax(90px, 1fr) 78px;
 }
 .accounts-table {
-  /* room for save, edit, lock and delete side by side */
-  --ck-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 180px;
+  /* the access columns as wide as their widest choice, and room for lock, edit and delete */
+  --ck-columns: minmax(150px, 1fr) 130px 116px 120px;
 }
-.linked-table {
-  --ck-columns: minmax(0, 1.5fr) minmax(0, 1fr) 136px;
+/* The add account row is its own grid of fields, three to a line, named above, with the add button
+   beside both lines. */
+.ck-table-row.add-account-form {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 120px;
+  row-gap: 8px;
+  align-items: end;
 }
-/* On a phone each row is a stack, with each value's column name beside it. */
-@media (max-width: 767px) {
-  .ck-table-head {
+.add-account-form .ck-actions {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+.ck-field-label {
+  display: block;
+  margin-bottom: 2px;
+  padding-left: calc(0.5rem + 1px);
+  font-size: 0.75rem;
+  color: #5c6c7d;
+}
+/* the switch sits level with the boxes beside it, in the middle of its column */
+.add-account-linked .form-switch {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(1.5em + 0.5rem + 2px);
+  margin-bottom: 0;
+  font-size: 0.875rem;
+}
+.add-account-linked .form-check-label {
+  margin-left: 6px;
+}
+/* When a table's card is too narrow for its columns (their smallest widths, plus the gaps and the
+   row's padding: 537px for results keys, 475px for remote keys and 583px for accounts), each row becomes a stack, with each value's column name above it, lined up with
+   its text. A key's settings are short enough to go two to a line. The buttons get a line of their
+   own, centered. */
+@container (max-width: 537px) {
+  .key-table-hosts .ck-table-head {
     display: none;
   }
-  .ck-table-row {
-    grid-template-columns: 1fr;
+  .key-table-hosts .ck-table-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 6px;
   }
-  .ck-cell[data-label]:not(:first-child)::before {
+  .key-table-hosts .ck-cell[data-label]::before {
     content: attr(data-label);
     display: block;
+    padding-left: calc(0.5rem + 1px);
     font-size: 0.75rem;
     color: #5c6c7d;
   }
-  .ck-actions {
-    justify-content: flex-start;
+  .key-table-hosts .ck-actions {
+    grid-column: 1 / -1;
+    justify-content: center;
   }
 }
+@container (max-width: 475px) {
+  .key-table .ck-table-head {
+    display: none;
+  }
+  .key-table .ck-table-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 6px;
+  }
+  .key-table .ck-cell[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    padding-left: calc(0.5rem + 1px);
+    font-size: 0.75rem;
+    color: #5c6c7d;
+  }
+  .key-table .ck-actions {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+@container (max-width: 583px) {
+  .accounts-table .ck-table-head {
+    display: none;
+  }
+  .accounts-table .ck-table-row {
+    grid-template-columns: 1fr;
+    row-gap: 6px;
+  }
+  .accounts-table .ck-cell[data-label]:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    padding-left: calc(0.5rem + 1px);
+    font-size: 0.75rem;
+    color: #5c6c7d;
+  }
+  .accounts-table .ck-actions {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+  /* an account's name, marks, access and buttons sit centered, with room above the name to match
+     the room the buttons leave below */
+  .accounts-table .ck-table-row:not(.add-account-form) {
+    padding-top: 16px;
+    text-align: center;
+  }
+  .accounts-table .ck-table-row:not(.add-account-form):not(:has(.ck-icon-button)) {
+    padding-bottom: 16px;
+  }
+  .accounts-table .ck-table-row:not(.add-account-form) .ck-cell[data-label]::before {
+    padding-left: 0;
+  }
+  .accounts-table .ck-table-row.add-account-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .accounts-table .add-account-form .ck-actions {
+    grid-row: auto;
+  }
+}
+/* too narrow for two to a line */
+@container (max-width: 329px) {
+  .key-table .ck-table-row,
+  .key-table-hosts .ck-table-row,
+  .accounts-table .ck-table-row.add-account-form {
+    grid-template-columns: 1fr;
+  }
+}
+

@@ -74,10 +74,10 @@ describe('Account page', () => {
         await renderAccount()
 
         expect(await screen.findByText('Keys')).toBeInTheDocument()
-        // events sit above results, so results and remote are next to each other
-        expect(menu()).toEqual(['Profile', 'Events', 'Results'])
+        // registration sits above results, so results and remote are next to each other
+        expect(menu()).toEqual(['Profile', 'Registration', 'Results'])
         expect(screen.getByRole('link', { name: 'Results' })).toHaveAttribute('aria-current', 'page')
-        expect(screen.getByAltText('delete key key-1')).toBeInTheDocument()
+        expect(screen.getByRole('img', { name: 'delete key key-1' })).toBeInTheDocument()
         expect(document.title).toBe('Chronokeep - Account')
     })
 
@@ -99,7 +99,7 @@ describe('Account page', () => {
         await renderAccount()
 
         expect(await screen.findByText('Keys')).toBeInTheDocument()
-        expect(menu()).toEqual(['Profile', 'Events', 'Results', 'Remote', 'Accounts'])
+        expect(menu()).toEqual(['Profile', 'Registration', 'Results', 'Remote', 'Accounts'])
     })
 
     it('shows only the accounts linked to a paid account in its accounts section', async () => {
@@ -110,12 +110,12 @@ describe('Account page', () => {
         await renderAccount('/account/accounts')
 
         const table = await screen.findByRole('table', { name: 'Accounts' })
-        expect(menu()).toEqual(['Profile', 'Events', 'Results', 'Accounts'])
+        expect(menu()).toEqual(['Profile', 'Registration', 'Results', 'Accounts'])
         const rows = within(table).getAllByRole('row')
         expect(rows).toHaveLength(3)
-        expect(within(rows[1]).getAllByRole('cell').map(c => c.textContent).slice(0, 3)).toEqual(['PalLinkedpal@example.com', 'Registration', 'No access'])
-        // it can only be unlinked
-        expect(within(rows[1]).getAllByRole('button').map(b => b.querySelector('img')?.alt)).toEqual(['unlink pal@example.com'])
+        expect(within(rows[1]).getAllByRole('cell').map(c => c.textContent).slice(0, 3)).toEqual(['Palpal@example.com', 'Registration', 'No access'])
+        // it's marked as linked to you, and can only be unlinked
+        expect(within(rows[1]).getAllByRole('button').map(b => within(b).getByRole('img').getAttribute('aria-label'))).toEqual(['unlink pal@example.com'])
         expect(fetch.mock.calls.some(c => c[0] === 'https://accounts.test/account/all')).toBe(false)
     })
 
@@ -124,11 +124,40 @@ describe('Account page', () => {
             'https://accounts.test/account': { account: me('user') },
             'https://api.test/account': serviceResponse('free', { events: [makeEvent({ name: 'My Race', slug: 'my-race' })] }),
         })
-        await renderAccount('/account/events')
+        await renderAccount('/account/registration')
 
-        expect(await screen.findByRole('heading', { name: 'Events' })).toBeInTheDocument()
+        expect(await screen.findByRole('heading', { name: 'Registration' })).toBeInTheDocument()
         expect(screen.getByText('My Race')).toBeInTheDocument()
         expect(screen.queryByText('Keys')).not.toBeInTheDocument()
+    })
+
+    it('lists 15 events at a time, newest first, and searches them by name', async () => {
+        // event 1 is the oldest, event 20 the newest
+        const events = Array.from({ length: 20 }, (_, i) => makeEvent({
+            name: `Race ${i + 1}`,
+            slug: `race-${i + 1}`,
+            recent_time: `2024-01-${`${i + 1}`.padStart(2, '0')}T08:00:00Z`,
+        }))
+        routeFetch({
+            'https://accounts.test/account': { account: me('user') },
+            'https://api.test/account': serviceResponse('free', { events }),
+        })
+        await renderAccount('/account/registration')
+
+        const card = (await screen.findByRole('heading', { name: 'Registration' })).closest('.card') as HTMLElement
+        const names = () => within(card).queryAllByRole('link').map(l => l.firstChild?.textContent)
+        expect(names()).toHaveLength(15)
+        expect(names()[0]).toBe('Race 20')
+        expect(within(card).getByRole('link', { name: /Race 20/ })).toHaveAttribute('href', '/checkin/race-20')
+        await userEvent.click(within(card).getByRole('button', { name: '2' }))
+        expect(names()).toEqual(['Race 5', 'Race 4', 'Race 3', 'Race 2', 'Race 1'])
+
+        // a search starts back on the first page
+        await userEvent.type(within(card).getByRole('searchbox', { name: 'Search events' }), 'race 1')
+        expect(names()).toEqual(['Race 19', 'Race 18', 'Race 17', 'Race 16', 'Race 15', 'Race 14', 'Race 13', 'Race 12', 'Race 11', 'Race 10', 'Race 1'])
+        expect(within(card).queryByRole('navigation', { name: 'Event pages' })).toBeNull()
+        await userEvent.type(within(card).getByRole('searchbox', { name: 'Search events' }), 'x')
+        expect(within(card).getByText('No events match your search.')).toBeInTheDocument()
     })
 
     it('says when there are no events', async () => {
@@ -136,7 +165,7 @@ describe('Account page', () => {
             'https://accounts.test/account': { account: me('user') },
             'https://api.test/account': serviceResponse('free'),
         })
-        await renderAccount('/account/events')
+        await renderAccount('/account/registration')
 
         expect(await screen.findByText('No events yet.')).toBeInTheDocument()
     })
@@ -150,11 +179,11 @@ describe('Account page', () => {
         await renderAccount()
 
         expect(await screen.findByText('Keys')).toBeInTheDocument()
-        await userEvent.click(screen.getByRole('link', { name: 'Events' }))
-        expect(await screen.findByRole('heading', { name: 'Events' })).toBeInTheDocument()
+        await userEvent.click(screen.getByRole('link', { name: 'Registration' }))
+        expect(await screen.findByRole('heading', { name: 'Registration' })).toBeInTheDocument()
         await userEvent.click(screen.getByRole('link', { name: 'Remote' }))
         expect(screen.getByTestId('location')).toHaveTextContent('/account/remote')
-        await waitFor(() => expect(screen.queryByRole('heading', { name: 'Events' })).not.toBeInTheDocument())
+        await waitFor(() => expect(screen.queryByRole('heading', { name: 'Registration' })).not.toBeInTheDocument())
         // remote has no keys yet, but there's still somewhere to add one
         expect(await screen.findByText('Keys')).toBeInTheDocument()
         await userEvent.click(screen.getByRole('link', { name: 'Profile' }))
@@ -196,6 +225,46 @@ describe('Account page', () => {
         expect(screen.queryByText('Keys')).not.toBeInTheDocument()
     })
 
+    it('shows each key in its own row above its settings, and copies it when clicked', async () => {
+        const writeText = vi.fn(() => Promise.resolve())
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+        routeFetch({
+            'https://accounts.test/account': { account: me('user') },
+            'https://api.test/account': serviceResponse('free'),
+        })
+        await renderAccount()
+
+        const table = await screen.findByRole('table', { name: 'Keys' })
+        const rows = within(table).getAllByRole('row').map(r => within(r).queryAllByRole('cell').map(c => c.textContent))
+        expect(rows.slice(1, 3)).toEqual([['key-2'], ['Other', 'Write', 'Any', 'Never', '']])
+        const copy = within(table).getByRole('button', { name: 'copy key key-1' })
+        await userEvent.click(copy)
+
+        expect(writeText).toHaveBeenCalledWith('key-1')
+        expect(await within(table).findByText('Copied')).toBeInTheDocument()
+    })
+
+    it('turns edit into save and delete into cancel while a key is edited, and cancel puts it back', async () => {
+        const fetch = routeFetch({
+            'https://accounts.test/account': { account: me('user') },
+            'https://api.test/account': serviceResponse('free'),
+        })
+        await renderAccount()
+
+        await userEvent.click(await screen.findByRole('button', { name: 'edit key key-1' }))
+        expect(screen.queryByRole('button', { name: 'edit key key-1' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'delete key key-1' })).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'save key key-1' })).toBeInTheDocument()
+        await userEvent.clear(screen.getByLabelText('Name', { selector: '#namekey-1' }))
+        await userEvent.type(screen.getByLabelText('Name', { selector: '#namekey-1' }), 'Changed')
+        await userEvent.click(screen.getByRole('button', { name: 'cancel editing key key-1' }))
+
+        expect(screen.getByText('Main')).toBeInTheDocument()
+        expect(screen.queryByText('Changed')).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'delete key key-1' })).toBeInTheDocument()
+        expect(fetch.mock.calls.some(c => c[0].endsWith('/key/update'))).toBe(false)
+    })
+
     it('deletes a key after confirming', async () => {
         const fetch = routeFetch({
             'https://accounts.test/account': { account: me('user') },
@@ -204,13 +273,12 @@ describe('Account page', () => {
         })
         await renderAccount()
 
-        await userEvent.click(await screen.findByAltText('edit key key-1'))
-        await userEvent.click(screen.getByAltText('delete key key-1'))
+        await userEvent.click(await screen.findByRole('img', { name: 'delete key key-1' }))
         expect(screen.getByText('Deletion of this key is permanent.').closest('.modal')).toHaveClass('show')
         await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
-        await waitFor(() => expect(screen.queryByAltText('delete key key-1')).not.toBeInTheDocument())
-        expect(screen.getByAltText('delete key key-2')).toBeInTheDocument()
+        await waitFor(() => expect(screen.queryByRole('img', { name: 'delete key key-1' })).not.toBeInTheDocument())
+        expect(screen.getByRole('img', { name: 'delete key key-2' })).toBeInTheDocument()
         const call = fetch.mock.calls.find(c => c[0].endsWith('/key/delete'))!
         expect(call[0]).toBe('https://api.test/key/delete')
         expect(JSON.parse(call[1]!.body as string)).toEqual({ key: 'key-1' })
@@ -223,13 +291,12 @@ describe('Account page', () => {
         })
         await renderAccount()
 
-        await userEvent.click(await screen.findByAltText('edit key key-1'))
-        await userEvent.click(screen.getByAltText('delete key key-1'))
+        await userEvent.click(await screen.findByRole('img', { name: 'delete key key-1' }))
         const modal = screen.getByText('Deletion of this key is permanent.').closest('.modal') as HTMLElement
         await userEvent.click(within(modal).getByRole('button', { name: 'Cancel' }))
 
         expect(modal).not.toHaveClass('show')
-        expect(screen.getByAltText('delete key key-1')).toBeInTheDocument()
+        expect(screen.getByRole('img', { name: 'delete key key-1' })).toBeInTheDocument()
         expect(fetch.mock.calls.some(c => c[0].endsWith('/key/delete'))).toBe(false)
     })
 
@@ -287,10 +354,14 @@ describe('Account page', () => {
             const emails = within(table).getAllByRole('row').slice(1, -1).map(r => within(r).getByText(/@example.com/).textContent)
             expect(emails).toEqual(['amy@example.com', 'me@example.com', 'zed@example.com'])
 
-            expect(cells('Zed').slice(0, 3)).toEqual(['ZedLockedzed@example.com', 'No access', 'Paid'])
-            expect(cells('Amy').slice(0, 3)).toEqual(['AmyLinkedamy@example.comLinked to you', 'Registration', 'No access'])
+            expect(cells('Zed').slice(0, 3)).toEqual(['Zedzed@example.com', 'No access', 'Paid'])
+            expect(cells('Amy').slice(0, 3)).toEqual(['Amyamy@example.com', 'Registration', 'No access'])
+            // marks beside the name say an account is locked, an admin, or linked to you
+            expect(within(row('Zed')).getByRole('img', { name: 'Locked' })).toBeInTheDocument()
+            expect(within(row('Amy')).getByRole('button', { name: 'unlink amy@example.com' })).toHaveAttribute('title', 'Linked to you. Click to unlink.')
+            expect(screen.queryByText(/links aren't shown/)).not.toBeInTheDocument()
             // admins can use everything, so there's nothing to change, and you can't delete yourself
-            expect(within(row('Me')).getByText('Admin', { selector: 'span' })).toBeInTheDocument()
+            expect(within(row('Me')).getByRole('img', { name: 'Admin' })).toBeInTheDocument()
             expect(cells('Me').slice(1, 3)).toEqual(['Admin', 'Admin'])
             expect(within(row('Me')).queryByRole('button', { name: 'edit access for me@example.com' })).not.toBeInTheDocument()
             expect(within(row('Me')).queryByRole('button', { name: 'delete me@example.com' })).not.toBeInTheDocument()
@@ -298,6 +369,39 @@ describe('Account page', () => {
             expect(within(row('Zed')).getByRole('button', { name: 'unlock zed@example.com' })).toBeInTheDocument()
             expect(within(row('Amy')).getByRole('button', { name: 'lock amy@example.com' })).toBeInTheDocument()
             expect(within(row('Me')).queryByRole('button', { name: /lock/ })).not.toBeInTheDocument()
+        })
+
+        it('links a registration account to you from its broken link, or one linked to someone else', async () => {
+            const fetch = routes({
+                'https://api.test/account/links': { links: [{ main: 'zed@example.com', sub: 'amy@example.com' }] },
+                'https://api.test/account/link': { account: { email: 'amy@example.com' } },
+            })
+            await renderAccount('/account/accounts')
+
+            const linkAmy = within(await waitFor(() => row('Amy'))).getByRole('button', { name: 'link amy@example.com to you' })
+            expect(linkAmy).toHaveAttribute('title', 'Linked to Zed. Click to link to you.')
+            // only registration accounts on results can be linked
+            expect(within(row('Zed')).queryByRole('button', { name: /link/ })).toBeNull()
+            await userEvent.click(linkAmy)
+
+            await waitFor(() => expect(bodyOf(fetch, 'https://api.test/account/link')).toEqual({ email: 'amy@example.com' }))
+        })
+
+        it('marks a registration account linked to no one with a broken link, and says when links could not be loaded', async () => {
+            routes({ 'https://api.test/account/links': { links: [] } })
+            await renderAccount('/account/accounts')
+
+            const linkAmy = within(await waitFor(() => row('Amy'))).getByRole('button', { name: 'link amy@example.com to you' })
+            expect(linkAmy).toHaveAttribute('title', 'Not linked. Click to link to you.')
+            expect(screen.queryByText(/links aren't shown/)).not.toBeInTheDocument()
+        })
+
+        it('says when results cannot say which accounts are linked', async () => {
+            routes()
+            await renderAccount('/account/accounts')
+
+            expect(await screen.findByText("Results couldn't say which accounts are linked, so links aren't shown.")).toBeInTheDocument()
+            expect(screen.getByRole('table', { name: 'Accounts' })).toBeInTheDocument()
         })
 
         it('changes access and loads the list again', async () => {
@@ -322,10 +426,11 @@ describe('Account page', () => {
             const fetch = routes()
             await renderAccount('/account/accounts')
 
-            const edit = within(await waitFor(() => row('Amy'))).getByRole('button', { name: 'edit access for amy@example.com' })
-            await userEvent.click(edit)
+            await userEvent.click(within(await waitFor(() => row('Amy'))).getByRole('button', { name: 'edit access for amy@example.com' }))
+            // while editing, edit is save and delete is cancel
+            expect(within(row('Amy')).queryByRole('button', { name: 'delete amy@example.com' })).not.toBeInTheDocument()
             await userEvent.selectOptions(within(row('Amy')).getByLabelText('Remote'), 'paid')
-            await userEvent.click(edit)
+            await userEvent.click(within(row('Amy')).getByRole('button', { name: 'cancel editing amy@example.com' }))
 
             expect(cells('Amy').slice(1, 3)).toEqual(['Registration', 'No access'])
             expect(fetch.mock.calls.some(c => c[0] === 'https://accounts.test/account/access')).toBe(false)
@@ -491,11 +596,15 @@ describe('Account page', () => {
             expect(await within(add).findByText('Account Already Exists')).toBeInTheDocument()
         })
 
-        it('unlinks an account', async () => {
+        it('unlinks an account after confirming', async () => {
             const fetch = paidRoutes()
             await renderAccount('/account/accounts')
 
             await userEvent.click(await screen.findByRole('button', { name: 'unlink pal@example.com' }))
+            const modal = screen.getByText(/Unlink Pal \(pal@example.com\)/).closest('.modal') as HTMLElement
+            expect(modal).toHaveClass('show')
+            expect(fetch.mock.calls.some(c => c[0].endsWith('/account/unlink'))).toBe(false)
+            await userEvent.click(within(modal).getByRole('button', { name: 'Unlink' }))
 
             await waitFor(() => expect(screen.queryByText('pal@example.com')).not.toBeInTheDocument())
             expect(bodyOf(fetch, 'https://api.test/account/unlink')).toEqual({ email: 'pal@example.com' })

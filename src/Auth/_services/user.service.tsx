@@ -25,6 +25,7 @@ export const userService = {
     addParticipant,
     addLinkedAccount,
     getAccountLinks,
+    linkAccount,
     removeLinkedAccount,
 };
 
@@ -184,6 +185,11 @@ function getAccountLinks() {
 // addLinkedAccount makes a registration account on results that's linked to yours.
 function addLinkedAccount(name: string, email: string, password: string) {
     return send(API_URL + 'account/link/add', 'POST', { name: name, email: email, password: password });
+}
+
+// linkAccount links a registration account on results to yours.
+function linkAccount(email: string) {
+    return send(API_URL + 'account/link', 'PUT', { email: email });
 }
 
 function removeLinkedAccount(email: string) {

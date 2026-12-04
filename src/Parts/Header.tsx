@@ -3,31 +3,99 @@ import { Link, useLocation } from 'react-router-dom';
 
 import { authenticationService } from '../Auth/_services/authentication.service';
 import { PageProps } from '../Interfaces/props';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useHeaderMenuItems } from './headerMenuContext';
 
+// matches is whether the window matches a media query, following it as the window changes size.
+function useMatches(query: string): boolean {
+  const media = () => typeof window.matchMedia === 'function' ? window.matchMedia(query) : null;
+  const [matches, setMatches] = useState(() => media()?.matches ?? false);
+  useEffect(() => {
+    const list = media();
+    if (list === null) {
+      return;
+    }
+    setMatches(list.matches);
+    const changed = () => setMatches(list.matches);
+    list.addEventListener('change', changed);
+    return () => list.removeEventListener('change', changed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+  return matches;
+}
+
+// Header is the bar at the top of every page. On a phone its links move into a pop-out behind the
+// menu button. A page with its own links (the account page's sections) puts them in the pop-out
+// under its link, and uses the pop-out wherever its own menu would otherwise move to the top of the
+// page (below 850px). The pop-out closes on a click outside it, on Escape, and once a link is followed.
 function Header(props: PageProps) {
   const page = props.page;
   const location = useLocation();
-  useEffect(() => {}, [location]);
+  const menuItems = useHeaderMenuItems();
+  const popout = useMatches(menuItems.length > 0 ? '(max-width: 849px)' : '(max-width: 575px)');
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const items = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location, popout]);
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const clicked = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (!items.current?.contains(target) && !button.current?.contains(target)) {
+        setOpen(false);
+      }
+    };
+    const pressed = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    document.addEventListener('click', clicked);
+    document.addEventListener('keydown', pressed);
+    return () => {
+      document.removeEventListener('click', clicked);
+      document.removeEventListener('keydown', pressed);
+    };
+  }, [open]);
+
   let accountLink = <Link to={'/login'} className={page === "login" ? "nav-link active me-auto" : "nav-link me-auto"}>Login</Link>
   if (authenticationService.currentUserValue) {
     accountLink = <Link to={'/logout'} className="nav-link me-auto">Logout</Link>
   }
   return (
-    <nav className="navbar navbar-expand-sm navbar-light shadow-sm">
+    <nav className={'navbar navbar-light shadow-sm' + (popout ? ' ck-nav-popout' : ' navbar-expand-sm')}>
       <div className="container-lg lg-max-width">
         <Link className="navbar-brand align-items-center" to={'/'}><img src={logo} className="logo" alt="logo"/></Link>
-        <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-          <span className="navbar-toggler-icon"></span>
-        </button>
-        <div className="collapse navbar-collapse" id="navbarSupportedContent">
+        { popout &&
+          <button ref={button} className="ck-menu-btn" type="button" aria-controls="navbarSupportedContent" aria-expanded={open}
+            aria-label="Menu" title="Menu" onClick={() => setOpen(!open)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+        }
+        <div ref={items} className={'collapse navbar-collapse ck-menu-popout' + (open ? ' show' : '')} id="navbarSupportedContent">
           <div className="navbar-nav">
             <Link to={'/'} className={page === "" ? "nav-link active" : "nav-link"}>Events</Link>
             { authenticationService.currentUserValue &&
               <Link to={'/account'} className={page === "account" ? "nav-link active" : "nav-link"}>Account</Link>
             }
+            {/* a page's own links, such as the account page's sections, only in the pop-out */}
+            { popout && menuItems.length > 0 &&
+              <div className="navbar-nav header-submenu">
+                { menuItems.map(item => (
+                  <Link key={item.path} to={item.path} className={'nav-link header-submenu-link' + (item.active ? ' active' : '')} aria-current={item.active ? 'page' : undefined}>
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
+            }
           </div>
-          <div className="navbar-nav ms-auto">
+          <div className="navbar-nav ms-auto ck-menu-end">
             {accountLink}
           </div>
         </div>

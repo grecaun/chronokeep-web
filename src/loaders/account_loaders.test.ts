@@ -88,7 +88,7 @@ describe('AccountsListLoader', () => {
 
         await waitFor(() => expect(result.current.state.loading).toBe(false))
         expect(result.current.state.accounts.map(a => a.name)).toEqual(['Amy', 'Zed'])
-        expect(result.current.state.links).toEqual({ 'z@example.com': 'a@example.com' })
+        expect(result.current.state.links).toEqual({ 'z@example.com': ['a@example.com'] })
         expect(fetch.mock.calls[0][0]).toBe('https://accounts.test/account/all')
         expect(fetch.mock.calls[1][0]).toBe('https://api.test/account/links')
 
@@ -110,7 +110,7 @@ describe('AccountsListLoader', () => {
 
         await waitFor(() => expect(result.current.state.loading).toBe(false))
         expect(result.current.state.accounts).toMatchObject([{ name: 'Pal', email: 'pal@example.com', access: { results: 'registration' } }])
-        expect(result.current.state.links).toEqual({ 'pal@example.com': 'me@example.com' })
+        expect(result.current.state.links).toEqual({ 'pal@example.com': ['me@example.com'] })
         expect(fetch.mock.calls[0][0]).toBe('https://api.test/account')
     })
 })

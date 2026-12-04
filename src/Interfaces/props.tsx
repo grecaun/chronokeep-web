@@ -140,7 +140,3 @@ export interface AwardsProps extends ResultsTableProps {
     grandMasters: boolean
     masters: boolean
 }
-
-export interface EventListProps {
-    events: Event[]
-}

@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Formik, Field, Form } from 'formik';
 import { userService } from '../Auth/_services/user.service';
 import save from '/img/sd-card.svg';
 import trash from '/img/trash.svg';
+import cancel from '/img/x.svg';
 import gear from '/img/gear.svg';
-import add from '/img/add.svg';
+import add from '/img/plus.svg';
+import Icon from './Icon';
 import Submitting from './Submitting';
 import { Key, Service } from '../Interfaces/types';
 import { ErrorResponse, ModifyKeyResponse, ErrorWithStatus } from '../Interfaces/responses';
@@ -43,8 +45,63 @@ function errorMessage(error: unknown): string | undefined {
     return output;
 }
 
-// KeyRow is one key in the table. Its values are shown as text until the gear is clicked, which turns
-// them into fields that can be changed and saved.
+// copyText puts text on the clipboard. Browsers that won't let the page use the clipboard API, such
+// as on a page that isn't served over HTTPS, get the text copied from a hidden text box instead.
+function copyText(text: string): Promise<void> {
+    const fallback = () => {
+        const box = document.createElement('textarea');
+        box.value = text;
+        box.setAttribute('readonly', '');
+        box.style.position = 'fixed';
+        box.style.opacity = '0';
+        document.body.appendChild(box);
+        box.select();
+        const copied = document.execCommand('copy');
+        document.body.removeChild(box);
+        if (!copied) {
+            throw new Error('Unable to copy');
+        }
+    };
+    if (navigator.clipboard === undefined) {
+        return new Promise(resolve => {
+            fallback();
+            resolve();
+        });
+    }
+    return navigator.clipboard.writeText(text).catch(fallback);
+}
+
+// KeyValue shows a key, and copies it when it's clicked, saying for a moment whether that worked.
+function KeyValue(props: { value: string }) {
+    const [copied, setCopied] = useState<boolean | null>(null);
+    useEffect(() => {
+        if (copied === null) {
+            return;
+        }
+        const timer = setTimeout(() => setCopied(null), 2000);
+        return () => clearTimeout(timer);
+    }, [copied]);
+    return (
+        <>
+            <button type="button" className="key-value key-copy" title="Click to copy" aria-label={`copy key ${props.value}`}
+                onClick={() => {
+                    copyText(props.value).then(
+                        () => setCopied(true),
+                        () => setCopied(false),
+                    );
+                }}>
+                {props.value}
+            </button>
+            { copied !== null &&
+                <span className="key-copied">{copied ? "Copied" : "Unable to copy"}</span>
+            }
+        </>
+    )
+}
+
+// KeyRow is one key in the table: the key itself in a row across the whole table, which copies it
+// when clicked, then a row with its name, type and the rest. Those are shown as text until the gear is
+// clicked, which turns them into fields that can be changed and saved.
 function KeyRow(props: { service: Service, keyItem: Key, remove: (key: Key) => void }) {
     const service = props.service;
     const [key, setKey] = useState<Key>(props.keyItem);
@@ -89,76 +146,100 @@ function KeyRow(props: { service: Service, keyItem: Key, remove: (key: Key) => v
             }}
         >
             {({ status, isSubmitting, resetForm }) => (
-                <Form role="row" className="ck-table-row" id={`key-form${key.value}`}>
-                    <div role="cell" className="ck-cell" data-label="Name">
-                        { editing &&
-                            <>
-                                <label className="visually-hidden" htmlFor={`name${key.value}`}>Name</label>
-                                <Field name="name" type="text" id={`name${key.value}`} className="chronokeep-input form-control form-control-sm" />
-                            </>
-                        }
-                        { !editing &&
-                            <div className="ck-cell-main">{key.name}</div>
-                        }
-                        <div className="ck-cell-sub key-value">{key.value}</div>
+                <Form role="rowgroup" className="ck-key" id={`key-form${key.value}`}>
+                    <div role="row" className="ck-table-row ck-key-value-row">
+                        <div role="cell" className="ck-cell ck-key-value-cell">
+                            <KeyValue value={key.value} />
+                        </div>
                     </div>
-                    <div role="cell" className="ck-cell" data-label="Type">
-                        { editing &&
-                            <>
-                                <label className="visually-hidden" htmlFor={`type${key.value}`}>Type</label>
-                                <Field as="select" name="type" id={`type${key.value}`} className="chronokeep-input form-select form-select-sm">
-                                    { keyTypes(service).map(t => <option value={t.value} key={t.value}>{t.text}</option>) }
-                                </Field>
-                            </>
-                        }
-                        { !editing && typeName(service, key.type) }
-                    </div>
-                    { hasHosts &&
-                        <div role="cell" className="ck-cell" data-label="Allowed Hosts">
+                    <div role="row" className="ck-table-row">
+                        <div role="cell" className="ck-cell" data-label="Name">
                             { editing &&
                                 <>
-                                    <label className="visually-hidden" htmlFor={`hosts${key.value}`}>Allowed Hosts</label>
-                                    <Field name="allowedHosts" type="text" id={`hosts${key.value}`} placeholder="Any" className="chronokeep-input form-control form-control-sm" />
+                                    <label className="visually-hidden" htmlFor={`name${key.value}`}>Name</label>
+                                    <Field name="name" type="text" id={`name${key.value}`} className="chronokeep-input form-control form-control-sm" />
                                 </>
                             }
-                            { !editing && key.allowed_hosts !== '' && key.allowed_hosts }
-                            { !editing && key.allowed_hosts === '' && <span className="ck-muted">Any</span> }
-                        </div>
-                    }
-                    <div role="cell" className="ck-cell" data-label="Valid Until">
-                        { editing &&
-                            <>
-                                <label className="visually-hidden" htmlFor={`valid${key.value}`}>Valid Until</label>
-                                <Field name="validUntil" type="text" id={`valid${key.value}`} placeholder="Never" className="chronokeep-input form-control form-control-sm" />
-                            </>
-                        }
-                        { !editing && key.valid_until !== null && key.valid_until !== '' && key.valid_until }
-                        { !editing && (key.valid_until === null || key.valid_until === '') && <span className="ck-muted">Never</span> }
-                    </div>
-                    <div role="cell" className="ck-actions">
-                        { editing && !isSubmitting &&
-                            <button type="submit" className="btn btn-danger btn-chronokeep" id={`submit${key.value}`} title="Save">
-                                <img src={save} alt={`save key ${key.value}`} />
-                            </button>
-                        }
-                        { editing && isSubmitting &&
-                            <Submitting />
-                        }
-                        <button type="button" id={`edit${key.value}`} title={editing ? "Stop editing" : "Edit"} onClick={() => {
-                            if (editing) {
-                                resetForm();
+                            { !editing &&
+                                <div className="ck-value">{key.name}</div>
                             }
-                            setEditing(!editing);
-                        }} className="btn btn-danger btn-chronokeep">
-                            <img src={gear} alt={`edit key ${key.value}`} />
-                        </button>
-                        <button type="button" id={`del${key.value}`} title="Delete" onClick={() => { props.remove(key) }} className="btn btn-danger btn-chronokeep">
-                            <img src={trash} alt={`delete key ${key.value}`} />
-                        </button>
+                        </div>
+                        <div role="cell" className="ck-cell" data-label="Type">
+                            { editing &&
+                                <>
+                                    <label className="visually-hidden" htmlFor={`type${key.value}`}>Type</label>
+                                    <Field as="select" name="type" id={`type${key.value}`} className="chronokeep-input form-select form-select-sm">
+                                        { keyTypes(service).map(t => <option value={t.value} key={t.value}>{t.text}</option>) }
+                                    </Field>
+                                </>
+                            }
+                            { !editing &&
+                                <div className="ck-value">{typeName(service, key.type)}</div>
+                            }
+                        </div>
+                        { hasHosts &&
+                            <div role="cell" className="ck-cell" data-label="Allowed Hosts">
+                                { editing &&
+                                    <>
+                                        <label className="visually-hidden" htmlFor={`hosts${key.value}`}>Allowed Hosts</label>
+                                        <Field name="allowedHosts" type="text" id={`hosts${key.value}`} placeholder="Any" className="chronokeep-input form-control form-control-sm" />
+                                    </>
+                                }
+                                { !editing &&
+                                    <div className="ck-value">
+                                        { key.allowed_hosts !== '' && key.allowed_hosts }
+                                        { key.allowed_hosts === '' && <span className="ck-muted">Any</span> }
+                                    </div>
+                                }
+                            </div>
+                        }
+                        <div role="cell" className="ck-cell" data-label="Valid Until">
+                            { editing &&
+                                <>
+                                    <label className="visually-hidden" htmlFor={`valid${key.value}`}>Valid Until</label>
+                                    <Field name="validUntil" type="text" id={`valid${key.value}`} placeholder="Never" className="chronokeep-input form-control form-control-sm" />
+                                </>
+                            }
+                            { !editing &&
+                                <div className="ck-value">
+                                    { key.valid_until !== null && key.valid_until !== '' && key.valid_until }
+                                    { (key.valid_until === null || key.valid_until === '') && <span className="ck-muted">Never</span> }
+                                </div>
+                            }
+                        </div>
+                        <div role="cell" className="ck-actions">
+                            {/* while editing, edit becomes save and delete becomes cancel */}
+                            { editing && !isSubmitting &&
+                                <button type="submit" className="btn ck-icon-button" id={`submit${key.value}`} title="Save">
+                                    <Icon src={save} alt={`save key ${key.value}`} />
+                                </button>
+                            }
+                            { editing && isSubmitting &&
+                                <Submitting />
+                            }
+                            { editing &&
+                                <button type="button" id={`cancel${key.value}`} title="Cancel" disabled={isSubmitting} onClick={() => {
+                                    resetForm();
+                                    setEditing(false);
+                                }} className="btn ck-icon-button">
+                                    <Icon src={cancel} alt={`cancel editing key ${key.value}`} />
+                                </button>
+                            }
+                            { !editing &&
+                                <button type="button" id={`edit${key.value}`} title="Edit" onClick={() => setEditing(true)} className="btn ck-icon-button">
+                                    <Icon src={gear} alt={`edit key ${key.value}`} />
+                                </button>
+                            }
+                            { !editing &&
+                                <button type="button" id={`del${key.value}`} title="Delete" onClick={() => { props.remove(key) }} className="btn ck-icon-button">
+                                    <Icon src={trash} alt={`delete key ${key.value}`} />
+                                </button>
+                            }
+                        </div>
+                        { status &&
+                            <div role="cell" className="ck-row-message alert alert-danger chronokeep-alert">{status}</div>
+                        }
                     </div>
-                    { status &&
-                        <div role="cell" className="ck-row-message alert alert-danger chronokeep-alert">{status}</div>
-                    }
                 </Form>
             )}
         </Formik>
@@ -230,8 +311,8 @@ function NewKeyRow(props: { service: Service, addKey: (key: Key) => void }) {
                     </div>
                     <div role="cell" className="ck-actions">
                         { !isSubmitting &&
-                            <button type="submit" className="btn btn-danger btn-chronokeep" id="submit-new" title="Add key">
-                                <img src={add} alt="add key" />
+                            <button type="submit" className="btn ck-icon-button" id="submit-new" title="Add key">
+                                <Icon src={add} alt="add key" />
                             </button>
                         }
                         { isSubmitting &&
@@ -257,10 +338,10 @@ function KeysCard(props: { service: Service, keys: Key[], addKey: (key: Key) => 
             <h3 className="card-header chronokeep-card-header text-center text-important">Keys</h3>
             <div role="table" aria-label="Keys" className={'ck-table ' + (hasHosts ? 'key-table-hosts' : 'key-table')}>
                 <div role="row" className="ck-table-head">
-                    <div role="columnheader">Name</div>
-                    <div role="columnheader">Type</div>
-                    { hasHosts && <div role="columnheader">Allowed Hosts</div> }
-                    <div role="columnheader">Valid Until</div>
+                    <div role="columnheader" className="ck-head-value">Name</div>
+                    <div role="columnheader" className="ck-head-value">Type</div>
+                    { hasHosts && <div role="columnheader" className="ck-head-value">Allowed Hosts</div> }
+                    <div role="columnheader" className="ck-head-value">Valid Until</div>
                     <div role="columnheader"></div>
                 </div>
                 { props.keys.map(key => (

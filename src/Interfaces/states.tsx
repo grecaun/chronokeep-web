@@ -56,8 +56,11 @@ export interface MyAccountState extends BaseState {
 
 export interface AccountsListState extends BaseState {
     accounts: UserAccount[]
-    // links has the email each linked account is linked to, by the linked account's email
-    links: { [email: string]: string }
+    // links has the emails of the accounts each linked account is linked to, by the linked
+    // account's email
+    links: { [email: string]: string[] }
+    // linksFailed is true when results couldn't say which accounts are linked
+    linksFailed: boolean
 }
 
 export interface AccountPageState extends BaseState {
@@ -167,7 +170,3 @@ export interface AwardsState {
     masters: boolean
 }
 
-export interface EventListState {
-    events: Event[]
-    page: number
-}

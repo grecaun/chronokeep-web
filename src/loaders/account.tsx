@@ -50,6 +50,7 @@ export function AccountsListLoader(isAdmin: boolean): { state: AccountsListState
         page: 'accounts',
         accounts: [],
         links: {},
+        linksFailed: false,
         status: 0,
         loading: true,
         error: false,
@@ -66,7 +67,7 @@ export function AccountsListLoader(isAdmin: boolean): { state: AccountsListState
             update.error = true;
         };
         const fetchAccounts = async () => {
-            const update: Partial<AccountsListState> = { loading: false, error: false };
+            const update: Partial<AccountsListState> = { loading: false, error: false, linksFailed: false };
             if (isAdmin) {
                 await userService.getAllAccounts().then(
                     data => {
@@ -77,18 +78,21 @@ export function AccountsListLoader(isAdmin: boolean): { state: AccountsListState
                         }
                     },
                     failed(update));
-                // the list still shows if results can't say which accounts are linked
+                // the list still shows if results can't say which accounts are linked, with a note
                 await userService.getAccountLinks().then(
                     data => {
-                        const links: { [email: string]: string } = {};
+                        const links: { [email: string]: string[] } = {};
                         if (data.data !== null && Object.prototype.hasOwnProperty.call(data.data, 'links')) {
                             for (const link of (data.data as GetAccountLinksResponse).links ?? []) {
-                                links[link.sub] = link.main;
+                                links[link.sub] = [...(links[link.sub] ?? []), link.main];
                             }
                         }
                         update.links = links;
                     },
-                    () => {});
+                    () => {
+                        update.links = {};
+                        update.linksFailed = true;
+                    });
             } else {
                 await userService.getAccountInfo('results').then(
                     data => {
@@ -96,10 +100,10 @@ export function AccountsListLoader(isAdmin: boolean): { state: AccountsListState
                         if (data.data !== null && Object.prototype.hasOwnProperty.call(data.data, 'account')) {
                             const response = data.data as GetAccountResponse
                             const accounts: UserAccount[] = [];
-                            const links: { [email: string]: string } = {};
+                            const links: { [email: string]: string[] } = {};
                             for (const linked of response.linked ?? []) {
                                 accounts.push({ id: 0, name: linked.name, email: linked.email, type: 'user', locked: false, access: { results: linked.type } });
-                                links[linked.email] = response.account.email;
+                                links[linked.email] = [response.account.email];
                             }
                             update.accounts = accounts.sort((a, b) => a.name.localeCompare(b.name));
                             update.links = links;

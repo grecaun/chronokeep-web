@@ -43,6 +43,7 @@ describe('userService requests', () => {
         ['unlockAccount', (s: UserService) => s.unlockAccount('o@example.com'), 'https://accounts.test/account/unlock', 'POST', { email: 'o@example.com' }],
         ['deleteAccount', (s: UserService) => s.deleteAccount('o@example.com'), 'https://accounts.test/account/delete', 'DELETE', { email: 'o@example.com' }],
         ['addLinkedAccount', (s: UserService) => s.addLinkedAccount('Pal', 'o@example.com', 'password1'), 'https://api.test/account/link/add', 'POST', { name: 'Pal', email: 'o@example.com', password: 'password1' }],
+        ['linkAccount', (s: UserService) => s.linkAccount('o@example.com'), 'https://api.test/account/link', 'PUT', { email: 'o@example.com' }],
         ['removeLinkedAccount', (s: UserService) => s.removeLinkedAccount('o@example.com'), 'https://api.test/account/unlink', 'PUT', { email: 'o@example.com' }],
         ['getParticipants', (s: UserService) => s.getParticipants('race', '2024'), 'https://api.test/r/participants', 'POST', { slug: 'race', year: '2024' }],
         ['updateParticipant', (s: UserService) => s.updateParticipant('race', '2024', participant), 'https://api.test/r/participants/update', 'POST', { slug: 'race', year: '2024', participant }],

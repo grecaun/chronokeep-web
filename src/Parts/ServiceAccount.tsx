@@ -123,8 +123,9 @@ function ServiceAccount(props: { service: Service, part: 'keys' | 'events' }) {
         <div className="account-container">
             { notRegistration &&
                 <>
-                    <Modal id="keys-modal" show={state.show} handleClose={() => { hideModal(state, setState) }} save={() => {deleteKey(service, state, setState)}} title="Warning" text="Deletion of this key is permanent." saveText="Delete" />
                     <KeysCard service={service} keys={keys} addKey={(key: Key) => add(key, state, setState)} remove={(key: Key) => remove(key, state, setState)} />
+                    {/* after the card, so the card starts at the top like the other sections */}
+                    <Modal id="keys-modal" show={state.show} handleClose={() => { hideModal(state, setState) }} save={() => {deleteKey(service, state, setState)}} title="Warning" text="Deletion of this key is permanent." saveText="Delete" />
                 </>
             }
         </div>
