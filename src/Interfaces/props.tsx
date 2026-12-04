@@ -1,5 +1,4 @@
-import KeyInfo from "../Parts/KeyInfo";
-import { Account, Event, EventYear, Key, Participant, SeriesResult, Segment, TimeResult, YTPTimeResult, TeamResult, NorthBendDoubleResult } from "./types";
+import { Account, Event, EventYear, Participant, SeriesResult, Segment, TimeResult, YTPTimeResult, TeamResult, NorthBendDoubleResult } from "./types";
 import { SetURLSearchParams } from "react-router-dom";
 
 export interface PersonResultsProps {
@@ -142,19 +141,6 @@ export interface AwardsProps extends ResultsTableProps {
     masters: boolean
 }
 
-export interface NewKeyProps extends PageProps {
-    addKey: (key: Key) => void
-}
-
-export interface KeyInfoProps extends NewKeyProps {
-    remove: (key: Key, childKey: KeyInfo) => void
-    keyItem: Key
-}
-
 export interface EventListProps {
     events: Event[]
-}
-
-export interface LinkedAccountsProps {
-    accounts: Account[]
 }

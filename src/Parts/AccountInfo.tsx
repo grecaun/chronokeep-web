@@ -161,12 +161,12 @@ class AccountInfo extends Component<AccountInfoProps, AccountInfoState> {
                                     <div className="row justify-content-center">
                                         <div className="col">
                                             <label className="chronokeep-label form-label-sm" htmlFor="account-name">Name</label>
-                                            <div className="row justify-content-center align-items-top gx-1">
-                                                <div className="col chronokeep-middle">
+                                            <div className="account-field">
+                                                <div className="account-field-input">
                                                     <Field name="name" type="text" disabled={nameDisabled} id="account-name" className={'chronokeep-input form-control form-control-sm' + (errors.name && touched.name ? ' is-invalid' : '')} />
                                                     <ErrorMessage name="name" component="div" className="invalid-feedback" />
                                                 </div>
-                                                <div className="col-auto align-items-center">
+                                                <div className="account-field-button">
                                                     {!isSubmitting &&
                                                         <button type="submit" key="submit-name" className="btn btn-danger btn-chronokeep" id="name-button" disabled={nameDisabled}>
                                                             <img src={save} alt="save name" />
@@ -176,7 +176,7 @@ class AccountInfo extends Component<AccountInfoProps, AccountInfoState> {
                                                         <Submitting />
                                                     }
                                                 </div>
-                                                <div className="col-auto">
+                                                <div className="account-field-button">
                                                     <button type="button" key="edit-name" onClick={()=>{
                                                         this.setState({
                                                             nameDisabled: !nameDisabled
@@ -217,12 +217,12 @@ class AccountInfo extends Component<AccountInfoProps, AccountInfoState> {
                                     <div className="row justify-content-center">
                                         <div className="col">
                                             <label className="chronokeep-label form-label-sm" htmlFor="account-email">Email</label>
-                                            <div className="row justify-content-center align-items-top gx-1">
-                                                <div className="col chronokeep-middle">
+                                            <div className="account-field">
+                                                <div className="account-field-input">
                                                     <Field name="username" type="text" disabled={emailDisabled} id="account-email" className={'chronokeep-input form-control form-control-sm' + (errors.username && touched.username ? ' is-invalid' : '')} />
                                                     <ErrorMessage name="username" component="div" className="invalid-feedback" />
                                                 </div>
-                                                <div className="col-auto align-items-center">
+                                                <div className="account-field-button">
                                                     {!isSubmitting &&
                                                         <button type="submit" key="submit-email" className="btn btn-danger btn-chronokeep" id="email-button" disabled={emailDisabled}>
                                                             <img src={save} alt="save email" />
@@ -232,7 +232,7 @@ class AccountInfo extends Component<AccountInfoProps, AccountInfoState> {
                                                         <Submitting />
                                                     }
                                                 </div>
-                                                <div className="col-auto">
+                                                <div className="account-field-button">
                                                     <button type="button" key="edit-email" onClick={()=>{
                                                         this.setState({
                                                             emailDisabled: !emailDisabled
@@ -297,7 +297,7 @@ class AccountInfo extends Component<AccountInfoProps, AccountInfoState> {
                                         }
                                     </div>
                                 </div>
-                                <div className="text-center">
+                                <div className="text-center chronokeep-margin-top">
                                     <button type="button" key="changePassword" id="changePassword" onClick={() => {
                                         const passwordButton = document.getElementById("changePassword")
                                         if (passwordButton!.innerHTML === "Change Password") {

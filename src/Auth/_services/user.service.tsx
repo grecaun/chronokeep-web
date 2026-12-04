@@ -15,6 +15,7 @@ export const userService = {
     updateAccountInfo,
     addAccount,
     setAccess,
+    lockAccount,
     unlockAccount,
     deleteAccount,
     changeEmail,
@@ -23,6 +24,7 @@ export const userService = {
     updateParticipant,
     addParticipant,
     addLinkedAccount,
+    getAccountLinks,
     removeLinkedAccount,
 };
 
@@ -147,6 +149,11 @@ function setAccess(email: string, service: Service, type: string) {
     return send(ACCOUNTS_URL + 'account/access', 'PUT', { email: email, service: service, type: type });
 }
 
+// lockAccount locks an account until an admin unlocks it.
+function lockAccount(email: string) {
+    return send(ACCOUNTS_URL + 'account/lock', 'POST', { email: email });
+}
+
 function unlockAccount(email: string) {
     return send(ACCOUNTS_URL + 'account/unlock', 'POST', { email: email });
 }
@@ -169,8 +176,14 @@ function changeEmail(oldEmail: string, newEmail: string) {
         });
 }
 
-function addLinkedAccount(email: string) {
-    return send(API_URL + 'account/link', 'PUT', { email: email });
+// getAccountLinks gets every link between two accounts on results, for admins.
+function getAccountLinks() {
+    return send(API_URL + 'account/links', 'GET');
+}
+
+// addLinkedAccount makes a registration account on results that's linked to yours.
+function addLinkedAccount(name: string, email: string, password: string) {
+    return send(API_URL + 'account/link/add', 'POST', { name: name, email: email, password: password });
 }
 
 function removeLinkedAccount(email: string) {

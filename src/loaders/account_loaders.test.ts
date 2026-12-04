@@ -75,22 +75,43 @@ describe('MyAccountLoader', () => {
 })
 
 describe('AccountsListLoader', () => {
-    it('loads every account sorted by name, and loads them again on reload', async () => {
+    it('loads every account sorted by name with who each linked account belongs to, and loads them again on reload', async () => {
         localStorage.setItem('currentUser', JSON.stringify(tokens))
         const fetch = mockFetch(
             jsonResponse(200, { accounts: [{ name: 'Zed', email: 'z@example.com' }, { name: 'Amy', email: 'a@example.com' }] }),
+            jsonResponse(200, { links: [{ main: 'a@example.com', sub: 'z@example.com' }] }),
             jsonResponse(200, { accounts: [{ name: 'Bob', email: 'b@example.com' }] }),
+            jsonResponse(200, { links: [] }),
         )
         const { AccountsListLoader } = await import('./account')
-        const { result } = renderHook(() => AccountsListLoader())
+        const { result } = renderHook(() => AccountsListLoader(true))
 
         await waitFor(() => expect(result.current.state.loading).toBe(false))
         expect(result.current.state.accounts.map(a => a.name)).toEqual(['Amy', 'Zed'])
+        expect(result.current.state.links).toEqual({ 'z@example.com': 'a@example.com' })
         expect(fetch.mock.calls[0][0]).toBe('https://accounts.test/account/all')
+        expect(fetch.mock.calls[1][0]).toBe('https://api.test/account/links')
 
         result.current.reload()
         await waitFor(() => expect(result.current.state.accounts.map(a => a.name)).toEqual(['Bob']))
-        expect(fetch).toHaveBeenCalledTimes(2)
+        expect(fetch).toHaveBeenCalledTimes(4)
+    })
+
+    it('loads only the accounts linked to yours when you are not an admin', async () => {
+        localStorage.setItem('currentUser', JSON.stringify(tokens))
+        const fetch = mockFetch(jsonResponse(200, {
+            account: { name: 'Me', email: 'me@example.com', type: 'paid' },
+            keys: [],
+            events: [],
+            linked: [{ name: 'Pal', email: 'pal@example.com', type: 'registration' }],
+        }))
+        const { AccountsListLoader } = await import('./account')
+        const { result } = renderHook(() => AccountsListLoader(false))
+
+        await waitFor(() => expect(result.current.state.loading).toBe(false))
+        expect(result.current.state.accounts).toMatchObject([{ name: 'Pal', email: 'pal@example.com', access: { results: 'registration' } }])
+        expect(result.current.state.links).toEqual({ 'pal@example.com': 'me@example.com' })
+        expect(fetch.mock.calls[0][0]).toBe('https://api.test/account')
     })
 })
 

@@ -722,8 +722,16 @@ a.chronokeep-pagination-active:hover {
   /* wide enough for both buttons, so the access columns line up from row to row */
   width: 140px;
 }
+.account-locked-button {
+  background-color: #b42316;
+  border-color: #962316;
+}
 .account-badge {
   background-color: #5c6c7d;
+  font-weight: 500;
+}
+.account-badge-linked {
+  background-color: #2f6f8f;
   font-weight: 500;
 }
 .account-badge-locked {
@@ -733,6 +741,7 @@ a.chronokeep-pagination-active:hover {
 @media (max-width: 767px) {
   .account-layout {
     flex-direction: column;
+    align-items: stretch;
     gap: 12px;
   }
   .account-menu {
@@ -752,5 +761,111 @@ a.chronokeep-pagination-active:hover {
   }
   .account-menu-link.active {
     border-bottom-color: rgb(225, 36, 22);
+  }
+}
+/* a profile value with its save and edit buttons beside it */
+.account-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.account-field-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* as tall as the buttons beside it */
+.account-field-input .form-control {
+  min-height: 38px;
+}
+.account-info .name-form {
+  margin-bottom: 12px;
+}
+/* A card holding a table: column names once at the top, a row per item, and a last row that adds
+   one. Each table sets its columns with grid-template-columns. */
+.ck-table-card {
+  overflow: hidden;
+  width: 100%;
+}
+.ck-table-head,
+.ck-table-row {
+  display: grid;
+  grid-template-columns: var(--ck-columns);
+  column-gap: 12px;
+  align-items: center;
+  padding: 10px 16px;
+  border-top: 1px solid #dee2e6;
+}
+.ck-table-head {
+  border-top: none;
+  padding-top: 8px;
+  padding-bottom: 6px;
+  font-size: 0.8rem;
+  color: #5c6c7d;
+}
+.ck-table-add {
+  background-color: #f6f7f9;
+}
+.ck-cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ck-cell-main {
+  font-weight: 500;
+}
+.ck-cell-sub {
+  color: #5c6c7d;
+  font-size: 0.8rem;
+}
+.ck-cell .form-control ~ .form-control {
+  margin-top: 6px;
+}
+.account-content > * + * {
+  margin-top: 24px;
+}
+.ck-muted {
+  color: #8a96a3;
+}
+.ck-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.ck-row-message {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+}
+.key-value {
+  font-family: var(--bs-font-monospace);
+}
+.key-table-hosts {
+  --ck-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 0.8fr) 136px;
+}
+.key-table {
+  --ck-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 136px;
+}
+.accounts-table {
+  /* room for save, edit, lock and delete side by side */
+  --ck-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 180px;
+}
+.linked-table {
+  --ck-columns: minmax(0, 1.5fr) minmax(0, 1fr) 136px;
+}
+/* On a phone each row is a stack, with each value's column name beside it. */
+@media (max-width: 767px) {
+  .ck-table-head {
+    display: none;
+  }
+  .ck-table-row {
+    grid-template-columns: 1fr;
+    row-gap: 6px;
+  }
+  .ck-cell[data-label]:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    color: #5c6c7d;
+  }
+  .ck-actions {
+    justify-content: flex-start;
   }
 }

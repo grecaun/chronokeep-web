@@ -31,6 +31,10 @@ export interface GetAllUserAccountsResponse {
     accounts: UserAccount[]
 }
 
+export interface GetAccountLinksResponse {
+    links: { main: string, sub: string }[]
+}
+
 export interface ErrorResponse {
     message: string
 }

@@ -5,21 +5,31 @@ import ErrorMsg from '../Parts/ErrorMsg';
 import Loading from '../Parts/Loading';
 import ManageAccounts from '../Parts/ManageAccounts';
 import ServiceAccount from '../Parts/ServiceAccount';
-import { canUse, serviceNames, services } from '../Parts/access';
+import { accessType, canUse, serviceNames, services } from '../Parts/access';
 import { UserAccount } from '../Interfaces/types';
 
 // sections lists the parts of the account page this account can see, in menu order.
 function sections(account: UserAccount): { path: string, name: string }[] {
     const output = [{ path: 'profile', name: 'Profile' }];
+    // events sit just above results, so the two APIs stay next to each other
+    if (canUse(account, 'results')) {
+        output.push({ path: 'events', name: 'Events' });
+    }
     for (const service of services) {
         if (canUse(account, service)) {
             output.push({ path: service, name: serviceNames[service] });
         }
     }
-    if (account.type === 'admin') {
+    if (account.type === 'admin' || canLink(account)) {
         output.push({ path: 'accounts', name: 'Accounts' });
     }
     return output;
+}
+
+// canLink is true for accounts that can link other accounts to theirs on results.
+function canLink(account: UserAccount): boolean {
+    const results = accessType(account, 'results');
+    return results === 'admin' || results === 'paid';
 }
 
 // Account is the logged in account's page. A menu down the side switches between the profile (name,
@@ -47,7 +57,7 @@ function Account() {
     const account = state.account;
     const available = sections(account);
     // Without a section, open the first API the account can use, or its profile.
-    const fallback = available.length > 1 ? available[1].path : 'profile';
+    const fallback = services.find(service => canUse(account, service)) ?? 'profile';
     const section = params.section ?? fallback;
     if (!available.some(s => s.path === section)) {
         return <Navigate to={'/account'} replace />
@@ -67,13 +77,16 @@ function Account() {
                     <AccountInfo account={account} setLoading={() => { setState({ ...state, loading: true }); }} />
                 }
                 { section === 'results' &&
-                    <ServiceAccount service='results' key='results' />
+                    <ServiceAccount service='results' part='keys' key='results' />
+                }
+                { section === 'events' &&
+                    <ServiceAccount service='results' part='events' key='events' />
                 }
                 { section === 'remote' &&
-                    <ServiceAccount service='remote' key='remote' />
+                    <ServiceAccount service='remote' part='keys' key='remote' />
                 }
                 { section === 'accounts' &&
-                    <ManageAccounts me={account} />
+                    <ManageAccounts me={account} isAdmin={account.type === 'admin'} />
                 }
             </div>
         </div>

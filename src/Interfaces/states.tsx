@@ -1,6 +1,5 @@
 import { FormikErrors } from "formik"
 import { Account, CertDistance, Distance, DoubleYear, Event, EventYear, Key, Participant, Person, RankingType, ResultsParticipant, Segment, SeriesYear, SmsSubscription, TimeResult, UserAccount } from "./types"
-import KeyInfo from "../Parts/KeyInfo"
 
 export interface AccountInfoState {
     nameDisabled: boolean
@@ -57,6 +56,8 @@ export interface MyAccountState extends BaseState {
 
 export interface AccountsListState extends BaseState {
     accounts: UserAccount[]
+    // links has the email each linked account is linked to, by the linked account's email
+    links: { [email: string]: string }
 }
 
 export interface AccountPageState extends BaseState {
@@ -66,7 +67,6 @@ export interface AccountPageState extends BaseState {
     linked: Account[]
     show: boolean
     deleteKey: Key | null
-    childKey: KeyInfo | null
 }
 
 export interface KeyState {
@@ -170,8 +170,4 @@ export interface AwardsState {
 export interface EventListState {
     events: Event[]
     page: number
-}
-
-export interface LinkedAccountsState {
-    accounts: Account[]
 }

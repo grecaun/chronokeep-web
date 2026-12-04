@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { userService } from "../Auth/_services/user.service";
-import { ErrorResponse, ErrorWithStatus, GetAccountResponse, GetAllUserAccountsResponse, GetUserAccountResponse } from "../Interfaces/responses";
+import { ErrorResponse, ErrorWithStatus, GetAccountLinksResponse, GetAccountResponse, GetAllUserAccountsResponse, GetUserAccountResponse } from "../Interfaces/responses";
 import { AccountPageState, AccountsListState, MyAccountState } from "../Interfaces/states";
-import { Key, Service } from "../Interfaces/types";
+import { Key, Service, UserAccount } from "../Interfaces/types";
 
 // MyAccountLoader gets the logged in account from the accounts API, which says which APIs it can use.
 export function MyAccountLoader(): { state: MyAccountState, setState: React.Dispatch<React.SetStateAction<MyAccountState>> } {
@@ -43,11 +43,13 @@ export function MyAccountLoader(): { state: MyAccountState, setState: React.Disp
     return { state, setState };
 }
 
-// AccountsListLoader gets every account from the accounts API, for admins. reload fetches them again.
-export function AccountsListLoader(): { state: AccountsListState, reload: () => void } {
+// AccountsListLoader gets the accounts for the Accounts section. Admins get every account, and who
+// each linked account is linked to. Everyone else gets the accounts linked to theirs.
+export function AccountsListLoader(isAdmin: boolean): { state: AccountsListState, reload: () => void } {
     const [state, setState] = useState<AccountsListState>({
         page: 'accounts',
         accounts: [],
+        links: {},
         status: 0,
         loading: true,
         error: false,
@@ -55,29 +57,60 @@ export function AccountsListLoader(): { state: AccountsListState, reload: () => 
     });
     const [count, setCount] = useState(0);
     useEffect(() => {
+        const failed = (update: Partial<AccountsListState>) => (error: unknown) => {
+            if (error !== null && typeof error === 'object' && Object.prototype.hasOwnProperty.call(error, 'message')) {
+                const err = error as ErrorWithStatus
+                update.message = err.message;
+                update.status = err.status;
+            }
+            update.error = true;
+        };
         const fetchAccounts = async () => {
-            const update: Partial<AccountsListState> = { loading: false };
-            await userService.getAllAccounts().then(
-                data => {
-                    update.status = data.status;
-                    if (data.data !== null && Object.prototype.hasOwnProperty.call(data.data, 'accounts')) {
-                        const accounts = (data.data as GetAllUserAccountsResponse).accounts ?? [];
-                        update.accounts = [...accounts].sort((a, b) => a.name.localeCompare(b.name));
-                        update.error = false;
-                    }
-                },
-                error => {
-                    if (Object.prototype.hasOwnProperty.call(error, 'message')) {
-                        const err = error as ErrorWithStatus
-                        update.message = err.message;
-                        update.status = err.status;
-                    }
-                    update.error = true;
-                });
+            const update: Partial<AccountsListState> = { loading: false, error: false };
+            if (isAdmin) {
+                await userService.getAllAccounts().then(
+                    data => {
+                        update.status = data.status;
+                        if (data.data !== null && Object.prototype.hasOwnProperty.call(data.data, 'accounts')) {
+                            const accounts = (data.data as GetAllUserAccountsResponse).accounts ?? [];
+                            update.accounts = [...accounts].sort((a, b) => a.name.localeCompare(b.name));
+                        }
+                    },
+                    failed(update));
+                // the list still shows if results can't say which accounts are linked
+                await userService.getAccountLinks().then(
+                    data => {
+                        const links: { [email: string]: string } = {};
+                        if (data.data !== null && Object.prototype.hasOwnProperty.call(data.data, 'links')) {
+                            for (const link of (data.data as GetAccountLinksResponse).links ?? []) {
+                                links[link.sub] = link.main;
+                            }
+                        }
+                        update.links = links;
+                    },
+                    () => {});
+            } else {
+                await userService.getAccountInfo('results').then(
+                    data => {
+                        update.status = data.status;
+                        if (data.data !== null && Object.prototype.hasOwnProperty.call(data.data, 'account')) {
+                            const response = data.data as GetAccountResponse
+                            const accounts: UserAccount[] = [];
+                            const links: { [email: string]: string } = {};
+                            for (const linked of response.linked ?? []) {
+                                accounts.push({ id: 0, name: linked.name, email: linked.email, type: 'user', locked: false, access: { results: linked.type } });
+                                links[linked.email] = response.account.email;
+                            }
+                            update.accounts = accounts.sort((a, b) => a.name.localeCompare(b.name));
+                            update.links = links;
+                        }
+                    },
+                    failed(update));
+            }
             setState(prev => ({ ...prev, ...update }));
         };
         fetchAccounts().catch(() => {});
-    }, [count]);
+    }, [count, isAdmin]);
     return { state, reload: () => setCount(c => c + 1) };
 }
 
@@ -96,7 +129,6 @@ export function AccountLoader(page: Service): { state: AccountPageState, setStat
         linked: [],
         show: false,
         deleteKey: null,
-        childKey: null,
         status: 0,
         loading: true,
         error: false,
