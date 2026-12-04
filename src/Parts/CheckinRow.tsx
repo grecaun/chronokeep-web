@@ -7,13 +7,16 @@ import { AddCheckinParticipantResponse, ErrorResponse, ErrorWithStatus } from ".
 import save from '/img/sd-card.svg';
 import undo from '/img/undo.svg';
 import Submitting from "./Submitting"
+import { bibOwner, bibTakenMessage } from "./BibOwner"
 
 function CheckinRow(props: CheckinRowProps) {
-    const [state, setState] = useState({ expanded: false })
+    // editedAt remembers which version of the participant the form was opened with
+    const [state, setState] = useState({ expanded: false, editedAt: 0 })
 
     const handleClick = () => {
         setState({
-            expanded: !state.expanded
+            expanded: !state.expanded,
+            editedAt: props.participant.updated_at ?? 0
         })
     }
     const part = props.participant
@@ -24,7 +27,7 @@ function CheckinRow(props: CheckinRowProps) {
         return (
             <div className="part-forms part-shared" key={`${part.id}`}>
                 <Formik
-                    enableReinitialize={true}
+                    enableReinitialize={false}
                     initialValues={{
                         bib: part.bib,
                         first: part.first,
@@ -37,8 +40,15 @@ function CheckinRow(props: CheckinRowProps) {
                         mobile: part.mobile,
                         apparel: part.apparel
                     }}
-                    onSubmit={({ bib, first, last, birthdate, gender, distance, anonymous, sms_enabled, mobile, apparel}, { setValues, setStatus, setSubmitting }) => {
+                    onSubmit={({ bib, first, last, birthdate, gender, distance, anonymous, sms_enabled, mobile, apparel}, { setStatus, setSubmitting }) => {
                         setStatus();
+                        // someone else may have taken this bib since the form was opened
+                        const other = bibOwner(props.bibs, bib, part.id)
+                        if (other !== null) {
+                            setStatus(bibTakenMessage(bib, other));
+                            setSubmitting(false);
+                            return;
+                        }
                         const newPart: Participant = {
                             id: part.id,
                             age_group: part.age_group,
@@ -53,56 +63,41 @@ function CheckinRow(props: CheckinRowProps) {
                             mobile: mobile,
                             apparel: apparel
                         }
-                        userService.updateParticipant(slug, year, newPart)
+                        userService.updateParticipant(slug, year, newPart, props.lastUpdate())
                             .then(
                                 data => {
+                                    setSubmitting(false);
                                     if (Object.prototype.hasOwnProperty.call(data.data, 'participant')) {
                                         const partResponse = data.data as AddCheckinParticipantResponse
-                                        setValues({
-                                            bib: partResponse.participant.bib,
-                                            first: partResponse.participant.first,
-                                            last: partResponse.participant.last,
-                                            birthdate: partResponse.participant.birthdate,
-                                            gender: partResponse.participant.gender,
-                                            distance: partResponse.participant.distance,
-                                            anonymous: partResponse.participant.anonymous,
-                                            sms_enabled: partResponse.participant.sms_enabled,
-                                            mobile: partResponse.participant.mobile,
-                                            apparel: partResponse.participant.apparel,
-                                        }).catch(() => {});
-                                        part.bib = partResponse.participant.bib;
-                                        part.first = partResponse.participant.first;
-                                        part.last = partResponse.participant.last;
-                                        part.birthdate = partResponse.participant.birthdate;
-                                        part.gender = partResponse.participant.gender;
-                                        part.distance = partResponse.participant.distance;
-                                        part.anonymous = partResponse.participant.anonymous;
-                                        part.sms_enabled = partResponse.participant.sms_enabled;
-                                        part.mobile = partResponse.participant.mobile;
-                                        part.apparel = partResponse.participant.apparel;
+                                        const changed = partResponse.updated_participants ?? []
+                                        changed.push(partResponse.participant)
+                                        props.applyUpdates(changed)
+                                        setState({
+                                            expanded: false,
+                                            editedAt: 0
+                                        })
                                     } else {
+                                        // leave the form open so they can see what went wrong
                                         const errResponse = data.data as ErrorResponse
                                         setStatus(errResponse.message)
                                     }
-                                    setSubmitting(false);
-                                    setState({
-                                        expanded: false
-                                    })
                                 },
                                 error => {
                                     setSubmitting(false);
                                     if (Object.prototype.hasOwnProperty.call(error, 'message')) {
                                         const e = error as ErrorWithStatus
                                         setStatus(e.message);
+                                    } else {
+                                        setStatus("Unable to save the participant.");
                                     }
-                                    setState({
-                                        expanded: false
-                                    })
                                 },
                             )
                     }}
                 >
-                    {({ status, isSubmitting }) => (
+                    {({ values, status, isSubmitting }) => {
+                        const taken = bibOwner(props.bibs, values.bib, part.id)
+                        const changedElsewhere = (part.updated_at ?? 0) !== state.editedAt
+                        return (
                         <Form className="part-form" id={`part-form-${part.id}` }>
                             <div className="card key-card">
                                 <div className="card-body">
@@ -120,7 +115,7 @@ function CheckinRow(props: CheckinRowProps) {
                                             </div>
                                             <div className="col-lg chronokeep-part-col">
                                                 <label className="chronokeep-label form-label-sm" htmlFor={`bib${part.id}`}>Bib</label>
-                                                <Field name="bib" type="text" id={`bib${part.id}`} className="chronokeep-input form-control form-control-sm" />
+                                                <Field name="bib" type="text" id={`bib${part.id}`} className={`chronokeep-input form-control form-control-sm${taken !== null ? ' is-invalid' : ''}`} />
                                             </div>
                                             <div className="col-lg chronokeep-part-col">
                                                 <label className="chronokeep-label form-label-sm" htmlFor={`first${part.id}`}>First Name</label>
@@ -136,7 +131,7 @@ function CheckinRow(props: CheckinRowProps) {
                                             </div>
                                             <div className="col-lg chronokeep-part-col">
                                                 <label className="chronokeep-label form-label-sm" htmlFor={`birthdate${part.id}`}>Birthdate</label>
-                                                <Field name="birthdate" type="text" id={`birthdate${part.id}`} className="chronokeep-input form-control form-control-sm" />
+                                                <Field name="birthdate" type="text" id={`birthdate${part.id}`} placeholder="MM/DD/YYYY" className="chronokeep-input form-control form-control-sm" />
                                             </div>
                                             <div className="col-lg chronokeep-part-col">
                                                 <label className="chronokeep-label form-label-sm" htmlFor={`anonymous${part.id}`}>Anonymous</label>
@@ -175,13 +170,20 @@ function CheckinRow(props: CheckinRowProps) {
                                             </div>
                                         </div>
                                     </div>
+                                    {taken !== null && status !== bibTakenMessage(values.bib, taken) &&
+                                        <div className="alert alert-warning chronokeep-alert">{bibTakenMessage(values.bib, taken)}</div>
+                                    }
+                                    {changedElsewhere === true &&
+                                        <div className="alert alert-warning chronokeep-alert">{`Someone else changed this participant while you were editing (bib ${part.bib.length > 0 ? part.bib : 'none'}). Saving will replace their changes.`}</div>
+                                    }
                                     {status &&
                                         <div className="alert alert-danger chronokeep-alert">{status}</div>
                                     }
                                 </div>
                             </div>
                         </Form>
-                    )}
+                        );
+                    }}
                 </Formik>
             </div>
         );
@@ -189,7 +191,7 @@ function CheckinRow(props: CheckinRowProps) {
     
     return (
         <div className="part-label part-shared" key={`${part.id}`} onClick={handleClick}>
-            <div className='part-name-holder shadow-sm border border-light' id={`part-label-${part.id}`}>{`${part.first} ${part.last}`}</div>
+            <div className='part-name-holder shadow-sm border border-light' id={`part-label-${part.id}`}>{`${part.first} ${part.last}`}{part.bib.length > 0 && <span className="text-muted ms-2">{`Bib ${part.bib}`}</span>}</div>
         </div>
     );
 }

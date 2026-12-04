@@ -168,8 +168,9 @@ describe('Checkin page', () => {
         renderAt('/checkin/test-race/2020', '/checkin/:slug/:year?', <Checkin />)
     }
 
+    // just the name, without the bib shown next to it
     function names() {
-        return Array.from(document.querySelectorAll('.part-name-holder')).map(el => el.textContent)
+        return Array.from(document.querySelectorAll('.part-name-holder')).map(el => el.firstChild?.textContent)
     }
 
     it('lists participants sorted by name and filters by search', async () => {
@@ -187,8 +188,47 @@ describe('Checkin page', () => {
         expect(names()).toEqual(['Bob Jones', 'Amy Smith', 'Zed Smith'])
         expect(document.title).toBe('Chronokeep - 2020 Test Race Check-in')
 
-        await userEvent.type(screen.getByPlaceholderText('Search'), 'SMITH ')
+        await userEvent.type(screen.getByPlaceholderText('Search by name or bib'), 'SMITH ')
         expect(names()).toEqual(['Amy Smith', 'Zed Smith'])
+    })
+
+    it('finds participants by bib and shows their bib', async () => {
+        await renderCheckin({
+            event: makeEvent(),
+            year: makeYear(),
+            participants: [
+                makeParticipant({ id: '1', bib: '12', first: 'Zed', last: 'Smith' }),
+                makeParticipant({ id: '2', bib: '', first: 'Amy', last: 'Smith' }),
+            ],
+        })
+        expect(await screen.findByText('Bib 12')).toBeInTheDocument()
+        await userEvent.type(screen.getByPlaceholderText('Search by name or bib'), '12')
+        expect(names()).toEqual(['Zed Smith'])
+    })
+
+    it('warns when a bib is already taken and does not save it', async () => {
+        const fetch = routeFetch({
+            '/r/participants': {
+                event: makeEvent(),
+                year: makeYear(),
+                participants: [
+                    makeParticipant({ id: '1', bib: '12', first: 'Zed', last: 'Smith' }),
+                    makeParticipant({ id: '2', bib: '', first: 'Amy', last: 'Smith' }),
+                ],
+            },
+        })
+        const { default: Checkin } = await import('./Checkin')
+        renderAt('/checkin/test-race/2020', '/checkin/:slug/:year?', <Checkin />)
+
+        await userEvent.click(await screen.findByText('Amy Smith'))
+        await userEvent.type(screen.getByLabelText('Bib'), ' 12')
+        expect(screen.getByText('Bib 12 is already assigned to Zed Smith.')).toBeInTheDocument()
+        expect(screen.getByLabelText('Bib')).toHaveClass('is-invalid')
+
+        await userEvent.click(screen.getByAltText('save name'))
+        const updates = fetch.mock.calls.filter(call => String(call[0]).endsWith('/r/participants/update'))
+        expect(updates).toEqual([])
+        expect(screen.getByText('Bib 12 is already assigned to Zed Smith.')).toBeInTheDocument()
     })
 
     it('connects every check-in label to its own row', async () => {

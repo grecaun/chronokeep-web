@@ -120,13 +120,18 @@ export interface CheckinRowProps {
     distances: Set<string>
     event: Event
     year: EventYear
+    bibs: Map<string, Participant>
+    applyUpdates: (parts: Participant[]) => void
+    lastUpdate: () => number
 }
 
 export interface AddCheckinProps {
     distances: Set<string>
     event: Event
     year: EventYear
-    addParticipant: (p: Participant) => void
+    bibs: Map<string, Participant>
+    applyUpdates: (parts: Participant[]) => void
+    lastUpdate: () => number
 }
 
 export interface AwardsProps extends ResultsTableProps {

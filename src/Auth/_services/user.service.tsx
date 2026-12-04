@@ -271,35 +271,38 @@ function removeLinkedAccount(email: string) {
  * Participant functions
  */
 
-function getParticipants(slug: string, year: string) {
+// updatedAfter limits the participants to those changed at or after that time (unix seconds)
+function getParticipants(slug: string, year: string, updatedAfter?: number) {
     const currentUser = authenticationService.currentUserValue;
     const url = API_URL;
     const requestOptions = {
         method: 'POST',
-        body: JSON.stringify({ slug: slug, year: year }),
+        body: JSON.stringify({ slug: slug, year: year, updated_after: updatedAfter }),
         headers: authHeader(currentUser!),
     }
     return fetchWithRefresh(url + 'r/participants', requestOptions, "API");
 }
 
-function updateParticipant(slug: string, year: string, participant: Participant) {
+// updatedAfter asks for everyone changed at or after that time (unix seconds) in the response as well
+function updateParticipant(slug: string, year: string, participant: Participant, updatedAfter?: number) {
     const currentUser = authenticationService.currentUserValue;
     const url = API_URL;
     const requestOptions = {
         method: 'POST',
         headers: authHeader(currentUser!),
-        body: JSON.stringify({ slug: slug, year: year, participant: participant })
+        body: JSON.stringify({ slug: slug, year: year, participant: participant, updated_after: updatedAfter })
     }
     return fetchWithRefresh(url + 'r/participants/update', requestOptions, "API");
 }
 
-function addParticipant(slug: string, year: string, participant: Participant) {
+// updatedAfter asks for everyone changed at or after that time (unix seconds) in the response as well
+function addParticipant(slug: string, year: string, participant: Participant, updatedAfter?: number) {
     const currentUser = authenticationService.currentUserValue;
     const url = API_URL;
     const requestOptions = {
         method: 'POST',
         headers: authHeader(currentUser!),
-        body: JSON.stringify({ slug: slug, year: year, participant: participant })
+        body: JSON.stringify({ slug: slug, year: year, participant: participant, updated_after: updatedAfter })
     }
     return fetchWithRefresh(url + 'r/participants/add', requestOptions, "API");
 

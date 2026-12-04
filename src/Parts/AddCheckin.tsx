@@ -8,6 +8,7 @@ import save from '/img/sd-card.svg';
 import undo from '/img/undo.svg';
 import add from '/img/add.svg';
 import Submitting from "./Submitting";
+import { bibOwner, bibTakenMessage } from "./BibOwner";
 
 function AddCheckin(props: AddCheckinProps) {
     const [state, setState] = useState({ expanded: false })
@@ -25,7 +26,7 @@ function AddCheckin(props: AddCheckinProps) {
         return (
             <div className="part-forms part-shared" key={`-add`}>
                 <Formik
-                    enableReinitialize={true}
+                    enableReinitialize={false}
                     initialValues={{
                         bib: "",
                         first: "",
@@ -38,8 +39,15 @@ function AddCheckin(props: AddCheckinProps) {
                         mobile: "",
                         apparel: ""
                     }}
-                    onSubmit={({ bib, first, last, birthdate, gender, distance, anonymous, sms_enabled, mobile, apparel}, { setValues, setStatus, setSubmitting }) => {
+                    onSubmit={({ bib, first, last, birthdate, gender, distance, anonymous, sms_enabled, mobile, apparel}, { setStatus, setSubmitting }) => {
                         setStatus();
+                        // someone else may have taken this bib since the form was opened
+                        const other = bibOwner(props.bibs, bib, "")
+                        if (other !== null) {
+                            setStatus(bibTakenMessage(bib, other));
+                            setSubmitting(false);
+                            return;
+                        }
                         const newPart: Participant = {
                             id: "",
                             age_group: "",
@@ -54,60 +62,39 @@ function AddCheckin(props: AddCheckinProps) {
                             mobile: mobile,
                             apparel: apparel
                         }
-                        userService.addParticipant(slug, year, newPart)
+                        userService.addParticipant(slug, year, newPart, props.lastUpdate())
                             .then(
                                 data => {
+                                    setSubmitting(false);
                                     if (Object.prototype.hasOwnProperty.call(data.data, 'participant')) {
                                         const partResponse = data.data as AddCheckinParticipantResponse
-                                        setValues({
-                                            bib: partResponse.participant.bib,
-                                            first: partResponse.participant.first,
-                                            last: partResponse.participant.last,
-                                            birthdate: partResponse.participant.birthdate,
-                                            gender: partResponse.participant.gender,
-                                            distance: partResponse.participant.distance,
-                                            anonymous: partResponse.participant.anonymous,
-                                            sms_enabled: partResponse.participant.sms_enabled,
-                                            mobile: partResponse.participant.mobile,
-                                            apparel: partResponse.participant.apparel,
-                                        }).catch(() => {});
-                                        props.addParticipant({
-                                            id: partResponse.participant.id,
-                                            age_group: partResponse.participant.age_group,
-                                            bib: partResponse.participant.bib,
-                                            first: partResponse.participant.first,
-                                            last: partResponse.participant.last,
-                                            birthdate: partResponse.participant.birthdate,
-                                            gender: partResponse.participant.gender,
-                                            distance: partResponse.participant.distance,
-                                            anonymous: partResponse.participant.anonymous,
-                                            sms_enabled: partResponse.participant.sms_enabled,
-                                            mobile: partResponse.participant.mobile,
-                                            apparel: partResponse.participant.apparel
-                                        });
+                                        const changed = partResponse.updated_participants ?? []
+                                        changed.push(partResponse.participant)
+                                        props.applyUpdates(changed)
+                                        setState({
+                                            expanded: false
+                                        })
                                     } else {
+                                        // leave the form open so they can see what went wrong
                                         const errResponse = data.data as ErrorResponse
                                         setStatus(errResponse.message)
                                     }
-                                    setSubmitting(false);
-                                    setState({
-                                        expanded: false
-                                    })
                                 },
                                 error => {
                                     setSubmitting(false);
                                     if (Object.prototype.hasOwnProperty.call(error, 'message')) {
                                         const e = error as ErrorWithStatus
                                         setStatus(e.message);
+                                    } else {
+                                        setStatus("Unable to add the participant.");
                                     }
-                                    setState({
-                                        expanded: false
-                                    })
                                 },
                             )
                     }}
                 >
-                    {({ status, isSubmitting }) => (
+                    {({ values, status, isSubmitting }) => {
+                        const taken = bibOwner(props.bibs, values.bib, "")
+                        return (
                         <Form className="part-form" id={`add-part-form` }>
                             <div className="card key-card">
                                 <div className="card-body">
@@ -126,7 +113,7 @@ function AddCheckin(props: AddCheckinProps) {
                                             </div>
                                             <div className="col-lg chronokeep-part-col-sm">
                                                 <label className="chronokeep-label form-label-sm" htmlFor="bib-add">Bib</label>
-                                                <Field name="bib" type="text" id={`bib-add`} className="chronokeep-input form-control form-control-sm" />
+                                                <Field name="bib" type="text" id={`bib-add`} className={`chronokeep-input form-control form-control-sm${taken !== null ? ' is-invalid' : ''}`} />
                                             </div>
                                             <div className="col-lg chronokeep-part-col-sm">
                                                 <label className="chronokeep-label form-label-sm" htmlFor="first-add">First Name</label>
@@ -142,7 +129,7 @@ function AddCheckin(props: AddCheckinProps) {
                                             </div>
                                             <div className="col-lg chronokeep-part-col-sm">
                                                 <label className="chronokeep-label form-label-sm" htmlFor="birthdate-add">Birthdate</label>
-                                                <Field name="birthdate" type="text" id={`birthdate-add`} className="chronokeep-input form-control form-control-sm" />
+                                                <Field name="birthdate" type="text" id={`birthdate-add`} placeholder="MM/DD/YYYY" className="chronokeep-input form-control form-control-sm" />
                                             </div>
                                             <div className="col-lg chronokeep-part-col-sm">
                                                 <label className="chronokeep-label form-label-sm" htmlFor="anonymous-add">Anonymous</label>
@@ -181,13 +168,17 @@ function AddCheckin(props: AddCheckinProps) {
                                             </div>
                                         </div>
                                     </div>
+                                    {taken !== null && status !== bibTakenMessage(values.bib, taken) &&
+                                        <div className="alert alert-warning chronokeep-alert">{bibTakenMessage(values.bib, taken)}</div>
+                                    }
                                     {status &&
                                         <div className="alert alert-danger chronokeep-alert">{status}</div>
                                     }
                                 </div>
                             </div>
                         </Form>
-                    )}
+                        );
+                    }}
                 </Formik>
             </div>
         );

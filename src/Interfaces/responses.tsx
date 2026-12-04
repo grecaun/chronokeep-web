@@ -105,4 +105,5 @@ export interface GetCheckinParticipantsResponse {
 
 export interface AddCheckinParticipantResponse {
     participant: Participant
+    updated_participants: Participant[] | null
 }

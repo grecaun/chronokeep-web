@@ -5,31 +5,18 @@ import Loading from "../Parts/Loading";
 import DateString from "../Parts/DateString";
 import CheckinRow from "../Parts/CheckinRow";
 import AddCheckin from "../Parts/AddCheckin";
-import { Participant } from "../Interfaces/types";
+import { buildBibMap } from "../Parts/BibOwner";
 
 function Checkin() {
     const params = useParams();
-    const {state, setState} = CheckinLoader(params, 'checkin');
+    const {state, setState, applyUpdates, lastUpdate} = CheckinLoader(params, 'checkin');
 
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
-        setState({
-            ...state,
-            search: e.target.value.trim().toLocaleLowerCase()
-        })
-    }
-
-    const addParticipant = (p: Participant) => {
-        const newParts = state.participants
-        newParts.push(p)
-        setState({
-            ...state,
-            participants: newParts.sort((a: Participant, b: Participant) => {
-                            if (a.last !== b.last) {
-                                return ('' + a.last).localeCompare(b.last)
-                            }
-                            return ('' + a.first).localeCompare(b.first)
-                        })
-        })
+        const search = e.target.value.trim().toLocaleLowerCase()
+        setState(prev => ({
+            ...prev,
+            search: search
+        }))
     }
 
     document.title = `Chronokeep - Check-in`    
@@ -49,7 +36,12 @@ function Checkin() {
     }
     document.title = `Chronokeep - ${state.year!.year} ${state.event!.name} Check-in`
     const distances = new Set<string>();
-    const participants = state.participants.filter(part => state.search.length < 1 || part.first.toLocaleLowerCase().indexOf(state.search) >=0 || part.last.toLocaleLowerCase().indexOf(state.search) >=0);
+    const participants = state.participants.filter(part => state.search.length < 1
+        || part.first.toLocaleLowerCase().indexOf(state.search) >=0
+        || part.last.toLocaleLowerCase().indexOf(state.search) >=0
+        || `${part.first} ${part.last}`.toLocaleLowerCase().indexOf(state.search) >=0
+        || (part.bib ?? "").toLocaleLowerCase() === state.search);
+    const bibs = buildBibMap(state.participants);
     for (let i=0; i<state.participants.length; i++) {
         distances.add(state.participants[i].distance)
     }
@@ -64,16 +56,16 @@ function Checkin() {
             { state.participants.length > 0 &&
             <div>
                 <div className="row container-lg xs-max-width mx-auto d-flex align-items-stretch p-0 mb-3">
-                    <input type="text" className="input" id="searchBox" placeholder="Search" onChange={handleChange} />
+                    <input type="text" className="input" id="searchBox" placeholder="Search by name or bib" onChange={handleChange} />
                 </div>
                 <div className="row container-lg md-max-width mx-auto d-flex align-items-stretch p-0 mb-3">
-                    <AddCheckin addParticipant={addParticipant} distances={distances} event={state.event!} year={state.year!} />
+                    <AddCheckin applyUpdates={applyUpdates} lastUpdate={lastUpdate} bibs={bibs} distances={distances} event={state.event!} year={state.year!} />
                 </div>
                 <div className="row container-lg md-max-width mx-auto d-flex align-items-stretch p-0 mb-3">
                     <div className="p-0">
                         { participants.map(part => {
                             return (
-                                <CheckinRow participant={part} distances={distances} event={state.event!} year={state.year!} key={part.id}/>
+                                <CheckinRow participant={part} applyUpdates={applyUpdates} lastUpdate={lastUpdate} bibs={bibs} distances={distances} event={state.event!} year={state.year!} key={part.id}/>
                             );
                         })}
                     </div>

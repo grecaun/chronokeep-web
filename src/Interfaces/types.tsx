@@ -142,6 +142,7 @@ export interface Participant {
     sms_enabled: boolean
     mobile: string
     apparel: string
+    updated_at?: number
 }
 
 export interface Distance {
