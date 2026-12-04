@@ -18,6 +18,7 @@ export default defineConfig({
       VITE_CHRONOKEEP_ACCESS_TOKEN: 'test-access-token',
       VITE_CHRONOKEEP_API_URL: 'https://api.test/',
       VITE_CHRONOKEEP_REMOTE_URL: 'https://remote.test/',
+      VITE_CHRONOKEEP_ACCOUNTS_URL: 'https://accounts.test/',
       VITE_BASE_URL: 'http://localhost:5173/',
     },
   },

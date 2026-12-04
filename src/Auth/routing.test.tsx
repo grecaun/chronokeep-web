@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 const tokens = { access_token: 'access', refresh_token: 'refresh' }
 
@@ -10,42 +10,42 @@ beforeEach(() => {
     localStorage.clear()
 })
 
-async function renderPrivate(page: string) {
+function ShowFrom() {
+    const location = useLocation()
+    return <div>login page from {(location.state as { from?: string } | null)?.from}</div>
+}
+
+async function renderPrivate(path: string) {
     const { PrivateRoute } = await import('./PrivateRoute')
     render(
-        <MemoryRouter initialEntries={[`/${page}`]}>
+        <MemoryRouter initialEntries={[path]}>
             <Routes>
-                <Route path={`/${page}`} element={<PrivateRoute page={page} />}>
+                <Route path='/account' element={<PrivateRoute />}>
                     <Route index element={<div>secret page</div>} />
+                    <Route path=':section' element={<div>secret section</div>} />
                 </Route>
-                <Route path={`/${page}/login`} element={<div>login page</div>} />
+                <Route path='/login' element={<ShowFrom />} />
             </Routes>
         </MemoryRouter>
     )
 }
 
 describe('PrivateRoute', () => {
-    it('redirects to the account login when logged out', async () => {
-        await renderPrivate('account')
-        expect(screen.getByText('login page')).toBeInTheDocument()
+    it('sends a logged out user to the login, remembering where they were going', async () => {
+        await renderPrivate('/account/remote')
+        expect(screen.getByText('login page from /account/remote')).toBeInTheDocument()
     })
 
-    it('shows the page when the API user is logged in', async () => {
+    it('shows the page when the user is logged in', async () => {
         localStorage.setItem('currentUser', JSON.stringify(tokens))
-        await renderPrivate('account')
+        await renderPrivate('/account')
         expect(screen.getByText('secret page')).toBeInTheDocument()
     })
 
-    it('checks the remote user for other pages', async () => {
-        localStorage.setItem('currentUser', JSON.stringify(tokens))
-        await renderPrivate('remote')
-        expect(screen.getByText('login page')).toBeInTheDocument()
-    })
-
-    it('shows remote pages when the remote user is logged in', async () => {
+    it('ignores an old remote login', async () => {
         localStorage.setItem('currentRemoteUser', JSON.stringify(tokens))
-        await renderPrivate('remote')
-        expect(screen.getByText('secret page')).toBeInTheDocument()
+        await renderPrivate('/account/remote')
+        expect(screen.getByText('login page from /account/remote')).toBeInTheDocument()
     })
 })
 

@@ -2,7 +2,7 @@ import './style.css'
 
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { createBrowserRouter, RouterProvider, } from "react-router-dom";
+import { createBrowserRouter, Navigate, RouterProvider, } from "react-router-dom";
 import { PrivateRoute } from './Auth/PrivateRoute';
 import QRCode from './Pages/QRCode';
 import Awards from './Pages/Awards';
@@ -154,40 +154,34 @@ const router = createBrowserRouter([
         element: <QRCode page='team-results' />
       },
       {
-        path: '/remote/login',
-        element: <Login page='remote' />
-      },
-      {
+        // remote used to have its own login and account page; they're part of the account page now
         path: '/remote/logout',
-        element: <Logout page='remote' />
+        element: <Navigate to='/logout' replace />
       },
       {
-        path: '/remote',
-        element: <PrivateRoute page='remote' />,
-        children:
-        [
-          {
-            path: "",
-            element: <Account page='remote' />
-          },
-        ]
+        path: '/remote/*',
+        element: <Navigate to='/account/remote' replace />
       },
       {
         path: '/account?/login',
-        element: <Login page='account' />
+        element: <Login />
       },
       {
         path: '/logout',
-        element: <Logout page='account' />
+        element: <Logout />
       },
       {
         path: '/account',
-        element: <PrivateRoute page='account' />,
+        element: <PrivateRoute />,
         children:
         [
           {
             path: "",
-            element: <Account page='account' />
+            element: <Account />
+          },
+          {
+            path: ":section",
+            element: <Account />
           },
         ]
       },

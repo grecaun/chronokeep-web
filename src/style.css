@@ -632,3 +632,125 @@ a.chronokeep-pagination-active:hover {
   outline: 2px solid rgb(225, 36, 22);
   outline-offset: 2px;
 }
+
+/* Account page: a menu down the side (Profile, Results, Remote, Accounts) and the chosen part beside
+   it. On narrow screens the menu becomes a row of links above it. */
+.account-layout {
+  display: flex;
+  gap: 24px;
+  max-width: 1000px;
+  margin: 30px auto;
+  padding: 0 12px;
+  align-items: flex-start;
+}
+.account-menu {
+  flex: 0 0 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: sticky;
+  top: 20px;
+}
+.account-menu-name {
+  color: #5c6c7d;
+  font-size: 0.85rem;
+  padding: 0 12px 8px;
+  border-bottom: 1px solid #dee2e6;
+  margin-bottom: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-menu-link {
+  display: block;
+  padding: 7px 12px;
+  border-left: 3px solid transparent;
+  color: #5c6c7d;
+  text-decoration: none;
+}
+.account-menu-link:hover {
+  color: rgb(225, 36, 22);
+  background-color: #f6f7f9;
+}
+.account-menu-link.active {
+  color: #212529;
+  font-weight: 500;
+  border-left-color: rgb(225, 36, 22);
+  background-color: #f6f7f9;
+}
+.account-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.account-content .account-info,
+.account-content .event-list,
+.account-content .key-info-container {
+  margin-top: 0;
+}
+.account-content .account-container > * + * {
+  margin-top: 24px;
+}
+.account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.account-row-who {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.account-row-name {
+  font-weight: 500;
+}
+.account-row-email {
+  color: #5c6c7d;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.account-row-access {
+  display: flex;
+  gap: 8px;
+}
+.account-row-access select {
+  min-width: 130px;
+}
+.account-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  /* wide enough for both buttons, so the access columns line up from row to row */
+  width: 140px;
+}
+.account-badge {
+  background-color: #5c6c7d;
+  font-weight: 500;
+}
+.account-badge-locked {
+  background-color: #b42316;
+  font-weight: 500;
+}
+@media (max-width: 767px) {
+  .account-layout {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .account-menu {
+    position: static;
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+    border-bottom: 1px solid #dee2e6;
+  }
+  .account-menu-name {
+    display: none;
+  }
+  .account-menu-link {
+    border-left: none;
+    border-bottom: 3px solid transparent;
+  }
+  .account-menu-link.active {
+    border-bottom-color: rgb(225, 36, 22);
+  }
+}

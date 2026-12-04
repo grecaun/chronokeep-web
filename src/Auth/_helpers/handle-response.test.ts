@@ -35,14 +35,9 @@ describe('handleResponse', () => {
     })
 
     it.each([401, 403])('logs the user out on %i', async (status) => {
-        await expect(handleResponse(jsonResponse(status, { message: 'nope' }), 'REMOTE'))
+        await expect(handleResponse(jsonResponse(status, { message: 'nope' })))
             .rejects.toMatchObject({ message: 'nope', status })
-        expect(logout).toHaveBeenCalledWith('REMOTE')
-    })
-
-    it('defaults the logout to the API account', async () => {
-        await expect(handleResponse(jsonResponse(401, { message: 'nope' }))).rejects.toBeDefined()
-        expect(logout).toHaveBeenCalledWith('API')
+        expect(logout).toHaveBeenCalledWith()
     })
 })
 

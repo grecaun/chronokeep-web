@@ -43,7 +43,7 @@ class KeyInfo extends Component<KeyInfoProps, KeyState> {
     render() {
         const isDisabled = this.state.isDisabled;
         const key = this.state.key;
-        const isAccountPage = this.props.page === 'account';
+        const isAccountPage = this.props.page === 'results';
         let types = {
             read: { value: "read", text: "Read" },
             write: { value: "write", text: "Write" },
@@ -75,7 +75,7 @@ class KeyInfo extends Component<KeyInfoProps, KeyState> {
                             allowed_hosts: allowedHosts,
                             valid_until: validUntil
                         }
-                        userService.updateAPIKey(newKey, this.props.page === 'account' ? "API" : "REMOTE")
+                        userService.updateAPIKey(newKey, this.props.page === 'remote' ? 'remote' : 'results')
                             .then(
                                 data => {
                                     if (Object.prototype.hasOwnProperty.call(data.data, 'key')) {

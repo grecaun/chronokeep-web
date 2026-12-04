@@ -3,7 +3,7 @@ import { Component, ReactElement, ReactNode } from 'react'
 import { vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { InitialEntry, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { Event, EventYear, TimeResult } from '../Interfaces/types'
 
 /** Shows the current path and query string so tests can check navigation. */
@@ -16,7 +16,7 @@ export function LocationDisplay() {
  * Renders an element on a route pattern at a given url, with a catch-all route
  * that shows where the router ended up after any redirect.
  */
-export function renderAt(url: string, pattern: string, element: ReactElement) {
+export function renderAt(url: InitialEntry, pattern: string, element: ReactElement) {
     return render(
         <MemoryRouter initialEntries={[url]}>
             <Routes>

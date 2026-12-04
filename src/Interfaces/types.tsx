@@ -98,6 +98,21 @@ export interface Account {
     type: string
 }
 
+// Service is an API that accounts can be given access to.
+export type Service = 'results' | 'remote'
+
+// UserAccount is an account as the accounts API has it: its name, email and password are shared
+// by every API, and access says what type of account it is on each API it can use.
+export interface UserAccount {
+    id: number
+    email: string
+    name: string
+    // admin is an admin on every API; user only gets what access gives it
+    type: string
+    locked: boolean
+    access: { [service: string]: string } | null
+}
+
 export interface Person {
     bib: string
     first: string

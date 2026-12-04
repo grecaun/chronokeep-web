@@ -11,7 +11,6 @@ import Unsubscribe from './Unsubscribe'
 import QRCode from './QRCode'
 import NoCheckQRCode from './NoCheckQRCode'
 import ErrorPage from './Error'
-import DefaultPage from './DefaultPage'
 
 // The QR library draws on a canvas, which jsdom doesn't have.
 vi.mock('react-qrcode-logo', () => ({
@@ -316,17 +315,26 @@ describe('Error page', () => {
 })
 
 describe('DefaultPage', () => {
-    it('renders the header with the current section active and the child route', () => {
+    afterEach(() => {
+        localStorage.clear()
+    })
+
+    it('renders the header with the current section active and the child route', async () => {
+        localStorage.setItem('currentUser', JSON.stringify(tokens))
+        // the auth service reads the login at import
+        vi.resetModules()
+        const { default: DefaultPage } = await import('./DefaultPage')
         const router = createMemoryRouter([
             {
                 element: <DefaultPage />,
-                children: [{ path: '/remote', element: <div>child page</div> }],
+                children: [{ path: '/account/remote', element: <div>child page</div> }],
             },
-        ], { initialEntries: ['/remote'] })
+        ], { initialEntries: ['/account/remote'] })
         render(<RouterProvider router={router} />)
 
         expect(screen.getByText('child page')).toBeInTheDocument()
-        expect(screen.getByRole('link', { name: 'Remote' })).toHaveClass('active')
+        expect(screen.getByRole('link', { name: 'Account' })).toHaveClass('active')
+        expect(screen.queryByRole('link', { name: 'Remote' })).not.toBeInTheDocument()
     })
 })
 
@@ -336,14 +344,14 @@ describe('Login page', () => {
         localStorage.clear()
     })
 
-    async function renderLogin(page: string) {
+    async function renderLogin(state?: { from: string }) {
         const { default: Login } = await import('./Login')
-        renderAt(`/${page}/login`, `/${page}/login`, <Login page={page} />)
+        renderAt({ pathname: '/login', state }, '/login', <Login />)
     }
 
     it('requires an email and password', async () => {
         const fetch = mockFetch()
-        await renderLogin('account')
+        await renderLogin()
 
         await userEvent.click(screen.getByRole('button', { name: 'Login' }))
 
@@ -354,31 +362,30 @@ describe('Login page', () => {
 
     it('logs in and goes to the account page', async () => {
         const fetch = mockFetch(jsonResponse(200, tokens))
-        await renderLogin('account')
+        await renderLogin()
 
         await userEvent.type(screen.getByLabelText('Email'), 'me@example.com')
         await userEvent.type(screen.getByLabelText('Password'), 'pw')
         await userEvent.click(screen.getByRole('button', { name: 'Login' }))
 
         await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/account'))
-        expect(fetch.mock.calls[0][0]).toBe('https://api.test/account/login')
+        expect(fetch.mock.calls[0][0]).toBe('https://accounts.test/account/login')
     })
 
-    it('logs in to the remote server from the remote page', async () => {
-        const fetch = mockFetch(jsonResponse(200, tokens))
-        await renderLogin('remote')
+    it('goes back to the page that needed the login', async () => {
+        mockFetch(jsonResponse(200, tokens))
+        await renderLogin({ from: '/account/remote' })
 
         await userEvent.type(screen.getByLabelText('Email'), 'me@example.com')
         await userEvent.type(screen.getByLabelText('Password'), 'pw')
         await userEvent.click(screen.getByRole('button', { name: 'Login' }))
 
-        await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/remote'))
-        expect(fetch.mock.calls[0][0]).toBe('https://remote.test/account/login')
+        await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/account/remote'))
     })
 
     it('shows the error from a failed login', async () => {
         mockFetch(jsonResponse(401, { message: 'Invalid Credentials' }))
-        await renderLogin('account')
+        await renderLogin()
 
         await userEvent.type(screen.getByLabelText('Email'), 'me@example.com')
         await userEvent.type(screen.getByLabelText('Password'), 'bad')
@@ -390,7 +397,7 @@ describe('Login page', () => {
 
     it('redirects when already logged in', async () => {
         localStorage.setItem('currentUser', JSON.stringify(tokens))
-        await renderLogin('account')
+        await renderLogin()
         expect(screen.getByTestId('location')).toHaveTextContent('/account')
     })
 })
@@ -405,7 +412,7 @@ describe('Logout page', () => {
         localStorage.setItem('currentUser', JSON.stringify(tokens))
         mockFetch(jsonResponse(200))
         const { default: Logout } = await import('./Logout')
-        renderAt('/logout', '/logout', <Logout page="account" />)
+        renderAt('/logout', '/logout', <Logout />)
 
         expect(screen.getByText('Logging out...')).toBeInTheDocument()
         await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/))

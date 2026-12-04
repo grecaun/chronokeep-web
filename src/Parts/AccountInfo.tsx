@@ -28,13 +28,11 @@ class AccountInfo extends Component<AccountInfoProps, AccountInfoState> {
             name: '',
             type: ''
         },
-        path: ""
     }
 
     componentDidMount() {
         this.setState({
             account: this.props.account,
-            path: this.props.page == 'account' ? "API" : "REMOTE"
         });
     }
 
@@ -48,10 +46,9 @@ class AccountInfo extends Component<AccountInfoProps, AccountInfoState> {
 
     saveInfo = () => {
         const account = this.state.account;
-        const path = this.state.path;
         if (this.state.changeEmail) {
             const username = this.state.email
-            userService.changeEmail(account.email, username!, path)
+            userService.changeEmail(account.email, username!)
                 .then(
                     () => {
                         // changing email should log the user out
@@ -76,8 +73,7 @@ class AccountInfo extends Component<AccountInfoProps, AccountInfoState> {
         if (this.state.changePassword) {
             const password = this.state.password;
             const oldPassword = this.state.oldPassword;
-            const path = this.state.path;
-            userService.changePassword(oldPassword!, password!, account.email, path)
+            userService.changePassword(oldPassword!, password!, account.email)
                 .then(
                     () => {
                         // changing password should log the user out
@@ -113,10 +109,9 @@ class AccountInfo extends Component<AccountInfoProps, AccountInfoState> {
         const nameDisabled = this.state.nameDisabled;
         const emailDisabled = this.state.emailDisabled;
         const changePasswordClass = this.state.passwordHidden ? 'display-none' : 'display-block';
-        const path = this.state.path;
         return (
             <div className="account-info card chronokeep-card">
-                <h3 className="card-header chronokeep-card-header text-center text-important">Account Info</h3>
+                <h3 className="card-header chronokeep-card-header text-center text-important">Profile</h3>
                 <Modal show={this.state.show} handleClose={() => { this.handleClose(); }} save={() => { this.props.setLoading(); this.saveInfo(); }} title="Warning" text="" id="accountModal" saveText="Confirm" />
                 <div className="card-body">
                     <Formik
@@ -129,7 +124,7 @@ class AccountInfo extends Component<AccountInfoProps, AccountInfoState> {
                         })}
                         onSubmit={({ name }, { setStatus, setSubmitting }) => {
                             setStatus();
-                            userService.updateAccountInfo(name, account.email, account.type, path)
+                            userService.updateAccountInfo(name, account.email, account.type)
                                 .then(
                                     data => {
                                         if (Object.prototype.hasOwnProperty.call(data.data, 'account')){

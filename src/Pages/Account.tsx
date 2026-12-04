@@ -1,115 +1,37 @@
-import { userService } from '../Auth/_services/user.service';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { MyAccountLoader } from '../loaders/account';
 import AccountInfo from '../Parts/AccountInfo';
 import ErrorMsg from '../Parts/ErrorMsg';
-import KeyInfo from '../Parts/KeyInfo';
 import Loading from '../Parts/Loading';
-import NewKey from '../Parts/NewKey';
-import Modal from '../Parts/Modal';
-import { Link, Navigate } from 'react-router-dom';
-import { Key } from '../Interfaces/types'
-import { PageProps } from '../Interfaces/props';
-import { AccountPageState } from '../Interfaces/states';
-import { ErrorWithStatus } from '../Interfaces/responses';
-import { AccountLoader } from '../loaders/account';
-import AddAccount from '../Parts/AddAccount';
-import EventList from '../Parts/EventList';
-import LinkedAccounts from '../Parts/LinkedAccounts';
+import ManageAccounts from '../Parts/ManageAccounts';
+import ServiceAccount from '../Parts/ServiceAccount';
+import { canUse, serviceNames, services } from '../Parts/access';
+import { UserAccount } from '../Interfaces/types';
 
-function hideModal(state: AccountPageState, setState: React.Dispatch<React.SetStateAction<AccountPageState>>) {
-    setState({
-        ...state,
-        show: false,
-        deleteKey: null,
-        childKey: null
-    })
-}
-
-function remove(key: Key, child: KeyInfo, state: AccountPageState, setState: React.Dispatch<React.SetStateAction<AccountPageState>>) {
-    setState({
-        ...state,
-        show: true,
-        deleteKey: key,
-        childKey: child,
-    })
-}
-
-function deleteKey(props: PageProps, state: AccountPageState, setState: React.Dispatch<React.SetStateAction<AccountPageState>>) {
-    const key = state.deleteKey;
-    userService.deleteAPIKey(key!.value, props.page === "account" ? "API" : "REMOTE")
-       .then(
-            // delete was successful
-            () => {
-                const keys = state.keys;
-                const newKeys = []
-                let i = 0;
-                while (i < keys.length) {
-                    if (keys[i].value !== key!.value) {
-                        newKeys.push(keys[i])
-                    }
-                    i++;
-                }
-                setState({
-                    ...state,
-                    keys: newKeys,
-                    show: false,
-                    deleteKey: null,
-                    childKey: null,
-                })
-            },
-            // failed
-            error => {
-                let msg: string | null = null
-                if (Object.prototype.hasOwnProperty.call(error, 'message')) {
-                    const err = error as ErrorWithStatus;
-                    msg = err.message;
-                }
-                const keys = state.keys;
-                const newKeys = []
-                let i = 0;
-                while (i < keys.length) {
-                    if (keys[i].value !== key!.value) {
-                        newKeys.push(keys[i])
-                    }
-                    i++;
-                }
-                setState({
-                    ...state,
-                    show: false,
-                    keys: newKeys,
-                    deleteKey: null,
-                    childKey: null,
-                    error: true,
-                    message: msg
-                })
-            });
-}
-
-function add(key: Key, state: AccountPageState, setState: React.Dispatch<React.SetStateAction<AccountPageState>>) {
-    const newKeys = [...state.keys]
-    newKeys.push(key);
-    setState({
-        ...state,
-        keys: newKeys
-    })
-}
-
-function setLoading(state: AccountPageState, setState: React.Dispatch<React.SetStateAction<AccountPageState>>) {
-    setState({
-        ...state,
-        loading: true,
-    })
-}
-
-function Account(props: PageProps) {
-    const {state, setState} = AccountLoader(props.page);
-    
-    document.title = `Chronokeep - ${props.page === 'account' ? 'Account' : 'Remote'}`
-    if (state.error === true && [401, 403].indexOf(state.status) !== -1) {
-        let path = '/login';
-        if (props.page === 'remote') {
-            path = '/remote/login';
+// sections lists the parts of the account page this account can see, in menu order.
+function sections(account: UserAccount): { path: string, name: string }[] {
+    const output = [{ path: 'profile', name: 'Profile' }];
+    for (const service of services) {
+        if (canUse(account, service)) {
+            output.push({ path: service, name: serviceNames[service] });
         }
-        return <Navigate to={path} />
+    }
+    if (account.type === 'admin') {
+        output.push({ path: 'accounts', name: 'Accounts' });
+    }
+    return output;
+}
+
+// Account is the logged in account's page. A menu down the side switches between the profile (name,
+// email and password, which every API shares), what results and remote keep for the account, and for
+// admins the list of every account.
+function Account() {
+    const params = useParams();
+    const { state, setState } = MyAccountLoader();
+
+    document.title = `Chronokeep - Account`
+    if (state.error === true && [401, 403].indexOf(state.status) !== -1) {
+        return <Navigate to={'/login'} state={{ from: '/account' }} />
     }
     if (state.error === true) {
         document.title = `Chronokeep - Error`
@@ -117,51 +39,43 @@ function Account(props: PageProps) {
             <ErrorMsg status={state.status} message={state.message} />
         )
     }
-    if (state.loading === true) {
+    if (state.loading === true || state.account === null) {
         return (
             <Loading />
         )
     }
-    const keys = state.keys;
     const account = state.account;
-    const notRegistration = state.account.type !== "registration";
-    const linkingAllowed = state.account.type === "admin" || state.account.type === "paid"
-    const events = state.events
-    const linked = state.linked
+    const available = sections(account);
+    // Without a section, open the first API the account can use, or its profile.
+    const fallback = available.length > 1 ? available[1].path : 'profile';
+    const section = params.section ?? fallback;
+    if (!available.some(s => s.path === section)) {
+        return <Navigate to={'/account'} replace />
+    }
     return (
-        <div className="account-container">
-            {
-                props.page == 'remote' &&
-                <div className="mx-auto fit-width mt-3">
-                    <Link to={'/remote/logout'} className="btn btn-danger btn-chronokeep">Logout</Link>
-                </div>
-            }
-            { account && 
-                <AccountInfo account={account} page={props.page} setLoading={() => { setLoading(state, setState); }} />
-            }
-            { account.type === "admin" &&
-                <AddAccount page={props.page} />
-            }
-            { linkingAllowed && linked &&
-                <LinkedAccounts accounts={linked} />
-            }
-            { props.page === "account" && events && events.length > 0 &&
-                <EventList events={events} />
-            }
-            { notRegistration && keys && keys.length > 0 && 
-                <div className="key-info-container">
-                    <h4 className="text-center">Keys</h4>
-                    <Modal id="keys-modal" show={state.show} handleClose={() => { hideModal(state, setState) }} save={() => {deleteKey(props, state, setState)}} title="Warning" text="Deletion of this key is permanent." saveText="Delete" />
-                    <NewKey addKey={(key: Key) => add(key, state, setState)} page={props.page} />
-                    {
-                        keys.map(key => {
-                            return (
-                                <KeyInfo keyItem={key} key={key.value} addKey={(key) => add(key, state, setState)} remove={(key, childKey) => remove(key, childKey, state, setState)} page={props.page} />
-                            )
-                        })
-                    }
-                </div>
-            }
+        <div className="account-layout">
+            <nav className="account-menu" aria-label="Account">
+                <div className="account-menu-name">{account.name}</div>
+                { available.map(s => (
+                    <Link key={s.path} to={`/account/${s.path}`} className={'account-menu-link' + (s.path === section ? ' active' : '')} aria-current={s.path === section ? 'page' : undefined}>
+                        {s.name}
+                    </Link>
+                ))}
+            </nav>
+            <div className="account-content">
+                { section === 'profile' &&
+                    <AccountInfo account={account} setLoading={() => { setState({ ...state, loading: true }); }} />
+                }
+                { section === 'results' &&
+                    <ServiceAccount service='results' key='results' />
+                }
+                { section === 'remote' &&
+                    <ServiceAccount service='remote' key='remote' />
+                }
+                { section === 'accounts' &&
+                    <ManageAccounts me={account} />
+                }
+            </div>
         </div>
     );
 }

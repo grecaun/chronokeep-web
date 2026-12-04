@@ -10,7 +10,7 @@ import { ErrorWithStatus, ErrorResponse, ModifyKeyResponse } from '../Interfaces
 class NewKey extends Component<NewKeyProps> {
     render() {
         const addKey = this.props.addKey;
-        const isAccountPage = this.props.page === 'account';
+        const isAccountPage = this.props.page === 'results';
         let types = {
             read: { value: "read", text: "Read" },
             write: { value: "write", text: "Write" },
@@ -42,7 +42,7 @@ class NewKey extends Component<NewKeyProps> {
                             allowed_hosts: allowedHosts,
                             valid_until: validUntil
                         }
-                        userService.addAPIKey(newKey, this.props.page === 'remote' ? "REMOTE" : "API")
+                        userService.addAPIKey(newKey, this.props.page === 'remote' ? 'remote' : 'results')
                             .then(
                                 data => {
                                     if (Object.prototype.hasOwnProperty.call(data.data, 'key')) {

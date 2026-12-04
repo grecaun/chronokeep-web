@@ -1,7 +1,7 @@
 import { authHeader } from '../_helpers/auth-header';
 import { handleResponse, handleResponseNoLogout } from '../_helpers/handle-response';
 import { authenticationService } from './authentication.service';
-import { AuthTokens, Key, Participant } from '../../Interfaces/types';
+import { Key, Participant, Service } from '../../Interfaces/types';
 import { ErrorWithStatus } from '../../Interfaces/responses';
 
 export const userService = {
@@ -10,8 +10,13 @@ export const userService = {
     addAPIKey,
     updateAPIKey,
     getAccountInfo,
+    getMyAccount,
+    getAllAccounts,
     updateAccountInfo,
     addAccount,
+    setAccess,
+    unlockAccount,
+    deleteAccount,
     changeEmail,
     changePassword,
     getParticipants,
@@ -23,10 +28,15 @@ export const userService = {
 
 const API_URL = import.meta.env.VITE_CHRONOKEEP_API_URL;
 const REMOTE_URL = import.meta.env.VITE_CHRONOKEEP_REMOTE_URL;
+const ACCOUNTS_URL = import.meta.env.VITE_CHRONOKEEP_ACCOUNTS_URL;
+
+function serviceURL(service: Service) {
+    return service === 'remote' ? REMOTE_URL : API_URL;
+}
 
 // the backbone of the authentication protocols
 // checks if our token has expired and refreshes as necessary
-function fetchWithRefresh(url: string, requestOptions: RequestInit, auth: string) {
+function fetchWithRefresh(url: string, requestOptions: RequestInit) {
     return fetch(url, requestOptions).then(handleResponseNoLogout)
         .then(
             // if we found data, return it
@@ -39,24 +49,17 @@ function fetchWithRefresh(url: string, requestOptions: RequestInit, auth: string
                     const err = error as ErrorWithStatus
                     // only try to refresh the token if we're given a 401 unauthorized or 403 forbidden response
                     if ([401, 403].indexOf(err.status) !== -1) {
-                        let currentUser = authenticationService.currentUserValue;
-                        if (auth === "REMOTE") {
-                            currentUser = authenticationService.currentRemoteUserValue;
-                        }
+                        const currentUser = authenticationService.currentUserValue;
                         // send a refresh request if the token is set
                         if (currentUser && currentUser.refresh_token) {
-                            return authenticationService.refresh(currentUser.refresh_token, auth)
+                            return authenticationService.refresh(currentUser.refresh_token)
                                 .then(
                                     // if we get data back then send our request again
                                     () => {
-                                        currentUser = authenticationService.currentUserValue;
-                                        if (auth === "REMOTE") {
-                                            currentUser = authenticationService.currentRemoteUserValue;
-                                        }
-                                        requestOptions.headers = authHeader(currentUser!);
+                                        requestOptions.headers = authHeader(authenticationService.currentUserValue!);
                                         return fetch(url, requestOptions).then(
                                             (response) => {
-                                                return handleResponse(response, auth)
+                                                return handleResponse(response)
                                             });
                                     },
                                     // if there was an error return the error
@@ -65,7 +68,7 @@ function fetchWithRefresh(url: string, requestOptions: RequestInit, auth: string
                                             const err = error as ErrorWithStatus
                                             // log out the user if unauthorized or forbidden is returned
                                             if ([401, 403].indexOf(err.status) !== -1) {
-                                                authenticationService.logout(auth).catch(()=>{});
+                                                authenticationService.logout().catch(()=>{});
                                             }
                                         }
                                         throw error;
@@ -79,192 +82,99 @@ function fetchWithRefresh(url: string, requestOptions: RequestInit, auth: string
         );
 }
 
-/*
- * General API functions
- */
-
-function getAPIKeys(email: string, auth: string) {
-    let currentUser = authenticationService.currentUserValue;
-    let url = API_URL;
-    if (auth === "REMOTE") {
-        currentUser = authenticationService.currentRemoteUserValue;
-        url = REMOTE_URL;
-    }
-    const requestOptions = {
-        method: 'POST',
-        headers: authHeader(currentUser!),
-        body: '{ }'
+function send(url: string, method: string, body?: unknown) {
+    const requestOptions: RequestInit = {
+        method: method,
+        headers: authHeader(authenticationService.currentUserValue!),
     };
-    if (email !== null) {
-        requestOptions.body = JSON.stringify({ email: email });
+    if (body !== undefined) {
+        requestOptions.body = JSON.stringify(body);
     }
-    return fetchWithRefresh(url + 'key', requestOptions, auth);
-}
-
-function deleteAPIKey(value: string, auth: string) {
-    let currentUser = authenticationService.currentUserValue;
-    let url = API_URL;
-    if (auth === "REMOTE") {
-        currentUser = authenticationService.currentRemoteUserValue;
-        url = REMOTE_URL;
-    }
-    const requestOptions = {
-        method: 'DELETE',
-        headers: authHeader(currentUser!),
-        body: JSON.stringify({ key: value })
-    }
-    return fetchWithRefresh(url + 'key/delete', requestOptions, auth)
+    return fetchWithRefresh(url, requestOptions);
 }
 
 /*
- * Result API functions.
+ * Key functions, for results or remote.
  */
 
-function updateAPIKey(key: Key, auth: string) {
-    let currentUser: AuthTokens | null = authenticationService.currentUserValue;
-    let url: string = API_URL;
-    if (auth === "REMOTE") {
-        currentUser = authenticationService.currentRemoteUserValue;
-        url = REMOTE_URL;
-    } 
-    const requestOptions = {
-        method: 'PUT',
-        headers: authHeader(currentUser!),
-        body: JSON.stringify({ key: key })
-    };
-    return fetchWithRefresh(url + 'key/update', requestOptions, auth)
+function getAPIKeys(email: string | null, service: Service) {
+    return send(serviceURL(service) + 'key', 'POST', email !== null ? { email: email } : {});
 }
 
-function addAPIKey(key: Key, auth: string) {
-    let currentUser: AuthTokens | null = authenticationService.currentUserValue;
-    let url: string = API_URL;
-    if (auth === "REMOTE") {
-        currentUser = authenticationService.currentRemoteUserValue;
-        url = REMOTE_URL;
-    } 
-    const requestOptions = {
-        method: 'POST',
-        headers: authHeader(currentUser!),
-        body: JSON.stringify({ key: key })
-    };
-    return fetchWithRefresh(url + 'key/add', requestOptions, auth)
+function deleteAPIKey(value: string, service: Service) {
+    return send(serviceURL(service) + 'key/delete', 'DELETE', { key: value });
+}
+
+function updateAPIKey(key: Key, service: Service) {
+    return send(serviceURL(service) + 'key/update', 'PUT', { key: key });
+}
+
+function addAPIKey(key: Key, service: Service) {
+    return send(serviceURL(service) + 'key/add', 'POST', { key: key });
 }
 
 /*
  * Account functions.
  */
 
-function getAccountInfo(auth: string) {
-    let currentUser = authenticationService.currentUserValue;
-    let url = API_URL;
-    if (auth === "REMOTE") {
-        currentUser = authenticationService.currentRemoteUserValue;
-        url = REMOTE_URL;
-    }
-    const requestOptions = {
-        method: 'POST',
-        headers: authHeader(currentUser!),
-        body: '{ }'
-    };
-    return fetchWithRefresh(url + 'account', requestOptions, auth);
+// getAccountInfo gets what results or remote has for the account: its keys, and on results its
+// events and linked accounts.
+function getAccountInfo(service: Service) {
+    return send(serviceURL(service) + 'account', 'POST', {});
 }
 
-function updateAccountInfo(name: string, email: string, type: string, auth: string) {
-    const account = {
-        name: name,
-        email: email,
-        type: type,
-    };
-    let currentUser = authenticationService.currentUserValue;
-    let url = API_URL;
-    if (auth === "REMOTE") {
-        currentUser = authenticationService.currentRemoteUserValue;
-        url = REMOTE_URL;
-    }
-    const requestOptions = {
-        method: 'PUT',
-        headers: authHeader(currentUser!),
-        body: JSON.stringify({ account: account })
-    };
-    return fetchWithRefresh(url + 'account/update', requestOptions, auth);
+// getMyAccount gets the logged in account from the accounts API, with the APIs it can use.
+function getMyAccount() {
+    return send(ACCOUNTS_URL + 'account', 'POST', {});
 }
 
-function addAccount(name: string, email: string, type: string, password: string, auth: string) {
-    const account = {
-        name: name,
-        email: email,
-        type: type,
-    };
-    let currentUser = authenticationService.currentUserValue;
-    let url = API_URL;
-    if (auth === "REMOTE") {
-        currentUser = authenticationService.currentRemoteUserValue;
-        url = REMOTE_URL;
-    }
-    const requestOptions = {
-        method: 'POST',
-        headers: authHeader(currentUser!),
-        body: JSON.stringify({ account: account, password: password })
-    };
-    return fetchWithRefresh(url + 'account/add', requestOptions, auth);
+// getAllAccounts gets every account, for admins.
+function getAllAccounts() {
+    return send(ACCOUNTS_URL + 'account/all', 'GET');
 }
 
-function changePassword(oldPassword: string, newPassword: string, email: string, auth: string) {
-    let currentUser = authenticationService.currentUserValue;
-    let url = API_URL;
-    if (auth === "REMOTE") {
-        currentUser = authenticationService.currentRemoteUserValue;
-        url = REMOTE_URL;
-    }
-    const requestOptions = {
-        method: 'PUT',
-        headers: authHeader(currentUser!),
-        body: JSON.stringify({ old_password: oldPassword, new_password: newPassword, email: email })
-    }
-    return fetchWithRefresh(url + 'account/password', requestOptions, auth)
+function updateAccountInfo(name: string, email: string, type: string) {
+    return send(ACCOUNTS_URL + 'account/update', 'PUT', { account: { name: name, email: email, type: type } });
+}
+
+// addAccount adds an account. type is admin or user; access holds its type on each API it can use.
+function addAccount(name: string, email: string, type: string, password: string, access: { [service: string]: string }) {
+    return send(ACCOUNTS_URL + 'account/add', 'POST', { account: { name: name, email: email, type: type, access: access }, password: password });
+}
+
+// setAccess sets an account's type on an API. An empty type takes its access away.
+function setAccess(email: string, service: Service, type: string) {
+    return send(ACCOUNTS_URL + 'account/access', 'PUT', { email: email, service: service, type: type });
+}
+
+function unlockAccount(email: string) {
+    return send(ACCOUNTS_URL + 'account/unlock', 'POST', { email: email });
+}
+
+function deleteAccount(email: string) {
+    return send(ACCOUNTS_URL + 'account/delete', 'DELETE', { email: email });
+}
+
+function changePassword(oldPassword: string, newPassword: string, email: string) {
+    return send(ACCOUNTS_URL + 'account/password', 'PUT', { old_password: oldPassword, new_password: newPassword, email: email })
         .then(() => {
-            return authenticationService.logout(auth);
+            return authenticationService.logout();
         });
 }
 
-function changeEmail(oldEmail: string, newEmail: string, auth: string) {
-    let currentUser = authenticationService.currentUserValue;
-    let url = API_URL;
-    if (auth === "REMOTE") {
-        currentUser = authenticationService.currentRemoteUserValue;
-        url = REMOTE_URL;
-    }
-    const requestOptions = {
-        method: 'PUT',
-        headers: authHeader(currentUser!),
-        body: JSON.stringify({ old_email: oldEmail, new_email: newEmail })
-    }
-    return fetchWithRefresh(url + 'account/email', requestOptions, auth)
+function changeEmail(oldEmail: string, newEmail: string) {
+    return send(ACCOUNTS_URL + 'account/email', 'PUT', { old_email: oldEmail, new_email: newEmail })
         .then(() => {
-            return authenticationService.logout(auth);
+            return authenticationService.logout();
         });
 }
 
 function addLinkedAccount(email: string) {
-    const currentUser = authenticationService.currentUserValue;
-    const url = API_URL;
-    const requestOptions = {
-        method: 'PUT',
-        headers: authHeader(currentUser!),
-        body: JSON.stringify({ email: email })
-    }
-    return fetchWithRefresh(url + 'account/link', requestOptions, "API");
+    return send(API_URL + 'account/link', 'PUT', { email: email });
 }
 
 function removeLinkedAccount(email: string) {
-    const currentUser = authenticationService.currentUserValue;
-    const url = API_URL;
-    const requestOptions = {
-        method: 'PUT',
-        headers: authHeader(currentUser!),
-        body: JSON.stringify({ email: email })
-    }
-    return fetchWithRefresh(url + 'account/unlink', requestOptions, "API");
+    return send(API_URL + 'account/unlink', 'PUT', { email: email });
 }
 
 /*
@@ -280,7 +190,7 @@ function getParticipants(slug: string, year: string, updatedAfter?: number) {
         body: JSON.stringify({ slug: slug, year: year, updated_after: updatedAfter }),
         headers: authHeader(currentUser!),
     }
-    return fetchWithRefresh(url + 'r/participants', requestOptions, "API");
+    return fetchWithRefresh(url + 'r/participants', requestOptions);
 }
 
 // updatedAfter asks for everyone changed at or after that time (unix seconds) in the response as well
@@ -292,7 +202,7 @@ function updateParticipant(slug: string, year: string, participant: Participant,
         headers: authHeader(currentUser!),
         body: JSON.stringify({ slug: slug, year: year, participant: participant, updated_after: updatedAfter })
     }
-    return fetchWithRefresh(url + 'r/participants/update', requestOptions, "API");
+    return fetchWithRefresh(url + 'r/participants/update', requestOptions);
 }
 
 // updatedAfter asks for everyone changed at or after that time (unix seconds) in the response as well
@@ -304,6 +214,6 @@ function addParticipant(slug: string, year: string, participant: Participant, up
         headers: authHeader(currentUser!),
         body: JSON.stringify({ slug: slug, year: year, participant: participant, updated_after: updatedAfter })
     }
-    return fetchWithRefresh(url + 'r/participants/add', requestOptions, "API");
+    return fetchWithRefresh(url + 'r/participants/add', requestOptions);
 
 }

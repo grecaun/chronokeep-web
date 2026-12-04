@@ -1,5 +1,5 @@
 import { FormikErrors } from "formik"
-import { Account, CertDistance, Distance, DoubleYear, Event, EventYear, Key, Participant, Person, RankingType, ResultsParticipant, Segment, SeriesYear, SmsSubscription, TimeResult } from "./types"
+import { Account, CertDistance, Distance, DoubleYear, Event, EventYear, Key, Participant, Person, RankingType, ResultsParticipant, Segment, SeriesYear, SmsSubscription, TimeResult, UserAccount } from "./types"
 import KeyInfo from "../Parts/KeyInfo"
 
 export interface AccountInfoState {
@@ -31,7 +31,6 @@ export interface AccountInfoState {
                     }>>,
         setStatus: (status?: string) => void,
         setSubmitting: (isSubmitting: boolean) => void } | null
-    path: string
 }
 
 export interface CheckinPageState extends BaseState {
@@ -50,6 +49,14 @@ export interface BaseState extends PageState {
     loading: boolean
     error: boolean
     message: string | null
+}
+
+export interface MyAccountState extends BaseState {
+    account: UserAccount | null
+}
+
+export interface AccountsListState extends BaseState {
+    accounts: UserAccount[]
 }
 
 export interface AccountPageState extends BaseState {

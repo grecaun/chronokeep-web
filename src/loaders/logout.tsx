@@ -3,9 +3,9 @@ import { authenticationService } from "../Auth/_services/authentication.service"
 import { ErrorWithStatus } from "../Interfaces/responses";
 import { BaseState } from "../Interfaces/states";
 
-export function LogoutLoader(page: string): BaseState {
+export function LogoutLoader(): BaseState {
     const [state, setState] = useState<BaseState>({
-        page: page,
+        page: 'logout',
         status: 0,
         loading: true,
         error: false,
@@ -14,7 +14,7 @@ export function LogoutLoader(page: string): BaseState {
     useEffect(() => {
         const doLogout = async () => {
             const update: Partial<BaseState> = {};
-            await authenticationService.logout(page === 'account' ? "API" : "REMOTE")
+            await authenticationService.logout()
                 .then(response => {
                     update.loading = false;
                     update.status = response.status;
@@ -50,6 +50,6 @@ export function LogoutLoader(page: string): BaseState {
             setState(prev => ({ ...prev, ...update }));
         };
         doLogout().catch(() => {});
-    }, [page])
+    }, [])
     return state;
 }

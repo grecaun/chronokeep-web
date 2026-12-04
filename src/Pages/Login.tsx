@@ -2,20 +2,21 @@ import { useState } from 'react';
 import { Formik, Field, Form, ErrorMessage } from 'formik';
 import * as Yup from 'yup';
 import { authenticationService } from '../Auth/_services/authentication.service';
-import { PageProps } from '../Interfaces/props';
 import { LoginState } from '../Interfaces/states';
 import { ErrorWithStatus } from '../Interfaces/responses';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 
-function Login(props: PageProps) {
+// Login logs in to the accounts API. The one login works for results and remote.
+function Login() {
+    const location = useLocation();
     const [state, setState] = useState<LoginState>({
-        page: props.page,
+        page: 'login',
         success: false,
     });
-    if (state.success 
-        || (authenticationService.currentUserValue && props.page === 'account') 
-        || (authenticationService.currentRemoteUserValue && props.page === 'remote')) {
-        return <Navigate to={`/${props.page}`} />
+    if (state.success || authenticationService.currentUserValue) {
+        // go back to the page that sent us here, or to the account page
+        const from = (location.state as { from?: string } | null)?.from;
+        return <Navigate to={from && from.startsWith('/') ? from : '/account'} />
     }
     document.title = `Chronokeep - Login`
     return (
@@ -33,7 +34,7 @@ function Login(props: PageProps) {
                 })}
                 onSubmit={({ username, password }, { setStatus, setSubmitting }) => {
                     setStatus();
-                    authenticationService.login(username, password, props.page === 'account' ? 'API' : 'REMOTE')
+                    authenticationService.login(username, password)
                         .then(
                             () => {
                                 setState({

@@ -1,4 +1,4 @@
-import { Account, CertDistance, Event, EventYear, Key, Participant, Person, ResultsParticipant, Segment, TimeResult } from "./types";
+import { Account, CertDistance, Event, EventYear, Key, Participant, Person, ResultsParticipant, Segment, TimeResult, UserAccount } from "./types";
 
 export interface ModifyKeyResponse {
     key: Key
@@ -21,6 +21,14 @@ export interface GetAllAccountsResponse {
 
 export interface ModifyAccountResponse {
     account: Account
+}
+
+export interface GetUserAccountResponse {
+    account: UserAccount
+}
+
+export interface GetAllUserAccountsResponse {
+    accounts: UserAccount[]
 }
 
 export interface ErrorResponse {

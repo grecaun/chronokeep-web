@@ -1,11 +1,10 @@
 import { Navigate } from 'react-router-dom';
 import { LogoutLoader } from '../loaders/logout';
-import { PageProps } from '../Interfaces/props';
 import { BaseState } from '../Interfaces/states';
 import Loading from '../Parts/Loading';
 
-function Logout(props: PageProps) {
-    const state: BaseState = LogoutLoader(props.page);
+function Logout() {
+    const state: BaseState = LogoutLoader();
     if (state.loading === true) {
         return (
             <Loading message='Logging out...' />

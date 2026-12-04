@@ -24,7 +24,7 @@ describe('AccountLoader', () => {
             linked: [{ name: 'Other', email: 'o@example.com', type: 'free' }],
         }))
         const { AccountLoader } = await import('./account')
-        const { result } = renderHook(() => AccountLoader('account'))
+        const { result } = renderHook(() => AccountLoader('results'))
 
         await waitFor(() => expect(result.current.state.loading).toBe(false))
 
@@ -39,7 +39,7 @@ describe('AccountLoader', () => {
     })
 
     it('uses the remote server for the remote page', async () => {
-        localStorage.setItem('currentRemoteUser', JSON.stringify(tokens))
+        localStorage.setItem('currentUser', JSON.stringify(tokens))
         const fetch = mockFetch(jsonResponse(200, { account: { name: 'Remote' }, keys: null }))
         const { AccountLoader } = await import('./account')
         const { result } = renderHook(() => AccountLoader('remote'))
@@ -53,10 +53,44 @@ describe('AccountLoader', () => {
         localStorage.setItem('currentUser', JSON.stringify(tokens))
         mockFetch(jsonResponse(500, { message: 'Server Error' }))
         const { AccountLoader } = await import('./account')
-        const { result } = renderHook(() => AccountLoader('account'))
+        const { result } = renderHook(() => AccountLoader('results'))
 
         await waitFor(() => expect(result.current.state.error).toBe(true))
         expect(result.current.state).toMatchObject({ status: 500, message: 'Server Error' })
+    })
+})
+
+describe('MyAccountLoader', () => {
+    it('loads the account from the accounts API', async () => {
+        localStorage.setItem('currentUser', JSON.stringify(tokens))
+        const account = { id: 1, name: 'Me', email: 'me@example.com', type: 'user', locked: false, access: { remote: 'free' } }
+        const fetch = mockFetch(jsonResponse(200, { account }))
+        const { MyAccountLoader } = await import('./account')
+        const { result } = renderHook(() => MyAccountLoader())
+
+        await waitFor(() => expect(result.current.state.loading).toBe(false))
+        expect(result.current.state).toMatchObject({ error: false, status: 200, account })
+        expect(fetch.mock.calls[0][0]).toBe('https://accounts.test/account')
+    })
+})
+
+describe('AccountsListLoader', () => {
+    it('loads every account sorted by name, and loads them again on reload', async () => {
+        localStorage.setItem('currentUser', JSON.stringify(tokens))
+        const fetch = mockFetch(
+            jsonResponse(200, { accounts: [{ name: 'Zed', email: 'z@example.com' }, { name: 'Amy', email: 'a@example.com' }] }),
+            jsonResponse(200, { accounts: [{ name: 'Bob', email: 'b@example.com' }] }),
+        )
+        const { AccountsListLoader } = await import('./account')
+        const { result } = renderHook(() => AccountsListLoader())
+
+        await waitFor(() => expect(result.current.state.loading).toBe(false))
+        expect(result.current.state.accounts.map(a => a.name)).toEqual(['Amy', 'Zed'])
+        expect(fetch.mock.calls[0][0]).toBe('https://accounts.test/account/all')
+
+        result.current.reload()
+        await waitFor(() => expect(result.current.state.accounts.map(a => a.name)).toEqual(['Bob']))
+        expect(fetch).toHaveBeenCalledTimes(2)
     })
 })
 
@@ -96,33 +130,23 @@ describe('CheckinLoader', () => {
 })
 
 describe('LogoutLoader', () => {
-    it('logs out the API user', async () => {
+    it('logs out of the accounts API', async () => {
         localStorage.setItem('currentUser', JSON.stringify(tokens))
         const fetch = mockFetch(jsonResponse(200))
         const { LogoutLoader } = await import('./logout')
-        const { result } = renderHook(() => LogoutLoader('account'))
+        const { result } = renderHook(() => LogoutLoader())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
         expect(result.current).toMatchObject({ status: 200, message: null })
-        expect(fetch.mock.calls[0][0]).toBe('https://api.test/account/logout')
+        expect(fetch.mock.calls[0][0]).toBe('https://accounts.test/account/logout')
         expect(localStorage.getItem('currentUser')).toBeNull()
-    })
-
-    it('logs out the remote user', async () => {
-        localStorage.setItem('currentRemoteUser', JSON.stringify(tokens))
-        const fetch = mockFetch(jsonResponse(200))
-        const { LogoutLoader } = await import('./logout')
-        const { result } = renderHook(() => LogoutLoader('remote'))
-
-        await waitFor(() => expect(result.current.loading).toBe(false))
-        expect(fetch.mock.calls[0][0]).toBe('https://remote.test/account/logout')
     })
 
     it('stays quiet when nobody is logged in', async () => {
         const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
         mockFetch()
         const { LogoutLoader } = await import('./logout')
-        const { result } = renderHook(() => LogoutLoader('account'))
+        const { result } = renderHook(() => LogoutLoader())
 
         await waitFor(() => expect(result.current.loading).toBe(false))
         expect(result.current.message).toBeNull()
@@ -134,7 +158,7 @@ describe('LogoutLoader', () => {
         const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
         mockFetch(jsonResponse(500, { message: 'Server Error', status: 500 }))
         const { LogoutLoader } = await import('./logout')
-        const { result } = renderHook(() => LogoutLoader('account'))
+        const { result } = renderHook(() => LogoutLoader())
 
         await waitFor(() => expect(result.current.message).toBe('Server Error'))
         expect(result.current.status).toBe(500)
@@ -145,7 +169,7 @@ describe('LogoutLoader', () => {
         localStorage.setItem('currentUser', JSON.stringify(tokens))
         mockFetch(jsonResponse(401, { message: 'Expired', status: 401 }))
         const { LogoutLoader } = await import('./logout')
-        const { result } = renderHook(() => LogoutLoader('account'))
+        const { result } = renderHook(() => LogoutLoader())
 
         await waitFor(() => expect(result.current.status).toBe(401))
         expect(result.current.message).toBeNull()

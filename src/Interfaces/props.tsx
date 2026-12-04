@@ -7,7 +7,7 @@ export interface PersonResultsProps {
     gender: string
 }
 
-export interface AccountInfoProps extends PageProps {
+export interface AccountInfoProps {
     account: Account
     setLoading: () => void
 }
