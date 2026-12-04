@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useNavigate } from 'react-router-dom'
@@ -507,6 +507,14 @@ describe('Results page', () => {
     })
 
     describe('text alerts', () => {
+        beforeEach(() => {
+            vi.stubEnv('VITE_TEXT_ALERTS', 'on')
+        })
+
+        afterEach(() => {
+            vi.unstubAllEnvs()
+        })
+
         function liveResponse() {
             return makeResultsResponse({ '5K': clockVsChip() }, {
                 event_year: makeYear({ date_time: new Date().toISOString(), days_allowed: 1 }),
@@ -518,6 +526,14 @@ describe('Results page', () => {
             renderResults(makeResultsResponse({ '5K': clockVsChip() }))
             await screen.findByText('Test Race Results')
             expect(screen.queryByText('Sign up for text alerts')).not.toBeInTheDocument()
+        })
+
+        it('hides the sign up forms while text alerts are off', async () => {
+            vi.stubEnv('VITE_TEXT_ALERTS', '')
+            renderResults(liveResponse())
+            await screen.findByText('Test Race Results')
+            expect(screen.queryByText('Sign up for text alerts')).not.toBeInTheDocument()
+            expect(screen.queryByText('Unsubscribe to text alerts')).not.toBeInTheDocument()
         })
 
         it('shows the sign up forms during the event', async () => {

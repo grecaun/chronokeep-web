@@ -3,7 +3,8 @@ import { SubscriptionState } from "../Interfaces/states";
 import { Params } from "react-router-dom";
 import { ErrorResponse } from "../Interfaces/responses";
 
-export function SubscribeLoader(params: Params<string>): SubscriptionState {
+// token is the one from unsubscribing the email, which the server needs to subscribe it again.
+export function SubscribeLoader(params: Params<string>, token: string | null = null): SubscriptionState {
     const [state, setState] = useState<SubscriptionState>({
         page: 'subscribe',
         status: 0,
@@ -11,7 +12,8 @@ export function SubscribeLoader(params: Params<string>): SubscriptionState {
         error: false,
         message: null,
         email: params.email !== undefined ? params.email : "",
-        success: false
+        success: false,
+        token: token
     })
     useEffect(() => {
         let cancelled = false;
@@ -21,7 +23,7 @@ export function SubscribeLoader(params: Params<string>): SubscriptionState {
             const BASE_URL = import.meta.env.VITE_CHRONOKEEP_API_URL;
             const requestOptions = {
                 method: 'POST',
-                body: JSON.stringify({ email: params.email }),
+                body: JSON.stringify({ email: params.email, token: token ?? undefined }),
                 headers: {
                     "Content-Type": "application/json"
                 }
@@ -57,6 +59,6 @@ export function SubscribeLoader(params: Params<string>): SubscriptionState {
     return () => {
         cancelled = true;
     };
-}, [params.email]);
+}, [params.email, token]);
 return state;
 }

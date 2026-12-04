@@ -170,6 +170,40 @@ describe.each([
     })
 })
 
+describe('subscribe tokens', () => {
+    it('keeps the token from unsubscribing', async () => {
+        mockFetch(jsonResponse(200, { token: '123.abc' }))
+        const { result } = renderHook(() => UnsubscribeLoader({ email: 'me@example.com' }))
+
+        await waitFor(() => expect(result.current.loading).toBe(false))
+        expect(result.current).toMatchObject({ success: true, token: '123.abc' })
+    })
+
+    it('has no token when the server sends none', async () => {
+        mockFetch(jsonResponse(200))
+        const { result } = renderHook(() => UnsubscribeLoader({ email: 'me@example.com' }))
+
+        await waitFor(() => expect(result.current.loading).toBe(false))
+        expect(result.current).toMatchObject({ success: true, token: null })
+    })
+
+    it('sends the token when subscribing again', async () => {
+        const fetch = mockFetch(jsonResponse(200))
+        const { result } = renderHook(() => SubscribeLoader({ email: 'me@example.com' }, '123.abc'))
+
+        await waitFor(() => expect(result.current.loading).toBe(false))
+        expect(fetchBody(fetch)).toEqual({ email: 'me@example.com', token: '123.abc' })
+    })
+
+    it('reports an expired link', async () => {
+        mockFetch(jsonResponse(401, { message: 'Resubscribe Link Expired' }))
+        const { result } = renderHook(() => SubscribeLoader({ email: 'me@example.com' }))
+
+        await waitFor(() => expect(result.current.loading).toBe(false))
+        expect(result.current).toMatchObject({ status: 401, error: true, message: 'Resubscribe Link Expired' })
+    })
+})
+
 describe('sms subscriptions', () => {
     it('adds a subscription', async () => {
         const fetch = mockFetch(jsonResponse(200))

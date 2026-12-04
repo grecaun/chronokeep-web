@@ -74,6 +74,8 @@ export interface EventsState extends BaseState {
 export interface SubscriptionState extends BaseState {
     email: string
     success: boolean
+    // token lets an email that was just unsubscribed be subscribed again.
+    token: string | null
 }
 
 export interface LoginState extends PageState {

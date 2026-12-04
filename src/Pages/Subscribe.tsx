@@ -1,11 +1,12 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { SubscribeLoader } from '../loaders/subscribe';
 
 function Subscribe() {
     const params = useParams();
-    const state = SubscribeLoader(params);
+    const [searchParams] = useSearchParams();
+    const state = SubscribeLoader(params, searchParams.get('token'));
     document.title = `Chronokeep - Subscribe`
     if (state.error === true) {
         document.title = `Chronokeep - Error`

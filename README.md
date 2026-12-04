@@ -51,6 +51,7 @@ Settings are read at build time from environment variables (or a `.env` file):
 | `VITE_CHRONOKEEP_API_URL` | The Chronokeep Results API server |
 | `VITE_CHRONOKEEP_ACCESS_TOKEN` | A read-only API key for that server |
 | `VITE_CHRONOKEEP_REMOTE_URL` | The Chronokeep Remote server, for remote account logins |
+| `VITE_TEXT_ALERTS` | `on` to show the text alert sign-up on results pages. It's off for now, since the server has it turned off. |
 
 The access token is built into the site, so it should be a read-only key.
 

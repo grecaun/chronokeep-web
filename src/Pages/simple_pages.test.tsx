@@ -173,13 +173,13 @@ describe('Events page', () => {
 })
 
 describe.each([
-    ['Subscribe', <Subscribe />, '/subscribe/:email', 'Thanks for letting us send you emails at me@example.com.', '/unsubscribe/me@example.com'],
-    ['Unsubscribe', <Unsubscribe />, '/unsubscribe/:email', 'We will no longer send emails to you at me@example.com.', '/subscribe/me@example.com'],
-])('%s page', (name, element, pattern, successText, otherLink) => {
+    ['Subscribe', <Subscribe />, '/subscribe/:email', 'Thanks for letting us send you emails at me@example.com.', jsonResponse(200), '/unsubscribe/me@example.com'],
+    ['Unsubscribe', <Unsubscribe />, '/unsubscribe/:email', 'We will no longer send emails to you at me@example.com.', jsonResponse(200, { token: '123.abc' }), '/subscribe/me@example.com?token=123.abc'],
+])('%s page', (name, element, pattern, successText, success, otherLink) => {
     const url = `/${name.toLowerCase()}/me@example.com`
 
     it('shows success with a link to undo it', async () => {
-        mockFetch(jsonResponse(200))
+        mockFetch(success)
         renderAt(url, pattern, element)
 
         expect(await screen.findByText(successText)).toBeInTheDocument()
@@ -193,6 +193,26 @@ describe.each([
 
         expect(await screen.findByText('Invalid Email')).toBeInTheDocument()
         expect(screen.getByText('400')).toBeInTheDocument()
+    })
+})
+
+describe('Unsubscribe page without a token', () => {
+    it('has no link to undo it', async () => {
+        mockFetch(jsonResponse(200))
+        renderAt('/unsubscribe/me@example.com', '/unsubscribe/:email', <Unsubscribe />)
+
+        expect(await screen.findByText('We will no longer send emails to you at me@example.com.')).toBeInTheDocument()
+        expect(screen.queryByRole('link', { name: 'click here' })).not.toBeInTheDocument()
+    })
+})
+
+describe('Subscribe page', () => {
+    it('sends the token from the link', async () => {
+        const fetch = mockFetch(jsonResponse(200))
+        renderAt('/subscribe/me@example.com?token=123.abc', '/subscribe/:email', <Subscribe />)
+
+        expect(await screen.findByText('Thanks for letting us send you emails at me@example.com.')).toBeInTheDocument()
+        expect(JSON.parse((fetch.mock.calls[0][1] as RequestInit).body as string)).toEqual({ email: 'me@example.com', token: '123.abc' })
     })
 })
 

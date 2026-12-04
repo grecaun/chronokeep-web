@@ -43,7 +43,16 @@ function login(username: string, password: string, auth: string = "API") {
     });
 }
 
+// The refresh running for each kind of login, if there is one.
+const refreshing: { [auth: string]: Promise<unknown> | undefined } = {};
+
 function refresh(token: string, auth: string = "API") {
+    // Several requests can find the token expired at once. The server only takes each refresh token
+    // once, so the second refresh would fail and log the user out. They all wait on one refresh instead.
+    const running = refreshing[auth];
+    if (running) {
+        return running;
+    }
     const requestOptions = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -51,7 +60,7 @@ function refresh(token: string, auth: string = "API") {
     };
     const url = auth === "REMOTE" ? REMOTE_URL : API_URL;
     const storageUser = auth === "REMOTE" ? 'currentRemoteUser' : 'currentUser';
-    return fetch(url + 'account/refresh', requestOptions)
+    const request = fetch(url + 'account/refresh', requestOptions)
     .then(handleResponseNoLogout)
     .then(user => {
         if (Object.prototype.hasOwnProperty.call(user.data, 'access_token')) {
@@ -64,7 +73,12 @@ function refresh(token: string, auth: string = "API") {
             }
         }
         return user.data;
+    })
+    .finally(() => {
+        refreshing[auth] = undefined;
     });
+    refreshing[auth] = request;
+    return request;
 }
 
 function logout(auth: string) {
@@ -79,20 +93,17 @@ function logout(auth: string) {
     if (!currentUser) {
         return Promise.reject(new StatusError("unknown user", 401))
     }
-    // let the API know the user wants to log out
     const requestOptions = {
         method: 'POST',
         headers: authHeader(currentUser)
     };
-    return fetch(url + 'account/logout', requestOptions)
-    .then(response => {
-        // remove user from local storage to log user out
-        localStorage.removeItem(storageUser);
-        if (auth === "REMOTE") {
-            currentRemoteUserSubject.next(null);
-        } else {
-            currentUserSubject.next(null);
-        }
-        return response;
-    });
+    // Forget the tokens first, so the user is logged out here even if the server can't be reached.
+    localStorage.removeItem(storageUser);
+    if (auth === "REMOTE") {
+        currentRemoteUserSubject.next(null);
+    } else {
+        currentUserSubject.next(null);
+    }
+    // let the API know the user wants to log out
+    return fetch(url + 'account/logout', requestOptions);
 }

@@ -105,6 +105,39 @@ describe('refresh', () => {
         expect(fetch.mock.calls[0][0]).toBe('https://remote.test/account/refresh')
         expect(svc.currentRemoteUserValue).toEqual(tokens)
     })
+
+    it('sends one refresh when several requests need it at once', async () => {
+        localStorage.setItem('currentUser', JSON.stringify(tokens))
+        const newTokens = { access_token: 'new', refresh_token: 'new-refresh' }
+        const fetch = mockFetch(jsonResponse(200, newTokens), jsonResponse(200, tokens))
+        const svc = await loadService()
+
+        const out = await Promise.all([svc.refresh('refresh'), svc.refresh('refresh'), svc.refresh('refresh')])
+
+        expect(fetch).toHaveBeenCalledTimes(1)
+        expect(out).toEqual([newTokens, newTokens, newTokens])
+        expect(svc.currentUserValue).toEqual(newTokens)
+    })
+
+    it('refreshes again once the last refresh is done', async () => {
+        const fetch = mockFetch(jsonResponse(200, tokens), jsonResponse(401, { message: 'no' }), jsonResponse(200, tokens))
+        const svc = await loadService()
+
+        await svc.refresh('refresh')
+        await expect(svc.refresh('refresh')).rejects.toBeTruthy()
+        await svc.refresh('refresh')
+
+        expect(fetch).toHaveBeenCalledTimes(3)
+    })
+
+    it('keeps API and REMOTE refreshes apart', async () => {
+        const fetch = mockFetch(jsonResponse(200, tokens), jsonResponse(200, tokens))
+        const svc = await loadService()
+
+        await Promise.all([svc.refresh('refresh'), svc.refresh('refresh', 'REMOTE')])
+
+        expect(fetch).toHaveBeenCalledTimes(2)
+    })
 })
 
 describe('logout', () => {
@@ -145,5 +178,16 @@ describe('logout', () => {
         expect(fetch.mock.calls[0][0]).toBe('https://remote.test/account/logout')
         expect(localStorage.getItem('currentRemoteUser')).toBeNull()
         expect(svc.currentRemoteUserValue).toBeNull()
+    })
+
+    it('clears the stored user even if the server cannot be reached', async () => {
+        localStorage.setItem('currentUser', JSON.stringify(tokens))
+        mockFetch(new Error('network down'))
+        const svc = await loadService()
+
+        await expect(svc.logout('API')).rejects.toThrow('network down')
+
+        expect(localStorage.getItem('currentUser')).toBeNull()
+        expect(svc.currentUserValue).toBeNull()
     })
 })

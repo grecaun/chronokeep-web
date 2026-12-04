@@ -11,7 +11,8 @@ export function UnsubscribeLoader(params: Params<string>): SubscriptionState {
         error: false,
         message: null,
         email: params.email !== undefined ? params.email : "",
-        success: false
+        success: false,
+        token: null
     })
     useEffect(() => {
         let cancelled = false;
@@ -34,10 +35,15 @@ export function UnsubscribeLoader(params: Params<string>): SubscriptionState {
                     return response.json();
                 } else {
                     update.success = true;
-                    return "";
+                    // The answer has a token for undoing the unsubscribe.
+                    return response.json().catch(() => null);
                 }
             })
             .then(data => {
+                const token = update.status === 200 ? (data as { token?: unknown } | null)?.token : undefined;
+                if (typeof token === 'string') {
+                    update.token = token;
+                }
                 if (update.status !== 200) {
                     const err = data as ErrorResponse
                     update.error = true;

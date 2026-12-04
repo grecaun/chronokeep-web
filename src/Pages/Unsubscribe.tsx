@@ -24,7 +24,9 @@ function Unsubscribe() {
                 <h1 className="text-important display-4">Success!</h1>
                 <div className="list-group justify-content-center flex-column mt-4">
                     <p>We will no longer send emails to you at {state.email}.</p>
-                    <p>If you change your mind <Link to={`/subscribe/${state.email}`}>click here</Link> to let us know we can send you emails again.</p>
+                    {state.token !== null &&
+                        <p>If you change your mind <Link to={`/subscribe/${state.email}?token=${encodeURIComponent(state.token)}`}>click here</Link> to let us know we can send you emails again.</p>
+                    }
                 </div>
             </div>
         );

@@ -170,6 +170,8 @@ function Results() {
     const textAllowedTime = new Date(Date.parse(state.year!.date_time) + (1000 * 60 * 60 * 24 * state.year!.days_allowed))
     const nowDate = new Date(Date.now())
     const days_allowed = state.year?.days_allowed ?? 0;
+    // Text alerts are off until signing up checks that the phone's owner wants them.
+    const showTextAlerts = import.meta.env.VITE_TEXT_ALERTS === 'on' && textAllowedTime > nowDate && state.participants.length > 0 && days_allowed > 0;
     let current_results = state.results;
     const age_groups: Set<string> = new Set<string>()
     distances.map(distance => {
@@ -625,7 +627,7 @@ function Results() {
                     }
                 </div>
             </div>
-            { textAllowedTime > nowDate && state.participants.length > 0 && days_allowed > 0 &&
+            { showTextAlerts &&
                 <Formik
                     enableReinitialize={true}
                     initialValues={initialValues}
@@ -865,7 +867,7 @@ function Results() {
                 </div>
             </div>
             }
-            { textAllowedTime > nowDate && state.participants.length > 0 && days_allowed > 0 &&
+            { showTextAlerts &&
             <div className="row container-lg lg-max-width mx-auto d-flex shadow-sm p-2 mb-3 border border-light align-items-stretch justify-content-center">
                 <div className='col text-important h5 px-2 mt-2 text-center'>
                     Unsubscribe to text alerts
