@@ -1,36 +1,4 @@
-import { FormikErrors } from "formik"
 import { Account, CertDistance, Distance, DoubleYear, Event, EventYear, Key, Participant, Person, RankingType, ResultsParticipant, Segment, SeriesYear, SmsSubscription, TimeResult, UserAccount } from "./types"
-
-export interface AccountInfoState {
-    nameDisabled: boolean
-    emailDisabled: boolean
-    passwordHidden: boolean
-    show: boolean
-    changePassword: boolean
-    oldPassword: string | null
-    password: string | null
-    changeEmail: boolean
-    email: string | null
-    account: Account
-    email_actions: { setValues: (values: React.SetStateAction<{
-                        username: string;
-                    }>, shouldValidate?: boolean) => Promise<void | FormikErrors<{
-                        username: string;
-                    }>>,
-                setStatus: (status?: string) => void,
-                setSubmitting: (isSubmitting: boolean) => void } | null
-    password_actions: { setValues: (values: React.SetStateAction<{
-                        oldPassword: string;
-                        password: string;
-                        repeatPassword: string;
-                    }>, shouldValidate?: boolean) => Promise<void | FormikErrors<{
-                        oldPassword: string;
-                        password: string;
-                        repeatPassword: string;
-                    }>>,
-        setStatus: (status?: string) => void,
-        setSubmitting: (isSubmitting: boolean) => void } | null
-}
 
 export interface CheckinPageState extends BaseState {
     event: Event | null

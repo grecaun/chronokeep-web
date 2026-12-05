@@ -158,6 +158,8 @@ export interface Participant {
     mobile: string
     apparel: string
     updated_at?: number
+    // checked_in is true once they've been checked in at the race
+    checked_in?: boolean
 }
 
 export interface Distance {

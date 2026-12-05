@@ -142,7 +142,7 @@ a.active:hover, button.nav-link.active:hover {
   border-top: 1px solid #dee2e6;
 }
 /* the account page's sections are in the header's pop-out wherever its menu would move to the top */
-@media (max-width: 849px) {
+@media (max-width: 891px) {
   .account-menu {
     display: none !important;
   }
@@ -166,6 +166,29 @@ a.active:hover, button.nav-link.active:hover {
 .btn-chronokeep {
   background-color: #5c6c7d;
   border-color: #5c6c7d;
+}
+/* the buttons in modals: a soft grey fill and a soft grey outline, both red on hover */
+.btn-ck-solid {
+  color: #3e4955;
+  background-color: #dfe5eb;
+  border-color: #c9d1da;
+}
+.btn-ck-outline {
+  color: #5c6c7d;
+  background-color: #ffffff;
+  border-color: #c9d1da;
+}
+.btn-ck-solid:hover,
+.btn-ck-solid:active,
+.btn-ck-outline:hover,
+.btn-ck-outline:active {
+  color: #fff;
+  background-color: #b42316;
+  border-color: #962316;
+}
+.btn-ck-solid:focus-visible,
+.btn-ck-outline:focus-visible {
+  box-shadow: 0 0 0 .25rem rgba(92, 108, 125, .35);
 }
 .btn-margin-top {
   margin-top: 13px;
@@ -207,12 +230,6 @@ a.active:hover, button.nav-link.active:hover {
   max-width: 575px;
   margin: 30px auto;
 }
-.name-form {
-  margin-bottom: 10px;
-}
-.email-form {
-  margin-top: 10px;
-}
 .key-form {
   margin: 0px auto;
 }
@@ -225,33 +242,17 @@ a.active:hover, button.nav-link.active:hover {
 .hidden {
   display: none;
 }
-.password-form {
-  margin-top: 20px;
-}
 .chronokeep-margin-top {
   margin-top: 10px;
 }
 .chronokeep-margin-bottom {
   margin-bottom: 10px;
 }
-.key-card {
-  margin: 15px auto;
-}
-.key-card {
-  max-width: 800px;
-  padding: 0px;
-}
 .display-block {
   display: block;
 }
 .display-none {
   display: none;
-}
-button.close {
-  background-color: transparent;
-  border: 0;
-  -webkit-appearance: none;
-  appearance: none;
 }
 .half-width {
   width: auto;
@@ -409,32 +410,105 @@ button.close {
 }
 .part-shared {
   text-align: center;
-  padding: 2px;
 }
+/* a participant on the check-in page before it's opened: the same as the top of its form when it is,
+   with the bib where the buttons go */
 .part-name-holder {
-  margin: auto;
-  padding: 10px;
-  width: 250px;
-  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px auto;
+  width: 100%;
+  max-width: 400px;
+  min-height: 46px;
+  padding: 4px 16px;
+  border: var(--bs-border-width) solid var(--bs-border-color-translucent);
+  border-radius: var(--bs-border-radius);
+  background-color: #ffffff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
-.chronkokeep-checkbox {
-  margin-left: 15px;
-  margin-top: 15px;
-  margin-bottom: 13px;
+.part-name-holder:hover {
+  color: rgb(225, 36, 22);
 }
-.chronokeep-part-col {
-  min-width: 300px;
+/* the green check beside the name of someone who's been checked in */
+.ck-checked-in {
+  display: inline-block;
+  margin-left: 6px;
+  vertical-align: -0.2em;
+  color: #198754;
 }
-.chronokeep-part-col-sm {
-  min-width: 250px;
+.ck-checked-in .ck-icon {
+  width: 18px;
+  height: 18px;
+}
+.part-name-bib {
+  flex: 0 0 auto;
+  font-size: 0.875rem;
+  color: #5c6c7d;
 }
 .chronokeep-add-part-holder {
   display: flex;
-  flex-shrink: 0;
-  width: 100%;
-  max-width: 100%;
-  margin-top: var(--bs-gutter-y);
-  margin-bottom: var(--bs-gutter-y);
+  justify-content: center;
+  margin-bottom: 4px;
+}
+/* The check-in page (Pages/Checkin): a search box, then a card for a participant being added or
+   changed, with whose it is and its buttons at the top and a field to a line under that. */
+.ck-checkin-search {
+  max-width: 300px;
+}
+/* the button under the list that shows more, which also happens on its own when it scrolls into view */
+.ck-load-more {
+  margin: 12px auto 4px;
+}
+.ck-checkin-card {
+  max-width: 400px;
+  margin: 4px auto;
+  /* a little room above and below when it's scrolled to on opening */
+  scroll-margin: 8px;
+  text-align: left;
+}
+.ck-checkin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 4px 16px;
+  background-color: #ffffff;
+}
+.ck-checkin-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ck-checkin-fields {
+  padding: 12px 16px 16px;
+}
+.ck-checkin-fields > * + * {
+  margin-top: 8px;
+}
+.ck-checkin-fields .alert {
+  margin-bottom: 0;
+}
+.ck-switches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 24px;
+  padding-top: 6px;
+}
+.ck-switches .form-check {
+  margin-bottom: 0;
+  font-size: 0.875rem;
+}
+/* switches in the site's slate grey rather than Bootstrap's blue */
+.ck-switch .form-check-input:checked {
+  background-color: #5c6c7d;
+  border-color: #5c6c7d;
+}
+.ck-switch .form-check-input:focus:not(:checked) {
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23f0928b'/%3e%3c/svg%3e");
 }
 /* The account's events for registration (Parts/EventList): a search box, then a line per event with
    its date at the end. */
@@ -800,31 +874,44 @@ a.chronokeep-pagination-active:hover {
   width: 140px;
 }
 /* The menu moves to the top while the tables beside it would still be too narrow for their
-   columns (the accounts table needs a 584px card, and the menu takes about 218px with its gap and
+   columns (the accounts table needs a 626px card, and the menu takes about 218px with its gap and
    the page's padding), so they don't switch between columns and stacks more than once. */
-@media (max-width: 849px) {
+@media (max-width: 891px) {
   .account-layout {
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
   }
 }
-/* a profile value with its save and edit buttons beside it */
-.account-field {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+/* the profile: its name and email centered, the same height whether shown or being edited, with
+   its buttons centered underneath */
+.ck-profile {
+  max-width: 360px;
+  margin: 0 auto;
+  text-align: center;
 }
-.account-field-input {
-  flex: 1 1 auto;
-  min-width: 0;
+.ck-profile-field + .ck-profile-field {
+  margin-top: 12px;
 }
-/* as tall as the buttons beside it */
-.account-field-input .form-control {
+.ck-profile .form-control {
   min-height: 38px;
+  text-align: center;
 }
-.account-info .name-form {
-  margin-bottom: 12px;
+.ck-profile .ck-value {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-wrap: anywhere;
+}
+.ck-profile .alert {
+  margin-top: 12px;
+}
+.ck-profile-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
 }
 /* A card holding a table: column names once at the top, a row per item, and a last row that adds
    one. Each table sets its columns with grid-template-columns. */
@@ -971,9 +1058,6 @@ a.chronokeep-pagination-active:hover {
 .key-table-hosts .ck-table-add .ck-icon-button {
   width: 78px;
 }
-.accounts-table .ck-table-add .ck-icon-button {
-  width: 120px;
-}
 /* a locked account's lock stays red, so locked accounts stand out */
 .ck-icon-button-locked,
 .ck-icon-button-locked:disabled {
@@ -1031,20 +1115,21 @@ a.chronokeep-pagination-active:hover {
   --ck-columns: minmax(100px, 1.5fr) minmax(140px, 1fr) minmax(90px, 1fr) 78px;
 }
 .accounts-table {
-  /* the access columns as wide as their widest choice, and room for lock, edit and delete */
-  --ck-columns: minmax(150px, 1fr) 130px 116px 120px;
+  /* the access columns as wide as their widest choice, and room for lock, edit, password and delete */
+  --ck-columns: minmax(150px, 1fr) 130px 116px 162px;
 }
-/* The add account row is its own grid of fields, three to a line, named above, with the add button
-   beside both lines. */
-.ck-table-row.add-account-form {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) 120px;
-  row-gap: 8px;
-  align-items: end;
+/* A card's header with a button at its right, such as adding an account. The title stays centered. */
+.ck-card-header {
+  position: relative;
 }
-.add-account-form .ck-actions {
-  grid-column: 4;
-  grid-row: 1 / span 2;
-  align-self: center;
+.ck-card-title {
+  margin: 0;
+}
+.ck-card-header-button {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
 }
 .ck-field-label {
   display: block;
@@ -1053,20 +1138,17 @@ a.chronokeep-pagination-active:hover {
   font-size: 0.75rem;
   color: #5c6c7d;
 }
-/* the switch sits level with the boxes beside it, in the middle of its column */
-.add-account-linked .form-switch {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: calc(1.5em + 0.5rem + 2px);
-  margin-bottom: 0;
-  font-size: 0.875rem;
+/* a form in a modal: one field to a line, or two side by side in a ck-form-pair */
+.ck-form-modal .modal-body > * + * {
+  margin-top: 10px;
 }
-.add-account-linked .form-check-label {
-  margin-left: 6px;
+.ck-form-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 /* When a table's card is too narrow for its columns (their smallest widths, plus the gaps and the
-   row's padding: 537px for results keys, 475px for remote keys and 583px for accounts), each row becomes a stack, with each value's column name above it, lined up with
+   row's padding: 537px for results keys, 475px for remote keys and 625px for accounts), each row becomes a stack, with each value's column name above it, lined up with
    its text. A key's settings are short enough to go two to a line. The buttons get a line of their
    own, centered. */
 @container (max-width: 537px) {
@@ -1109,7 +1191,7 @@ a.chronokeep-pagination-active:hover {
     justify-content: center;
   }
 }
-@container (max-width: 583px) {
+@container (max-width: 625px) {
   .accounts-table .ck-table-head {
     display: none;
   }
@@ -1130,29 +1212,31 @@ a.chronokeep-pagination-active:hover {
   }
   /* an account's name, marks, access and buttons sit centered, with room above the name to match
      the room the buttons leave below */
-  .accounts-table .ck-table-row:not(.add-account-form) {
+  .accounts-table .ck-table-row {
     padding-top: 16px;
     text-align: center;
   }
-  .accounts-table .ck-table-row:not(.add-account-form):not(:has(.ck-icon-button)) {
+  .accounts-table .ck-table-row:not(:has(.ck-icon-button)) {
     padding-bottom: 16px;
   }
-  .accounts-table .ck-table-row:not(.add-account-form) .ck-cell[data-label]::before {
+  .accounts-table .ck-table-row .ck-cell[data-label]::before {
     padding-left: 0;
-  }
-  .accounts-table .ck-table-row.add-account-form {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .accounts-table .add-account-form .ck-actions {
-    grid-row: auto;
   }
 }
 /* too narrow for two to a line */
 @container (max-width: 329px) {
   .key-table .ck-table-row,
-  .key-table-hosts .ck-table-row,
-  .accounts-table .ck-table-row.add-account-form {
+  .key-table-hosts .ck-table-row {
     grid-template-columns: 1fr;
   }
 }
 
+
+/* boxes, lists, checkboxes and switches glow the site's red while they're being typed in or chosen,
+   rather than Bootstrap's blue */
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: #f0928b;
+  box-shadow: 0 0 0 .25rem rgba(225, 36, 22, .2);
+}

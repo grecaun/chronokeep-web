@@ -8,7 +8,6 @@ export interface PersonResultsProps {
 
 export interface AccountInfoProps {
     account: Account
-    setLoading: () => void
 }
 
 export interface ParamProps {
@@ -117,6 +116,7 @@ export interface TwoEventResultsTableProps {
 export interface CheckinRowProps {
     participant: Participant
     distances: Set<string>
+    genders: string[]
     event: Event
     year: EventYear
     bibs: Map<string, Participant>
@@ -126,6 +126,7 @@ export interface CheckinRowProps {
 
 export interface AddCheckinProps {
     distances: Set<string>
+    genders: string[]
     event: Event
     year: EventYear
     bibs: Map<string, Participant>

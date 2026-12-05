@@ -9,18 +9,15 @@ function Modal(props: ModalProps) {
                 <div className="modal-content">
                     <div className="modal-header">
                         <h5 className="modal-title">{props.title}</h5>
-                        <button type="button" className="close" data-dismiss="modal" aria-label="Close" onClick={() => { props.handleClose() }}>
-                            <span aria-hidden="true">&times;</span>
-                        </button>
                     </div>
                     <div className="modal-body" id={props.id}>
                         {props.text}
                     </div>
                     <div className="modal-footer">
                         { props.saveText.length > 0 &&
-                            <button type="button" className="btn btn-primary" onClick={() => { props.save() }}>{props.saveText}</button>
+                            <button type="button" className="btn btn-ck-solid" onClick={() => { props.save() }}>{props.saveText}</button>
                         }
-                        <button type="button" className="btn btn-secondary" onClick={() => { props.handleClose() }}>{closeOrCancel}</button>
+                        <button type="button" className="btn btn-ck-outline" onClick={() => { props.handleClose() }}>{closeOrCancel}</button>
                     </div>
                 </div>
             </div>

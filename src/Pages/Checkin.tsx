@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { CheckinLoader } from "../loaders/checkin";
 import ErrorMsg from "../Parts/ErrorMsg";
@@ -6,10 +7,16 @@ import DateString from "../Parts/DateString";
 import CheckinRow from "../Parts/CheckinRow";
 import AddCheckin from "../Parts/AddCheckin";
 import { buildBibMap } from "../Parts/BibOwner";
+import { genderChoices } from "../Parts/genders";
+import LoadMore from "../Parts/LoadMore";
+
+// how many participants are shown at first, and how many more each time the bottom is reached
+const PARTICIPANTS_SHOWN = 50;
 
 function Checkin() {
     const params = useParams();
     const {state, setState, applyUpdates, lastUpdate} = CheckinLoader(params, 'checkin');
+    const [shownCount, setShownCount] = useState(PARTICIPANTS_SHOWN);
 
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
         const search = e.target.value.trim().toLocaleLowerCase()
@@ -17,6 +24,8 @@ function Checkin() {
             ...prev,
             search: search
         }))
+        // a new search starts back at the top of the list
+        setShownCount(PARTICIPANTS_SHOWN);
     }
 
     document.title = `Chronokeep - Check-in`    
@@ -42,6 +51,7 @@ function Checkin() {
         || `${part.first} ${part.last}`.toLocaleLowerCase().indexOf(state.search) >=0
         || (part.bib ?? "").toLocaleLowerCase() === state.search);
     const bibs = buildBibMap(state.participants);
+    const genders = genderChoices(state.participants);
     for (let i=0; i<state.participants.length; i++) {
         distances.add(state.participants[i].distance)
     }
@@ -55,20 +65,23 @@ function Checkin() {
             </div>
             { state.participants.length > 0 &&
             <div>
-                <div className="row container-lg xs-max-width mx-auto d-flex align-items-stretch p-0 mb-3">
-                    <input type="text" className="input" id="searchBox" placeholder="Search by name or bib" onChange={handleChange} />
+                <div className="ck-checkin-search mx-auto mb-3">
+                    <input type="search" className="form-control" id="searchBox" placeholder="Search by name or bib" aria-label="Search by name or bib" onChange={handleChange} />
                 </div>
                 <div className="row container-lg md-max-width mx-auto d-flex align-items-stretch p-0 mb-3">
-                    <AddCheckin applyUpdates={applyUpdates} lastUpdate={lastUpdate} bibs={bibs} distances={distances} event={state.event!} year={state.year!} />
+                    <AddCheckin genders={genders} applyUpdates={applyUpdates} lastUpdate={lastUpdate} bibs={bibs} distances={distances} event={state.event!} year={state.year!} />
                 </div>
                 <div className="row container-lg md-max-width mx-auto d-flex align-items-stretch p-0 mb-3">
                     <div className="p-0">
-                        { participants.map(part => {
+                        { participants.slice(0, shownCount).map(part => {
                             return (
-                                <CheckinRow participant={part} applyUpdates={applyUpdates} lastUpdate={lastUpdate} bibs={bibs} distances={distances} event={state.event!} year={state.year!} key={part.id}/>
+                                <CheckinRow participant={part} genders={genders} applyUpdates={applyUpdates} lastUpdate={lastUpdate} bibs={bibs} distances={distances} event={state.event!} year={state.year!} key={part.id}/>
                             );
                         })}
                     </div>
+                    { shownCount < participants.length &&
+                        <LoadMore label={`Show More (${participants.length - shownCount} left)`} onMore={() => setShownCount(count => count + PARTICIPANTS_SHOWN)} />
+                    }
                 </div>
             </div>
             }

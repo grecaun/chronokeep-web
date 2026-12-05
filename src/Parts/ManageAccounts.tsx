@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ErrorMessage, Field, Form, Formik } from "formik";
+import { Field, Formik } from "formik";
 import * as Yup from 'yup';
 import { userService } from "../Auth/_services/user.service";
 import { ErrorResponse, ErrorWithStatus } from "../Interfaces/responses";
@@ -9,18 +9,19 @@ import { accessType, accessTypes, serviceNames, services } from "./access";
 import ErrorMsg from "./ErrorMsg";
 import Loading from "./Loading";
 import Modal from "./Modal";
-import Submitting from "./Submitting";
+import FormModal, { TextField } from "./FormModal";
 import lock from '/img/lock.svg';
 import unlock from '/img/unlock.svg';
-import trash from '/img/trash.svg';
+import trash from '/img/trash3.svg';
 import cancel from '/img/x.svg';
-import gear from '/img/gear.svg';
-import save from '/img/sd-card.svg';
+import edit from '/img/pencil-square.svg';
+import save from '/img/check.svg';
 import add from '/img/plus.svg';
 import crown from '/img/crown.svg';
 import lockFill from '/img/lock-fill.svg';
 import link from '/img/link.svg';
 import linkBroken from '/img/link-broken.svg';
+import key from '/img/key.svg';
 import Icon from './Icon';
 
 function accessName(account: UserAccount, service: 'results' | 'remote'): string {
@@ -73,10 +74,10 @@ function LinkMark(props: { account: UserAccount, links: AccountLinks, busy: bool
     return null;
 }
 
-// AccountRow is one account in the list. Its access to each API is shown as text until the gear is
+// AccountRow is one account in the list. Its access to each API is shown as text until the edit button is
 // clicked, which turns it into a choice for each API that can be saved. Without manage (for accounts
 // that aren't admins) it's an account linked to yours, which can only be unlinked.
-function AccountRow(props: { account: UserAccount, links: AccountLinks, manage: boolean, isMe: boolean, isFirst: boolean, run: (email: string, change: Promise<unknown>) => void, busy: boolean, remove: (account: UserAccount) => void, unlink: (account: UserAccount) => void }) {
+function AccountRow(props: { account: UserAccount, links: AccountLinks, manage: boolean, isMe: boolean, isFirst: boolean, run: (email: string, change: Promise<unknown>) => void, busy: boolean, remove: (account: UserAccount) => void, unlink: (account: UserAccount) => void, setPassword: (account: UserAccount) => void }) {
     const account = props.account;
     const isAdmin = account.type === 'admin';
     const manage = props.manage;
@@ -121,7 +122,14 @@ function AccountRow(props: { account: UserAccount, links: AccountLinks, manage: 
                 </div>
             ))}
             <div role="cell" className="ck-actions">
-                {/* lock comes first; while editing, edit becomes save and delete becomes cancel */}
+                {/* key and lock come first; while editing, edit becomes save, delete becomes cancel and the key
+                    waits. The first account changes its own password, and so does each admin on their profile */}
+                { manage && !props.isMe && !props.isFirst &&
+                    <button type="button" className="btn ck-icon-button" disabled={props.busy || editing} title="Change its password."
+                        onClick={() => props.setPassword(account)}>
+                        <Icon src={key} alt={`change password for ${account.email}`} />
+                    </button>
+                }
                 { manage && account.locked &&
                     <button type="button" className="btn ck-icon-button ck-icon-button-locked" disabled={props.busy} title="Locked. Unlock it."
                         onClick={() => props.run(account.email, userService.unlockAccount(account.email))}>
@@ -158,7 +166,7 @@ function AccountRow(props: { account: UserAccount, links: AccountLinks, manage: 
                             setEditing(true);
                             setAccess({});
                         }}>
-                        <Icon src={gear} alt={`edit access for ${account.email}`} />
+                        <Icon src={edit} alt={`edit access for ${account.email}`} />
                     </button>
                 }
                 { editing &&
@@ -181,29 +189,39 @@ function AccountRow(props: { account: UserAccount, links: AccountLinks, manage: 
     )
 }
 
-// AddAccountRow is the last row of the list, where an account is added. A linked account can only
-// register people on results, and is linked to yours. Admins can switch that off and pick what the
-// account can use on each API; for everyone else it's always a linked account.
-function AddAccountRow(props: { isAdmin: boolean, onAdded: () => void }) {
+// errorMessage is the message in an error from the APIs, if it has one.
+function errorMessage(error: unknown): string | undefined {
+    let output: string | undefined = undefined;
+    if (error !== null && typeof error === 'object' && Object.prototype.hasOwnProperty.call(error, 'message')) {
+        output = (error as ErrorWithStatus).message;
+    }
+    return output;
+}
+
+// AddAccountModal adds an account. A registration account can only register people on results, and
+// is linked to the account that made it. Admins pick what the new account can use on each API, and
+// picking registration on results makes it one of those; everyone else can only make those.
+function AddAccountModal(props: { isAdmin: boolean, handleClose: () => void, onAdded: () => void }) {
     return (
         <Formik
             initialValues={{
                 name: "",
                 email: "",
                 password: "",
-                linked: !props.isAdmin,
-                results: "registration",
+                repeatPassword: "",
+                results: props.isAdmin ? "free" : "registration",
                 remote: "",
             }}
             validationSchema={Yup.object().shape({
                 name: Yup.string().required('Name is required'),
                 email: Yup.string().email('Invalid email format').required('Email is required'),
                 password: Yup.string().required('Password is required').min(8, 'Minimum password length is 8.'),
+                repeatPassword: Yup.string().required('You must verify the password.').oneOf([Yup.ref('password'), ''], 'Passwords must match'),
             })}
-            onSubmit={({ name, email, password, linked, results, remote }, { setStatus, setSubmitting, resetForm }) => {
+            onSubmit={({ name, email, password, results, remote }, { setStatus, setSubmitting }) => {
                 setStatus();
                 let adding;
-                if (linked || !props.isAdmin) {
+                if (results === "registration" || !props.isAdmin) {
                     adding = userService.addLinkedAccount(name, email, password);
                 } else {
                     const access: { [service: string]: string } = {};
@@ -224,74 +242,87 @@ function AddAccountRow(props: { isAdmin: boolean, onAdded: () => void }) {
                                 setStatus(errResponse?.message ?? 'Unable To Add Account')
                                 return;
                             }
-                            resetForm();
                             props.onAdded();
+                            props.handleClose();
                         },
                         error => {
-                            if (Object.prototype.hasOwnProperty.call(error, 'message')) {
-                                const e = error as ErrorWithStatus
-                                setStatus(e.message);
-                            }
+                            setStatus(errorMessage(error));
                             setSubmitting(false);
                         }
                     )
             }}
             >
             {({ errors, status, touched, isSubmitting, values }) => (
-                <Form role="row" className="ck-table-row ck-table-add add-account-form">
-                    <div role="cell" className="ck-cell">
-                        <label className="ck-field-label" htmlFor="add-account-name">Name</label>
-                        <Field name="name" type="text" id="add-account-name" className={'chronokeep-input form-control form-control-sm' + (errors.name && touched.name ? ' is-invalid' : '')} />
-                        <ErrorMessage name="name" component="div" className="invalid-feedback" />
-                    </div>
-                    <div role="cell" className="ck-cell">
-                        <label className="ck-field-label" htmlFor="add-account-email">Email</label>
-                        <Field name="email" type="text" id="add-account-email" className={'chronokeep-input form-control form-control-sm' + (errors.email && touched.email ? ' is-invalid' : '')} />
-                        <ErrorMessage name="email" component="div" className="invalid-feedback" />
-                    </div>
-                    <div role="cell" className="ck-cell">
-                        <label className="ck-field-label" htmlFor="add-account-password">Password</label>
-                        <Field name="password" type="password" id="add-account-password" autoComplete="new-password" className={'chronokeep-input form-control form-control-sm' + (errors.password && touched.password ? ' is-invalid' : '')} />
-                        <ErrorMessage name="password" component="div" className="invalid-feedback" />
-                    </div>
-                    { services.map(service => (
-                        <div role="cell" className="ck-cell" key={service}>
-                            <label className="ck-field-label" htmlFor={`add-account-${service}`}>{serviceNames[service]}</label>
-                            { values.linked &&
-                                <select id={`add-account-${service}`} className="chronokeep-input form-select form-select-sm" disabled
-                                    title="Linked accounts can only register people on results." value={service === 'results' ? 'registration' : ''}>
-                                    <option value="">No access</option>
-                                    <option value="registration">Registration</option>
-                                </select>
-                            }
-                            { !values.linked &&
-                                <Field name={service} as="select" id={`add-account-${service}`} className="chronokeep-input form-select form-select-sm">
-                                    <option value="">No access</option>
-                                    { accessTypes[service].map(t => <option value={t.value} key={t.value}>{t.text}</option>) }
-                                </Field>
-                            }
+                <FormModal id="add-account" title="Add Account" saveText="Add" isSubmitting={isSubmitting} status={status as string | undefined} handleClose={props.handleClose}>
+                    <TextField name="name" label="Name" type="text" id="add-account-name" error={errors.name} touched={touched.name} />
+                    <TextField name="email" label="Email" type="text" id="add-account-email" error={errors.email} touched={touched.email} />
+                    <TextField name="password" label="Password" type="password" id="add-account-password" autoComplete="new-password" error={errors.password} touched={touched.password} />
+                    <TextField name="repeatPassword" label="Confirm Password" type="password" id="add-account-repeat-password" autoComplete="new-password" error={errors.repeatPassword} touched={touched.repeatPassword} />
+                    { props.isAdmin &&
+                        <div className="ck-form-pair">
+                            { services.map(service => (
+                                <div key={service}>
+                                    <label className="chronokeep-label form-label-sm" htmlFor={`add-account-${service}`}>{serviceNames[service]}</label>
+                                    { service === 'remote' && values.results === 'registration' &&
+                                        <select id="add-account-remote" className="chronokeep-input form-select form-select-sm" disabled value=""
+                                            title="Registration accounts can only register people on results.">
+                                            <option value="">No access</option>
+                                        </select>
+                                    }
+                                    { (service !== 'remote' || values.results !== 'registration') &&
+                                        <Field name={service} as="select" id={`add-account-${service}`} className="chronokeep-input form-select form-select-sm">
+                                            <option value="">No access</option>
+                                            { accessTypes[service].map(t => <option value={t.value} key={t.value}>{t.text}</option>) }
+                                        </Field>
+                                    }
+                                </div>
+                            ))}
                         </div>
-                    ))}
-                    <div role="cell" className="ck-cell add-account-linked">
-                        <div className="form-check form-switch">
-                            <Field name="linked" type="checkbox" role="switch" id="add-account-linked" className="form-check-input" disabled={!props.isAdmin} />
-                            <label className="form-check-label" htmlFor="add-account-linked">Linked account</label>
-                        </div>
-                    </div>
-                    <div role="cell" className="ck-actions">
-                        { !isSubmitting &&
-                            <button type="submit" className="btn ck-icon-button" id="add-account-button" title="Add account">
-                                <Icon src={add} alt="add account" />
-                            </button>
-                        }
-                        { isSubmitting &&
-                            <Submitting />
-                        }
-                    </div>
-                    { status &&
-                        <div role="cell" className="ck-row-message alert alert-danger chronokeep-alert">{status}</div>
                     }
-                </Form>
+                    { values.results === 'registration' &&
+                        <div className="ck-note">A registration account can only register people on results, and is linked to yours.</div>
+                    }
+                </FormModal>
+            )}
+        </Formik>
+    )
+}
+
+// PasswordModal lets an admin give another account a new password, which logs that account out
+// everywhere.
+function PasswordModal(props: { account: UserAccount, handleClose: () => void }) {
+    const account = props.account;
+    return (
+        <Formik
+            initialValues={{
+                password: "",
+                repeatPassword: "",
+            }}
+            validationSchema={Yup.object().shape({
+                password: Yup.string().required('Password is required').min(8, 'Minimum password length is 8.'),
+                repeatPassword: Yup.string().required('You must verify the new password.').oneOf([Yup.ref('password'), ''], 'Passwords must match'),
+            })}
+            onSubmit={({ password }, { setStatus, setSubmitting }) => {
+                setStatus();
+                userService.setPassword(account.email, password)
+                    .then(
+                        () => {
+                            setSubmitting(false);
+                            props.handleClose();
+                        },
+                        error => {
+                            setStatus(errorMessage(error));
+                            setSubmitting(false);
+                        }
+                    )
+            }}
+            >
+            {({ errors, status, touched, isSubmitting }) => (
+                <FormModal id="set-password" title={account.name} saveText="Save" isSubmitting={isSubmitting} status={status as string | undefined} handleClose={props.handleClose}>
+                    <TextField name="password" label="New Password" type="password" id="set-password-password" autoComplete="new-password" error={errors.password} touched={touched.password} />
+                    <TextField name="repeatPassword" label="Confirm New Password" type="password" id="set-password-repeat-password" autoComplete="new-password" error={errors.repeatPassword} touched={touched.repeatPassword} />
+                    <div className="ck-note">{account.email} will be logged out everywhere.</div>
+                </FormModal>
             )}
         </Formik>
     )
@@ -299,8 +330,8 @@ function AddAccountRow(props: { isAdmin: boolean, onAdded: () => void }) {
 
 // ManageAccounts is the list of accounts. Admins see every account, marked when it's linked, and can
 // link registration accounts to theirs, change what each can use, lock, unlock and delete them.
-// Everyone else sees the accounts linked to theirs and can unlink them. Accounts are added from the
-// last row.
+// Admins can also give another account a new password. Everyone else sees the accounts linked to
+// theirs and can unlink them. Accounts are added with the button at the top.
 function ManageAccounts(props: { me: UserAccount, isAdmin: boolean }) {
     const isAdmin = props.isAdmin;
     const { state, reload } = AccountsListLoader(isAdmin);
@@ -308,6 +339,8 @@ function ManageAccounts(props: { me: UserAccount, isAdmin: boolean }) {
     const [deleting, setDeleting] = useState<UserAccount | null>(null);
     const [unlinking, setUnlinking] = useState<UserAccount | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
+    const [adding, setAdding] = useState(false);
+    const [settingPassword, setSettingPassword] = useState<UserAccount | null>(null);
 
     // run sends a change, then shows the list again as the accounts API has it.
     const run = (email: string, change: Promise<unknown>) => {
@@ -345,6 +378,27 @@ function ManageAccounts(props: { me: UserAccount, isAdmin: boolean }) {
             canLink: isAdmin && !mine && accessType(account, 'results') === 'registration',
         };
     };
+    // your own account comes first, then the ones linked to you, then everyone else, each by name with
+    // the numbers in names in order, so Registration 2 comes before Registration 11
+    const rankOf = (account: UserAccount): number => {
+        let output = 2;
+        if (account.email === props.me.email) {
+            output = 0;
+        } else if (linksOf(account).mine === true) {
+            output = 1;
+        }
+        return output;
+    };
+    const sorted = [...state.accounts].sort((one, two) => {
+        let output = rankOf(one) - rankOf(two);
+        if (0 === output) {
+            output = one.name.localeCompare(two.name, undefined, { numeric: true, sensitivity: 'base' });
+        }
+        if (0 === output) {
+            output = one.email.localeCompare(two.email);
+        }
+        return output;
+    });
     // Admins can link an account again with a click, but an account unlinked from anyone else's list
     // leaves it, so they're asked first.
     const unlink = (account: UserAccount) => {
@@ -373,7 +427,18 @@ function ManageAccounts(props: { me: UserAccount, isAdmin: boolean }) {
                     setUnlinking(null);
                     run(account.email, userService.removeLinkedAccount(account.email));
                 }} title="Unlink" text={unlinking ? `Unlink ${unlinking.name} (${unlinking.email})? It won't be listed here any more.` : ''} saveText="Unlink" />
-            <h3 className="card-header chronokeep-card-header text-center text-important">Accounts</h3>
+            { adding &&
+                <AddAccountModal isAdmin={isAdmin} handleClose={() => setAdding(false)} onAdded={reload} />
+            }
+            { settingPassword !== null &&
+                <PasswordModal account={settingPassword} handleClose={() => setSettingPassword(null)} />
+            }
+            <div className="card-header chronokeep-card-header ck-card-header">
+                <h3 className="ck-card-title text-center text-important">Accounts</h3>
+                <button type="button" className="btn ck-icon-button ck-card-header-button" title="Add an account." onClick={() => setAdding(true)}>
+                    <Icon src={add} alt="add account" />
+                </button>
+            </div>
             { message &&
                 <div className="alert alert-danger chronokeep-alert text-center m-2">{message}</div>
             }
@@ -386,12 +451,11 @@ function ManageAccounts(props: { me: UserAccount, isAdmin: boolean }) {
                     { services.map(service => <div role="columnheader" className="ck-head-value" key={service}>{serviceNames[service]}</div>) }
                     <div role="columnheader"></div>
                 </div>
-                { state.accounts.map(account => (
+                { sorted.map(account => (
                     <AccountRow account={account} key={account.email} links={linksOf(account)} manage={isAdmin}
                         isMe={account.email === props.me.email} isFirst={firstID === account.id}
-                        run={run} busy={busy === account.email} remove={setDeleting} unlink={unlink} />
+                        run={run} busy={busy === account.email} remove={setDeleting} unlink={unlink} setPassword={setSettingPassword} />
                 ))}
-                <AddAccountRow isAdmin={isAdmin} onAdded={reload} />
             </div>
         </div>
     )

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Formik, Field, Form } from 'formik';
 import { userService } from '../Auth/_services/user.service';
-import save from '/img/sd-card.svg';
-import trash from '/img/trash.svg';
+import save from '/img/check.svg';
+import trash from '/img/trash3.svg';
 import cancel from '/img/x.svg';
-import gear from '/img/gear.svg';
+import edit from '/img/pencil-square.svg';
 import add from '/img/plus.svg';
 import Icon from './Icon';
 import Submitting from './Submitting';
@@ -100,7 +100,7 @@ function KeyValue(props: { value: string }) {
 }
 
 // KeyRow is one key in the table: the key itself in a row across the whole table, which copies it
-// when clicked, then a row with its name, type and the rest. Those are shown as text until the gear is
+// when clicked, then a row with its name, type and the rest. Those are shown as text until the edit button is
 // clicked, which turns them into fields that can be changed and saved.
 function KeyRow(props: { service: Service, keyItem: Key, remove: (key: Key) => void }) {
     const service = props.service;
@@ -227,7 +227,7 @@ function KeyRow(props: { service: Service, keyItem: Key, remove: (key: Key) => v
                             }
                             { !editing &&
                                 <button type="button" id={`edit${key.value}`} title="Edit" onClick={() => setEditing(true)} className="btn ck-icon-button">
-                                    <Icon src={gear} alt={`edit key ${key.value}`} />
+                                    <Icon src={edit} alt={`edit key ${key.value}`} />
                                 </button>
                             }
                             { !editing &&

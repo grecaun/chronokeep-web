@@ -32,7 +32,7 @@ function Header(props: PageProps) {
   const page = props.page;
   const location = useLocation();
   const menuItems = useHeaderMenuItems();
-  const popout = useMatches(menuItems.length > 0 ? '(max-width: 849px)' : '(max-width: 575px)');
+  const popout = useMatches(menuItems.length > 0 ? '(max-width: 891px)' : '(max-width: 575px)');
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const items = useRef<HTMLDivElement>(null);

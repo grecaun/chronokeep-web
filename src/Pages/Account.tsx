@@ -20,8 +20,17 @@ function shows(account: UserAccount, service: Service, remoteWorking: boolean): 
     return output;
 }
 
+// registrationOnly is true for accounts that can only check people in for the accounts they're
+// linked to, so the registration part is all they see.
+function registrationOnly(account: UserAccount): boolean {
+    return accessType(account, 'results') === 'registration';
+}
+
 // sections lists the parts of the account page this account can see, in menu order.
 function sections(account: UserAccount, remoteWorking: boolean): { path: string, name: string }[] {
+    if (registrationOnly(account)) {
+        return [{ path: 'registration', name: 'Registration' }];
+    }
     const output = [{ path: 'profile', name: 'Profile' }];
     // registration sits just above results, so the two APIs stay next to each other
     if (canUse(account, 'results')) {
@@ -46,17 +55,23 @@ function canLink(account: UserAccount): boolean {
 
 // Account is the logged in account's page. A menu card down the side switches between the profile (name,
 // email and password, which every API shares), what results and remote keep for the account, and for
-// admins the list of every account.
+// admins the list of every account. Registration accounts only get the registration part, with no menu.
 function Account() {
     const params = useParams();
-    const { state, setState } = MyAccountLoader();
+    const { state } = MyAccountLoader();
     const remoteWorking = useFeature('remote', state.account !== null && canUse(state.account, 'remote'));
     const available = state.account === null ? [] : sections(state.account, remoteWorking);
+    const onlyRegistration = state.account !== null && registrationOnly(state.account);
     // Without a section, open the first API the account can use, or its profile.
-    const fallback = services.find(service => state.account !== null && shows(state.account, service, remoteWorking)) ?? 'profile';
+    let fallback: string = services.find(service => state.account !== null && shows(state.account, service, remoteWorking)) ?? 'profile';
+    if (onlyRegistration === true) {
+        fallback = 'registration';
+    }
     const section = params.section ?? fallback;
-    // on a phone the sections are in the header's menu instead of the menu on the page
-    useHeaderMenu(available.map(s => ({ path: `/account/${s.path}`, name: s.name, active: s.path === section })));
+    // on a phone the sections are in the header's menu instead of the menu on the page, and there's no
+    // menu at all with only one section
+    const menu = available.length > 1 ? available : [];
+    useHeaderMenu(menu.map(s => ({ path: `/account/${s.path}`, name: s.name, active: s.path === section })));
 
     document.title = `Chronokeep - Account`
     if (state.error === true && [401, 403].indexOf(state.status) !== -1) {
@@ -77,6 +92,15 @@ function Account() {
     if (!available.some(s => s.path === section)) {
         return <Navigate to={'/account'} replace />
     }
+    if (onlyRegistration === true) {
+        return (
+            <div className="account-layout">
+                <div className="account-content">
+                    <ServiceAccount service='results' part='events' key='events' />
+                </div>
+            </div>
+        );
+    }
     return (
         <div className="account-layout">
             <nav className="account-menu card chronokeep-card" aria-label="Account">
@@ -89,7 +113,7 @@ function Account() {
             </nav>
             <div className="account-content">
                 { section === 'profile' &&
-                    <AccountInfo account={account} setLoading={() => { setState({ ...state, loading: true }); }} />
+                    <AccountInfo account={account} />
                 }
                 { section === 'results' &&
                     <ServiceAccount service='results' part='keys' key='results' />

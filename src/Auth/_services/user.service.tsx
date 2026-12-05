@@ -20,6 +20,7 @@ export const userService = {
     deleteAccount,
     changeEmail,
     changePassword,
+    setPassword,
     getParticipants,
     updateParticipant,
     addParticipant,
@@ -170,6 +171,12 @@ function changePassword(oldPassword: string, newPassword: string, email: string)
         .then(() => {
             return authenticationService.logout();
         });
+}
+
+// setPassword lets an admin give another account a new password. That account is logged out
+// everywhere, but the admin stays logged in.
+function setPassword(email: string, newPassword: string) {
+    return send(ACCOUNTS_URL + 'account/password', 'PUT', { new_password: newPassword, email: email });
 }
 
 function changeEmail(oldEmail: string, newEmail: string) {
