@@ -34,6 +34,13 @@ function Header(props: PageProps) {
   const menuItems = useHeaderMenuItems();
   const popout = useMatches(menuItems.length > 0 ? '(max-width: 891px)' : '(max-width: 575px)');
   const [open, setOpen] = useState(false);
+  // whether someone's logged in, following logins and logouts as they happen rather than only when
+  // the page changes
+  const [loggedIn, setLoggedIn] = useState(authenticationService.currentUserValue !== null);
+  useEffect(() => {
+    const watching = authenticationService.currentUser.subscribe(user => setLoggedIn(user !== null));
+    return () => watching.unsubscribe();
+  }, []);
   const button = useRef<HTMLButtonElement>(null);
   const items = useRef<HTMLDivElement>(null);
 
@@ -65,7 +72,7 @@ function Header(props: PageProps) {
   }, [open]);
 
   let accountLink = <Link to={'/login'} className={page === "login" ? "nav-link active me-auto" : "nav-link me-auto"}>Login</Link>
-  if (authenticationService.currentUserValue) {
+  if (loggedIn) {
     accountLink = <Link to={'/logout'} className="nav-link me-auto">Logout</Link>
   }
   return (
@@ -81,7 +88,7 @@ function Header(props: PageProps) {
         <div ref={items} className={'collapse navbar-collapse ck-menu-popout' + (open ? ' show' : '')} id="navbarSupportedContent">
           <div className="navbar-nav">
             <Link to={'/'} className={page === "" ? "nav-link active" : "nav-link"}>Events</Link>
-            { authenticationService.currentUserValue &&
+            { loggedIn &&
               <Link to={'/account'} className={page === "account" ? "nav-link active" : "nav-link"}>Account</Link>
             }
             {/* a page's own links, such as the account page's sections, only in the pop-out */}

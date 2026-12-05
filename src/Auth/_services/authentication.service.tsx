@@ -46,6 +46,10 @@ function login(username: string, password: string) {
 // The refresh running now, if there is one.
 let refreshing: Promise<unknown> | undefined = undefined;
 
+// How many times the user has logged out. A refresh that was sent before a logout finishes after it,
+// and its tokens would log the user back in, so it checks this didn't change before saving them.
+let logouts = 0;
+
 function refresh(token: string) {
     // Several requests can find the token expired at once. The server only takes each refresh token
     // once, so the second refresh would fail and log the user out. They all wait on one refresh instead.
@@ -57,9 +61,13 @@ function refresh(token: string) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: token })
     };
+    const started = logouts;
     const request = fetch(ACCOUNTS_URL + 'account/refresh', requestOptions)
     .then(handleResponseNoLogout)
     .then(user => {
+        if (started !== logouts) {
+            throw new StatusError("logged out", 401);
+        }
         saveTokens(user.data);
         return user.data;
     })
@@ -80,6 +88,7 @@ function logout() {
         headers: authHeader(currentUser)
     };
     // Forget the tokens first, so the user is logged out here even if the server can't be reached.
+    logouts++;
     localStorage.removeItem('currentUser');
     currentUserSubject.next(null);
     // let the accounts API know the user wants to log out, which ends this session only

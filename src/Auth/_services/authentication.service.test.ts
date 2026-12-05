@@ -110,6 +110,26 @@ describe('refresh', () => {
     })
 })
 
+describe('refresh and logout', () => {
+    it('does not log back in when a refresh sent before logging out finishes after', async () => {
+        localStorage.setItem('currentUser', JSON.stringify(tokens))
+        let answer: (r: Response) => void = () => {}
+        const fetch = vi.fn()
+            .mockReturnValueOnce(new Promise<Response>(resolve => { answer = resolve }))
+            .mockResolvedValueOnce(jsonResponse(200))
+        vi.stubGlobal('fetch', fetch)
+        const svc = await loadService()
+
+        const refreshing = svc.refresh('refresh')
+        await svc.logout()
+        answer(jsonResponse(200, { access_token: 'new', refresh_token: 'new-refresh' }))
+
+        await expect(refreshing).rejects.toMatchObject({ status: 401 })
+        expect(svc.currentUserValue).toBeNull()
+        expect(localStorage.getItem('currentUser')).toBeNull()
+    })
+})
+
 describe('logout', () => {
     it('rejects when nobody is logged in', async () => {
         const fetch = mockFetch()

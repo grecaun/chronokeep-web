@@ -75,6 +75,19 @@ describe('Header', () => {
         expect(screen.getByRole('link', { name: 'Events' })).not.toHaveClass('active')
     })
 
+    it('switches to login as soon as the user logs out, without the page changing', async () => {
+        localStorage.setItem('currentUser', JSON.stringify(tokens))
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 200 })))
+        await renderHeader('')
+        const { authenticationService } = await import('./_services/authentication.service')
+        expect(screen.getByRole('link', { name: 'Logout' })).toBeInTheDocument()
+
+        await authenticationService.logout()
+
+        expect(await screen.findByRole('link', { name: 'Login' })).toBeInTheDocument()
+        expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument()
+    })
+
     describe('pop-out menu', () => {
         // the window is as narrow as the widest query given here
         function narrowerThan(width: number) {
