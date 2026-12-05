@@ -157,6 +157,21 @@ describe('token refresh', () => {
         await vi.waitFor(() => expect(authenticationService.currentUserValue).toBeNull())
     })
 
+    it('does not log out when an API still turns away a login the accounts API just refreshed', async () => {
+        const newTokens = { access_token: 'new-access', refresh_token: 'new-refresh' }
+        const fetch = mockFetch(
+            jsonResponse(401, { message: 'Unauthorized Token' }),
+            jsonResponse(200, newTokens),
+            jsonResponse(401, { message: 'Unauthorized Token' }),
+        )
+        const { userService, authenticationService } = await loadServices()
+
+        await expect(userService.getAccountInfo('remote')).rejects.toMatchObject({ message: 'Unauthorized Token', status: 401 })
+
+        expect(fetch).toHaveBeenCalledTimes(3)
+        expect(authenticationService.currentUserValue).toEqual(newTokens)
+    })
+
     it('does not refresh on other errors', async () => {
         const fetch = mockFetch(jsonResponse(500, { message: 'Server Error' }))
         const { userService } = await loadServices()

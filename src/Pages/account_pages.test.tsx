@@ -95,6 +95,7 @@ describe('Account page', () => {
         routeFetch({
             'https://accounts.test/account': { account: me('admin', null) },
             'https://api.test/account': serviceResponse('admin'),
+            'https://remote.test/account': serviceResponse('admin'),
         })
         await renderAccount()
 
@@ -313,6 +314,66 @@ describe('Account page', () => {
         await renderAccount()
 
         await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/login'))
+    })
+
+    describe('when remote is not working', () => {
+        const rejected = () => new Response(JSON.stringify({ message: 'Unauthorized Token' }), { status: 401 })
+        const newTokens = { access_token: 'new-access', refresh_token: 'new-refresh' }
+
+        function routes(remote: unknown) {
+            return {
+                'https://accounts.test/account/refresh': newTokens,
+                'https://accounts.test/account': { account: me('user', { results: 'free', remote: 'free' }) },
+                'https://api.test/account': serviceResponse('free'),
+                'https://remote.test/account': remote,
+            }
+        }
+
+        function remembered() {
+            return JSON.parse(localStorage.getItem('features') ?? '{}') as { [feature: string]: { working: boolean, checked: number } }
+        }
+
+        it('hides remote without logging out, and remembers it', async () => {
+            const fetch = routeFetch(routes(rejected))
+            await renderAccount()
+
+            expect(await screen.findByText('Keys')).toBeInTheDocument()
+            await waitFor(() => expect(menu()).toEqual(['Profile', 'Registration', 'Results']))
+            expect(remembered().remote.working).toBe(false)
+            expect(screen.getByTestId('location')).toHaveTextContent(/^\/account$/)
+            expect(localStorage.getItem('currentUser')).not.toBeNull()
+            expect(fetch.mock.calls.some(c => c[0].endsWith('/account/logout'))).toBe(false)
+        })
+
+        it('leaves the remote section without logging out when it fails there', async () => {
+            routeFetch(routes(rejected))
+            await renderAccount('/account/remote')
+
+            await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/account$/))
+            expect(await screen.findByText('Keys')).toBeInTheDocument()
+            expect(menu()).toEqual(['Profile', 'Registration', 'Results'])
+            expect(localStorage.getItem('currentUser')).not.toBeNull()
+        })
+
+        it('does not try remote again until it is due', async () => {
+            localStorage.setItem('features', JSON.stringify({ remote: { working: false, checked: Date.now() } }))
+            const fetch = routeFetch(routes(rejected))
+            await renderAccount()
+
+            expect(await screen.findByText('Keys')).toBeInTheDocument()
+            expect(menu()).toEqual(['Profile', 'Registration', 'Results'])
+            expect(fetch.mock.calls.some(c => c[0].startsWith('https://remote.test'))).toBe(false)
+        })
+
+        it('shows remote again once a later check works', async () => {
+            localStorage.setItem('features', JSON.stringify({ remote: { working: false, checked: Date.now() - 1000 * 60 * 61 } }))
+            routeFetch(routes(serviceResponse('free')))
+            await renderAccount()
+
+            expect(await screen.findByText('Keys')).toBeInTheDocument()
+            await waitFor(() => expect(menu()).toEqual(['Profile', 'Registration', 'Results', 'Remote']))
+            expect(remembered().remote.working).toBe(true)
+        })
     })
 
     it('shows other errors', async () => {

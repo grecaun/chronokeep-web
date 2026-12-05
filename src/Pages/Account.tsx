@@ -6,18 +6,29 @@ import Loading from '../Parts/Loading';
 import ManageAccounts from '../Parts/ManageAccounts';
 import ServiceAccount from '../Parts/ServiceAccount';
 import { accessType, canUse, serviceNames, services } from '../Parts/access';
-import { UserAccount } from '../Interfaces/types';
+import { Service, UserAccount } from '../Interfaces/types';
 import { useHeaderMenu } from '../Parts/headerMenuContext';
+import { useFeature } from '../Parts/features';
+
+// shows is true for an API the account can use and that's working. Remote is hidden when it isn't
+// working, such as on a test server where it isn't set up with the accounts API.
+function shows(account: UserAccount, service: Service, remoteWorking: boolean): boolean {
+    let output = canUse(account, service);
+    if ('remote' === service && remoteWorking === false) {
+        output = false;
+    }
+    return output;
+}
 
 // sections lists the parts of the account page this account can see, in menu order.
-function sections(account: UserAccount): { path: string, name: string }[] {
+function sections(account: UserAccount, remoteWorking: boolean): { path: string, name: string }[] {
     const output = [{ path: 'profile', name: 'Profile' }];
     // registration sits just above results, so the two APIs stay next to each other
     if (canUse(account, 'results')) {
         output.push({ path: 'registration', name: 'Registration' });
     }
     for (const service of services) {
-        if (canUse(account, service)) {
+        if (shows(account, service, remoteWorking)) {
             output.push({ path: service, name: serviceNames[service] });
         }
     }
@@ -39,9 +50,10 @@ function canLink(account: UserAccount): boolean {
 function Account() {
     const params = useParams();
     const { state, setState } = MyAccountLoader();
-    const available = state.account === null ? [] : sections(state.account);
+    const remoteWorking = useFeature('remote', state.account !== null && canUse(state.account, 'remote'));
+    const available = state.account === null ? [] : sections(state.account, remoteWorking);
     // Without a section, open the first API the account can use, or its profile.
-    const fallback = services.find(service => state.account !== null && canUse(state.account, service)) ?? 'profile';
+    const fallback = services.find(service => state.account !== null && shows(state.account, service, remoteWorking)) ?? 'profile';
     const section = params.section ?? fallback;
     // on a phone the sections are in the header's menu instead of the menu on the page
     useHeaderMenu(available.map(s => ({ path: `/account/${s.path}`, name: s.name, active: s.path === section })));

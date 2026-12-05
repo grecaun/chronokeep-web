@@ -1,5 +1,5 @@
 import { authHeader } from '../_helpers/auth-header';
-import { handleResponse, handleResponseNoLogout } from '../_helpers/handle-response';
+import { handleResponseNoLogout } from '../_helpers/handle-response';
 import { authenticationService } from './authentication.service';
 import { Key, Participant, Service } from '../../Interfaces/types';
 import { ErrorWithStatus } from '../../Interfaces/responses';
@@ -58,11 +58,13 @@ function fetchWithRefresh(url: string, requestOptions: RequestInit) {
                             return authenticationService.refresh(currentUser.refresh_token)
                                 .then(
                                     // if we get data back then send our request again
+                                    // the accounts API just took the login, so if the request is still
+                                    // turned away the API it went to is the problem, not the login
                                     () => {
                                         requestOptions.headers = authHeader(authenticationService.currentUserValue!);
                                         return fetch(url, requestOptions).then(
                                             (response) => {
-                                                return handleResponse(response)
+                                                return handleResponseNoLogout(response)
                                             });
                                     },
                                     // if there was an error return the error

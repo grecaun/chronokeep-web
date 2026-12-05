@@ -9,6 +9,8 @@ import { AccountPageState } from '../Interfaces/states';
 import { ErrorWithStatus } from '../Interfaces/responses';
 import { AccountLoader } from '../loaders/account';
 import EventList from './EventList';
+import { useEffect } from 'react';
+import { markFeature } from './features';
 
 function hideModal(state: AccountPageState, setState: React.Dispatch<React.SetStateAction<AccountPageState>>) {
     setState({
@@ -90,7 +92,20 @@ function ServiceAccount(props: { service: Service, part: 'keys' | 'events' }) {
     const service = props.service;
     const part = props.part;
     const {state, setState} = AccountLoader(service);
+    // the account page only shows once the accounts API has taken the login, so remote failing means
+    // remote isn't working, and the account page hides it
+    const remoteFailed = 'remote' === service && state.error === true;
+    useEffect(() => {
+        if (remoteFailed === true) {
+            markFeature('remote', false);
+        }
+    }, [remoteFailed]);
 
+    if (remoteFailed === true) {
+        return (
+            <Loading />
+        )
+    }
     if (state.error === true && [401, 403].indexOf(state.status) !== -1) {
         return <Navigate to={'/login'} />
     }
