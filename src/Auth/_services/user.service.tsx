@@ -1,7 +1,7 @@
 import { authHeader } from '../_helpers/auth-header';
 import { handleResponseNoLogout } from '../_helpers/handle-response';
 import { authenticationService } from './authentication.service';
-import { Key, Participant, Service } from '../../Interfaces/types';
+import { Event, Key, Participant, Service } from '../../Interfaces/types';
 import { ErrorWithStatus } from '../../Interfaces/responses';
 
 export const userService = {
@@ -28,6 +28,9 @@ export const userService = {
     getAccountLinks,
     linkAccount,
     removeLinkedAccount,
+    getEventsWithYears,
+    updateEvent,
+    updateEventYear,
 };
 
 const API_URL = import.meta.env.VITE_CHRONOKEEP_API_URL;
@@ -203,6 +206,28 @@ function linkAccount(email: string) {
 
 function removeLinkedAccount(email: string) {
     return send(API_URL + 'account/unlink', 'PUT', { email: email });
+}
+
+/*
+ * Event functions
+ */
+
+// getEventsWithYears gets the account's events, each with every one of its years.
+function getEventsWithYears() {
+    return send(API_URL + 'r/event/years', 'POST', {});
+}
+
+// updateEvent saves an event's details. The slug says which event it is, so it can't be changed.
+function updateEvent(event: Event) {
+    return send(API_URL + 'r/event/update', 'PUT', { event: event });
+}
+
+// updateEventYear saves the details of one year of an event. dateTime is an RFC 3339 time.
+function updateEventYear(slug: string, year: string, dateTime: string, daysAllowed: number, rankingType: string) {
+    return send(API_URL + 'r/event-year/update', 'PUT', {
+        slug: slug,
+        event_year: { year: year, date_time: dateTime, days_allowed: daysAllowed, ranking_type: rankingType },
+    });
 }
 
 /*

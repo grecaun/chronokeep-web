@@ -59,8 +59,12 @@ export interface EventYearResponse {
     event_year: EventYear
 }
 
+export interface GetEventsWithYearsResponse {
+    events: { event: Event, years: EventYear[] | null }[] | null
+}
+
 export interface EventYearsResponse {
-    event_years: EventYear[]
+    years: EventYear[]
 }
 
 export interface GetEventsResponse {

@@ -5,6 +5,7 @@ import ErrorMsg from '../Parts/ErrorMsg';
 import Loading from '../Parts/Loading';
 import ManageAccounts from '../Parts/ManageAccounts';
 import ServiceAccount from '../Parts/ServiceAccount';
+import AccountEvents from '../Parts/AccountEvents';
 import { accessType, canUse, serviceNames, services } from '../Parts/access';
 import { Service, UserAccount } from '../Interfaces/types';
 import { useHeaderMenu } from '../Parts/headerMenuContext';
@@ -32,8 +33,9 @@ function sections(account: UserAccount, remoteWorking: boolean): { path: string,
         return [{ path: 'registration', name: 'Registration' }];
     }
     const output = [{ path: 'profile', name: 'Profile' }];
-    // registration sits just above results, so the two APIs stay next to each other
+    // events and registration sit just above results, so the two APIs stay next to each other
     if (canUse(account, 'results')) {
+        output.push({ path: 'events', name: 'Events' });
         output.push({ path: 'registration', name: 'Registration' });
     }
     for (const service of services) {
@@ -96,7 +98,7 @@ function Account() {
         return (
             <div className="account-layout">
                 <div className="account-content">
-                    <ServiceAccount service='results' part='events' key='events' />
+                    <AccountEvents part='registration' />
                 </div>
             </div>
         );
@@ -116,13 +118,16 @@ function Account() {
                     <AccountInfo account={account} />
                 }
                 { section === 'results' &&
-                    <ServiceAccount service='results' part='keys' key='results' />
+                    <ServiceAccount service='results' key='results' />
+                }
+                { section === 'events' &&
+                    <AccountEvents part='events' key='events' />
                 }
                 { section === 'registration' &&
-                    <ServiceAccount service='results' part='events' key='events' />
+                    <AccountEvents part='registration' key='registration' />
                 }
                 { section === 'remote' &&
-                    <ServiceAccount service='remote' part='keys' key='remote' />
+                    <ServiceAccount service='remote' key='remote' />
                 }
                 { section === 'accounts' &&
                     <ManageAccounts me={account} isAdmin={account.type === 'admin'} />

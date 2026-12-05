@@ -8,7 +8,6 @@ import { Key, Service } from '../Interfaces/types'
 import { AccountPageState } from '../Interfaces/states';
 import { ErrorWithStatus } from '../Interfaces/responses';
 import { AccountLoader } from '../loaders/account';
-import EventList from './EventList';
 import { useEffect } from 'react';
 import { markFeature } from './features';
 
@@ -86,11 +85,10 @@ function add(key: Key, state: AccountPageState, setState: React.Dispatch<React.S
     })
 }
 
-// ServiceAccount shows one part of what results or remote keeps for the account: its keys, or on
-// results its events.
-function ServiceAccount(props: { service: Service, part: 'keys' | 'events' }) {
+// ServiceAccount shows the keys results or remote keeps for the account. The account's events are
+// in AccountEvents.
+function ServiceAccount(props: { service: Service }) {
     const service = props.service;
-    const part = props.part;
     const {state, setState} = AccountLoader(service);
     // the account page only shows once the accounts API has taken the login, so remote failing means
     // remote isn't working, and the account page hides it
@@ -121,19 +119,6 @@ function ServiceAccount(props: { service: Service, part: 'keys' | 'events' }) {
     }
     const keys = state.keys;
     const notRegistration = state.account.type !== "registration";
-    const events = state.events
-    if (part === 'events') {
-        return (
-            <div className="account-container">
-                { events.length > 0 &&
-                    <EventList events={events} />
-                }
-                { events.length === 0 &&
-                    <div className="text-center">No events yet.</div>
-                }
-            </div>
-        );
-    }
     return (
         <div className="account-container">
             { notRegistration &&

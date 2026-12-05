@@ -74,8 +74,8 @@ describe('Account page', () => {
         await renderAccount()
 
         expect(await screen.findByText('Keys')).toBeInTheDocument()
-        // registration sits above results, so results and remote are next to each other
-        expect(menu()).toEqual(['Profile', 'Registration', 'Results'])
+        // events and registration sit above results, so results and remote are next to each other
+        expect(menu()).toEqual(['Profile', 'Events', 'Registration', 'Results'])
         expect(screen.getByRole('link', { name: 'Results' })).toHaveAttribute('aria-current', 'page')
         expect(screen.getByRole('img', { name: 'delete key key-1' })).toBeInTheDocument()
         expect(document.title).toBe('Chronokeep - Account')
@@ -100,7 +100,7 @@ describe('Account page', () => {
         await renderAccount()
 
         expect(await screen.findByText('Keys')).toBeInTheDocument()
-        expect(menu()).toEqual(['Profile', 'Registration', 'Results', 'Remote', 'Accounts'])
+        expect(menu()).toEqual(['Profile', 'Events', 'Registration', 'Results', 'Remote', 'Accounts'])
     })
 
     it('shows only the accounts linked to a paid account in its accounts section', async () => {
@@ -111,7 +111,7 @@ describe('Account page', () => {
         await renderAccount('/account/accounts')
 
         const table = await screen.findByRole('table', { name: 'Accounts' })
-        expect(menu()).toEqual(['Profile', 'Registration', 'Results', 'Accounts'])
+        expect(menu()).toEqual(['Profile', 'Events', 'Registration', 'Results', 'Accounts'])
         const rows = within(table).getAllByRole('row')
         expect(rows).toHaveLength(2)
         expect(within(rows[1]).getAllByRole('cell').map(c => c.textContent).slice(0, 3)).toEqual(['Palpal@example.com', 'Registration', 'No access'])
@@ -120,51 +120,186 @@ describe('Account page', () => {
         expect(fetch.mock.calls.some(c => c[0] === 'https://accounts.test/account/all')).toBe(false)
     })
 
-    it('shows the events in their own section', async () => {
-        routeFetch({
+    // the response from r/event/years, an event and its years for each given
+    function withYears(...found: { event: ReturnType<typeof makeEvent>, years: ReturnType<typeof makeYear>[] }[]) {
+        return { events: found }
+    }
+
+    it('shows every year of the events in their own section', async () => {
+        const fetch = routeFetch({
             'https://accounts.test/account': { account: me('user') },
-            'https://api.test/account': serviceResponse('free', { events: [makeEvent({ name: 'My Race', slug: 'my-race' })] }),
+            'https://api.test/account': serviceResponse('free'),
+            'https://api.test/r/event/years': withYears(
+                { event: makeEvent({ name: 'My Race', slug: 'my-race' }), years: [makeYear({ year: '2020' }), makeYear({ year: '2021', date_time: '2021-06-05T08:00:00Z' })] },
+                { event: makeEvent({ name: 'New Race', slug: 'new-race' }), years: [] },
+            ),
         })
         await renderAccount('/account/registration')
 
-        expect(await screen.findByRole('heading', { name: 'Registration' })).toBeInTheDocument()
-        expect(screen.getByText('My Race')).toBeInTheDocument()
+        const card = (await screen.findByRole('heading', { name: 'Registration' })).closest('.card') as HTMLElement
+        // newest first, and an event without any years goes last, by its name alone
+        expect(within(card).getAllByRole('link').map(l => l.firstChild?.textContent)).toEqual(['2021 My Race', '2020 My Race', 'New Race'])
+        expect(within(card).getByRole('link', { name: /2021 My Race/ })).toHaveAttribute('href', '/checkin/my-race/2021')
+        expect(within(card).getByRole('link', { name: /New Race/ })).toHaveAttribute('href', '/checkin/new-race')
         expect(screen.queryByText('Keys')).not.toBeInTheDocument()
+        expect(JSON.parse(fetch.mock.calls.find(c => c[0] === 'https://api.test/r/event/years')![1]!.body as string)).toEqual({})
     })
 
     it('lists 15 events at a time, newest first, and searches them by name', async () => {
         // event 1 is the oldest, event 20 the newest
-        const events = Array.from({ length: 20 }, (_, i) => makeEvent({
-            name: `Race ${i + 1}`,
-            slug: `race-${i + 1}`,
-            recent_time: `2024-01-${`${i + 1}`.padStart(2, '0')}T08:00:00Z`,
+        const events = Array.from({ length: 20 }, (_, i) => ({
+            event: makeEvent({ name: `Race ${i + 1}`, slug: `race-${i + 1}` }),
+            years: [makeYear({ year: '2024', date_time: `2024-01-${`${i + 1}`.padStart(2, '0')}T08:00:00Z` })],
         }))
         routeFetch({
             'https://accounts.test/account': { account: me('user') },
-            'https://api.test/account': serviceResponse('free', { events }),
+            'https://api.test/account': serviceResponse('free'),
+            'https://api.test/r/event/years': withYears(...events),
         })
         await renderAccount('/account/registration')
 
         const card = (await screen.findByRole('heading', { name: 'Registration' })).closest('.card') as HTMLElement
         const names = () => within(card).queryAllByRole('link').map(l => l.firstChild?.textContent)
         expect(names()).toHaveLength(15)
-        expect(names()[0]).toBe('Race 20')
-        expect(within(card).getByRole('link', { name: /Race 20/ })).toHaveAttribute('href', '/checkin/race-20')
+        expect(names()[0]).toBe('2024 Race 20')
+        expect(within(card).getByRole('link', { name: /Race 20/ })).toHaveAttribute('href', '/checkin/race-20/2024')
         await userEvent.click(within(card).getByRole('button', { name: '2' }))
-        expect(names()).toEqual(['Race 5', 'Race 4', 'Race 3', 'Race 2', 'Race 1'])
+        expect(names()).toEqual(['2024 Race 5', '2024 Race 4', '2024 Race 3', '2024 Race 2', '2024 Race 1'])
 
         // a search starts back on the first page
         await userEvent.type(within(card).getByRole('searchbox', { name: 'Search events' }), 'race 1')
-        expect(names()).toEqual(['Race 19', 'Race 18', 'Race 17', 'Race 16', 'Race 15', 'Race 14', 'Race 13', 'Race 12', 'Race 11', 'Race 10', 'Race 1'])
+        expect(names()).toEqual(['2024 Race 19', '2024 Race 18', '2024 Race 17', '2024 Race 16', '2024 Race 15', '2024 Race 14', '2024 Race 13', '2024 Race 12', '2024 Race 11', '2024 Race 10', '2024 Race 1'])
         expect(within(card).queryByRole('navigation', { name: 'Event pages' })).toBeNull()
         await userEvent.type(within(card).getByRole('searchbox', { name: 'Search events' }), 'x')
         expect(within(card).getByText('No events match your search.')).toBeInTheDocument()
+    })
+
+    describe('events', () => {
+        const years = [
+            makeYear({ year: '2020', date_time: '2020-06-01T15:00:00Z', days_allowed: 0, ranking_type: 'gun' }),
+            makeYear({ year: '2021', date_time: '2021-06-05T15:00:00Z', days_allowed: 1, ranking_type: 'chip' }),
+        ]
+        const event = makeEvent({ name: 'My Race', slug: 'my-race', recent_time: '2021-06-05T15:00:00Z' })
+
+        function eventRoutes(extra: Record<string, unknown> = {}) {
+            return routeFetch({
+                'https://accounts.test/account': { account: me('user') },
+                'https://api.test/account': serviceResponse('free'),
+                'https://api.test/r/event/years': withYears({ event, years }),
+                'https://api.test/r/event/update': (_: string, init?: RequestInit) => new Response(JSON.stringify({
+                    event: { ...makeEvent({ slug: 'my-race' }), ...(JSON.parse(init!.body as string) as { event: object }).event, recent_time: null },
+                }), { status: 200 }),
+                'https://api.test/r/event-year/update': { event: makeEvent({ slug: 'my-race' }), event_year: years[0] },
+                ...extra,
+            })
+        }
+
+        async function openEvent(name = '2021 My Race') {
+            await renderAccount('/account/events')
+            const card = (await screen.findByRole('heading', { name: 'Events' })).closest('.card') as HTMLElement
+            await userEvent.click(within(card).getByRole('button', { name: new RegExp(name) }))
+            // the title is the year and the name
+            return screen.getByRole('dialog', { name: name })
+        }
+
+        function body(fetch: ReturnType<typeof routeFetch>, path: string) {
+            const call = fetch.mock.calls.find(c => c[0] === `https://api.test/${path}`)
+            return call === undefined ? undefined : JSON.parse(call[1]!.body as string) as unknown
+        }
+
+        it('opens a year of an event from the list with its details', async () => {
+            const fetch = eventRoutes()
+            const dialog = await openEvent()
+
+            expect(within(dialog).getByLabelText('Name')).toHaveValue('My Race')
+            expect(within(dialog).getByLabelText('Slug')).toBeDisabled()
+            expect(within(dialog).getByLabelText('Type')).toHaveValue('distance')
+            expect(within(dialog).getByLabelText('Ranking')).toHaveValue('chip')
+            expect(within(dialog).getByLabelText('Days Allowed')).toHaveValue(1)
+            expect(within(dialog).queryByLabelText('Year')).toBeNull()
+            expect(labelProblems()).toEqual([])
+            // everything it needs came with the list
+            expect(fetch.mock.calls.some(c => c[0] === 'https://api.test/r/event-year')).toBe(false)
+        })
+
+        it('saves the event and the year, and shows the new name on every year in the list', async () => {
+            const fetch = eventRoutes()
+            const dialog = await openEvent('2020 My Race')
+
+            await userEvent.clear(within(dialog).getByLabelText('Name'))
+            await userEvent.type(within(dialog).getByLabelText('Name'), "Mom's Race")
+            await userEvent.click(within(dialog).getByLabelText('Restricted'))
+            await userEvent.clear(within(dialog).getByLabelText('Days Allowed'))
+            await userEvent.type(within(dialog).getByLabelText('Days Allowed'), '2')
+            await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+            expect(body(fetch, 'r/event/update')).toEqual({ event: { ...event, name: "Mom's Race", access_restricted: true } })
+            // the year's time goes back as it came, since it wasn't changed
+            expect(body(fetch, 'r/event-year/update')).toEqual({
+                slug: 'my-race',
+                event_year: { year: '2020', date_time: '2020-06-01T15:00:00.000Z', days_allowed: 2, ranking_type: 'gun' },
+            })
+            expect(screen.getByRole('button', { name: /2021 Mom's Race/ })).toBeInTheDocument()
+            expect(screen.getByRole('button', { name: /2020 Mom's Race/ })).toBeInTheDocument()
+
+            // the year that changed opens with what was saved, the other as it was
+            await userEvent.click(screen.getByRole('button', { name: /2020 Mom's Race/ }))
+            expect(within(screen.getByRole('dialog', { name: "2020 Mom's Race" })).getByLabelText('Days Allowed')).toHaveValue(2)
+            await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+            await userEvent.click(screen.getByRole('button', { name: /2021 Mom's Race/ }))
+            expect(within(screen.getByRole('dialog', { name: "2021 Mom's Race" })).getByLabelText('Days Allowed')).toHaveValue(1)
+        })
+
+        it('only saves what was changed', async () => {
+            const fetch = eventRoutes()
+            const dialog = await openEvent()
+
+            await userEvent.selectOptions(within(dialog).getByLabelText('Ranking'), 'gun')
+            await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+            expect(body(fetch, 'r/event/update')).toBeUndefined()
+            expect(body(fetch, 'r/event-year/update')).toEqual({
+                slug: 'my-race',
+                event_year: { year: '2021', date_time: '2021-06-05T15:00:00.000Z', days_allowed: 1, ranking_type: 'gun' },
+            })
+        })
+
+        it('checks the name before saving and shows what the API says is wrong', async () => {
+            const fetch = eventRoutes({
+                'https://api.test/r/event/update': () => new Response(JSON.stringify({ message: 'Validation Error' }), { status: 400 }),
+            })
+            const dialog = await openEvent()
+
+            await userEvent.type(within(dialog).getByLabelText('Name'), '!')
+            await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+            expect(await within(dialog).findByText("Only letters, numbers, spaces, ', / and & are allowed")).toBeInTheDocument()
+            expect(body(fetch, 'r/event/update')).toBeUndefined()
+
+            await userEvent.clear(within(dialog).getByLabelText('Name'))
+            await userEvent.type(within(dialog).getByLabelText('Name'), 'Other Race')
+            await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+            expect(await within(dialog).findByText('Validation Error')).toBeInTheDocument()
+            // Cancel closes it without changing the list
+            await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+            expect(screen.queryByRole('dialog')).toBeNull()
+            expect(screen.getByRole('button', { name: /2021 My Race/ })).toBeInTheDocument()
+        })
+
+        it('says when an event has no years', async () => {
+            eventRoutes({ 'https://api.test/r/event/years': withYears({ event, years: [] }) })
+            const dialog = await openEvent('My Race')
+
+            expect(within(dialog).getByText("This event doesn't have any years yet.")).toBeInTheDocument()
+            expect(within(dialog).queryByLabelText('Days Allowed')).toBeNull()
+        })
     })
 
     it('says when there are no events', async () => {
         routeFetch({
             'https://accounts.test/account': { account: me('user') },
             'https://api.test/account': serviceResponse('free'),
+            'https://api.test/r/event/years': withYears(),
         })
         await renderAccount('/account/registration')
 
@@ -174,7 +309,8 @@ describe('Account page', () => {
     it('switches sections from the menu', async () => {
         routeFetch({
             'https://accounts.test/account': { account: me('user', { results: 'free', remote: 'free' }) },
-            'https://api.test/account': serviceResponse('free', { events: [makeEvent({ name: 'My Race', slug: 'my-race' })] }),
+            'https://api.test/account': serviceResponse('free'),
+            'https://api.test/r/event/years': withYears({ event: makeEvent({ name: 'My Race', slug: 'my-race' }), years: [makeYear()] }),
             'https://remote.test/account': serviceResponse('free', { keys: null }),
         })
         await renderAccount()
@@ -217,12 +353,13 @@ describe('Account page', () => {
     it('only shows registration accounts their events to check people in, with no menu', async () => {
         routeFetch({
             'https://accounts.test/account': { account: me('user', { results: 'registration' }) },
-            'https://api.test/account': serviceResponse('registration', { events: [makeEvent({ name: 'Their Race', slug: 'their-race' })] }),
+            'https://api.test/account': serviceResponse('registration'),
+            'https://api.test/r/event/years': withYears({ event: makeEvent({ name: 'Their Race', slug: 'their-race' }), years: [makeYear({ year: '2022' })] }),
         })
         await renderAccount()
 
         const card = (await screen.findByRole('heading', { name: 'Registration' })).closest('.card') as HTMLElement
-        expect(within(card).getByRole('link', { name: /Their Race/ })).toHaveAttribute('href', '/checkin/their-race')
+        expect(within(card).getByRole('link', { name: /2022 Their Race/ })).toHaveAttribute('href', '/checkin/their-race/2022')
         expect(screen.queryByRole('navigation', { name: 'Account' })).not.toBeInTheDocument()
         expect(screen.queryByText('Keys')).not.toBeInTheDocument()
         expect(screen.queryByText('Profile')).not.toBeInTheDocument()
@@ -232,6 +369,7 @@ describe('Account page', () => {
         routeFetch({
             'https://accounts.test/account': { account: me('user', { results: 'registration' }) },
             'https://api.test/account': serviceResponse('registration'),
+            'https://api.test/r/event/years': withYears(),
         })
         await renderAccount(`/account/${section}`)
 
@@ -352,7 +490,7 @@ describe('Account page', () => {
             await renderAccount()
 
             expect(await screen.findByText('Keys')).toBeInTheDocument()
-            await waitFor(() => expect(menu()).toEqual(['Profile', 'Registration', 'Results']))
+            await waitFor(() => expect(menu()).toEqual(['Profile', 'Events', 'Registration', 'Results']))
             expect(remembered().remote.working).toBe(false)
             expect(screen.getByTestId('location')).toHaveTextContent(/^\/account$/)
             expect(localStorage.getItem('currentUser')).not.toBeNull()
@@ -365,7 +503,7 @@ describe('Account page', () => {
 
             await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/account$/))
             expect(await screen.findByText('Keys')).toBeInTheDocument()
-            expect(menu()).toEqual(['Profile', 'Registration', 'Results'])
+            expect(menu()).toEqual(['Profile', 'Events', 'Registration', 'Results'])
             expect(localStorage.getItem('currentUser')).not.toBeNull()
         })
 
@@ -375,7 +513,7 @@ describe('Account page', () => {
             await renderAccount()
 
             expect(await screen.findByText('Keys')).toBeInTheDocument()
-            expect(menu()).toEqual(['Profile', 'Registration', 'Results'])
+            expect(menu()).toEqual(['Profile', 'Events', 'Registration', 'Results'])
             expect(fetch.mock.calls.some(c => c[0].startsWith('https://remote.test'))).toBe(false)
         })
 
@@ -385,7 +523,7 @@ describe('Account page', () => {
             await renderAccount()
 
             expect(await screen.findByText('Keys')).toBeInTheDocument()
-            await waitFor(() => expect(menu()).toEqual(['Profile', 'Registration', 'Results', 'Remote']))
+            await waitFor(() => expect(menu()).toEqual(['Profile', 'Events', 'Registration', 'Results', 'Remote']))
             expect(remembered().remote.working).toBe(true)
         })
     })
