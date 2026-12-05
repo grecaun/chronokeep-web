@@ -16,6 +16,7 @@ const eventTypes = [
 const rankingTypes = [
     { value: 'gun', text: 'Gun Time' },
     { value: 'chip', text: 'Chip Time' },
+    { value: 'mixed', text: 'Mixed (Top 3 by Gun Time)' },
 ];
 
 // localInput turns a time from the API into what a date and time field shows, in the viewer's time
