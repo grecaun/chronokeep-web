@@ -50,8 +50,12 @@ function LinkMark(props: { account: UserAccount, links: AccountLinks, busy: bool
     const email = props.account.email;
     const links = props.links;
     if (links.mine) {
+        // it can be linked to others as well, who keep it when it's unlinked from you
+        const title = links.others.length > 0
+            ? `Linked to you and ${links.others.join(', ')}. Click to unlink from you.`
+            : 'Linked to you. Click to unlink.';
         return (
-            <button type="button" className="ck-mark ck-mark-button ck-mark-linked" disabled={props.busy} title="Linked to you. Click to unlink." onClick={props.unlink}>
+            <button type="button" className="ck-mark ck-mark-button ck-mark-linked" disabled={props.busy} title={title} onClick={props.unlink}>
                 <Icon src={link} alt={`unlink ${email}`} />
             </button>
         )

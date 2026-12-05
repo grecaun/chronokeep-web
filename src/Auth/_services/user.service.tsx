@@ -169,11 +169,10 @@ function deleteAccount(email: string) {
     return send(ACCOUNTS_URL + 'account/delete', 'DELETE', { email: email });
 }
 
+// changePassword changes the password of the account that's logged in. The accounts API logs it out
+// everywhere else, but not here.
 function changePassword(oldPassword: string, newPassword: string, email: string) {
-    return send(ACCOUNTS_URL + 'account/password', 'PUT', { old_password: oldPassword, new_password: newPassword, email: email })
-        .then(() => {
-            return authenticationService.logout();
-        });
+    return send(ACCOUNTS_URL + 'account/password', 'PUT', { old_password: oldPassword, new_password: newPassword, email: email });
 }
 
 // setPassword lets an admin give another account a new password. That account is logged out

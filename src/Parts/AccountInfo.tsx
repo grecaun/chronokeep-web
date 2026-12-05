@@ -19,8 +19,9 @@ function errorMessage(error: unknown): string | undefined {
     return output;
 }
 
-// ChangePasswordModal changes the password of the account that's logged in, which logs it out.
-function ChangePasswordModal(props: { email: string, handleClose: () => void }) {
+// ChangePasswordModal changes the password of the account that's logged in, which logs it out everywhere
+// else. onChanged is called once it's changed.
+function ChangePasswordModal(props: { email: string, handleClose: () => void, onChanged: () => void }) {
     return (
         <Formik
             initialValues={{
@@ -38,8 +39,9 @@ function ChangePasswordModal(props: { email: string, handleClose: () => void }) 
                 userService.changePassword(oldPassword, password, props.email)
                     .then(
                         () => {
-                            // changing password should log the user out
-                            window.location.reload();
+                            setSubmitting(false);
+                            props.onChanged();
+                            props.handleClose();
                         },
                         error => {
                             setSubmitting(false);
@@ -53,7 +55,7 @@ function ChangePasswordModal(props: { email: string, handleClose: () => void }) 
                     <TextField name="oldPassword" label="Old Password" type="password" id="oldPassword" autoComplete="current-password" error={errors.oldPassword} touched={touched.oldPassword} />
                     <TextField name="password" label="New Password" type="password" id="password" autoComplete="new-password" error={errors.password} touched={touched.password} />
                     <TextField name="repeatPassword" label="Repeat New Password" type="password" id="repeatPassword" autoComplete="new-password" error={errors.repeatPassword} touched={touched.repeatPassword} />
-                    <div className="ck-note">You'll be logged out everywhere, and will have to log in again with the new password.</div>
+                    <div className="ck-note">You'll be logged out everywhere else, and will have to log in again there with the new password.</div>
                 </FormModal>
             )}
         </Formik>
@@ -91,11 +93,12 @@ interface EmailChange {
 }
 
 // AccountInfo is the profile: the account's name and email, edited together from the edit button at the
-// top, and a button to change its password.
+// top, and a button to change its password. Only admins can change their email.
 function AccountInfo(props: AccountInfoProps) {
     const [account, setAccount] = useState(props.account);
     const [editing, setEditing] = useState(false);
     const [changingPassword, setChangingPassword] = useState(false);
+    const [passwordChanged, setPasswordChanged] = useState(false);
     const [emailChange, setEmailChange] = useState<EmailChange | null>(null);
 
     // saveName saves the name if it changed
@@ -135,7 +138,7 @@ function AccountInfo(props: AccountInfoProps) {
                     setEmailChange(null);
                 }} save={() => { changeEmail(emailChange!); }} title="Warning" text="Changing your email will log you out. Please confirm this action." saveText="Confirm" />
             { changingPassword &&
-                <ChangePasswordModal email={account.email} handleClose={() => setChangingPassword(false)} />
+                <ChangePasswordModal email={account.email} handleClose={() => setChangingPassword(false)} onChanged={() => setPasswordChanged(true)} />
             }
             <div className="card-header chronokeep-card-header ck-card-header">
                 <h3 className="ck-card-title text-center text-important">Profile</h3>
@@ -179,9 +182,13 @@ function AccountInfo(props: AccountInfoProps) {
                     {({ errors, status, touched, isSubmitting, resetForm }) => (
                         <Form className="ck-profile">
                             <ProfileField name="name" label="Name" id="account-name" value={account.name} editing={editing} error={errors.name} touched={touched.name} />
-                            <ProfileField name="email" label="Email" id="account-email" value={account.email} editing={editing} error={errors.email} touched={touched.email} />
+                            {/* only admins can change an email, so it stays text for everyone else */}
+                            <ProfileField name="email" label="Email" id="account-email" value={account.email} editing={editing && account.type === 'admin'} error={errors.email} touched={touched.email} />
                             { status &&
                                 <div className="alert alert-danger chronokeep-alert text-center">{status}</div>
+                            }
+                            { passwordChanged && !editing &&
+                                <div className="ck-note text-center" role="status">Password changed.</div>
                             }
                             <div className="ck-profile-buttons">
                                 { editing && !isSubmitting &&

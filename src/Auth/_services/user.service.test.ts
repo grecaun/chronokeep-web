@@ -84,23 +84,28 @@ describe('userService requests', () => {
         expect(fetchBody(fetch)).toEqual({})
     })
 
-    it.each([
-        ['changePassword', 'https://accounts.test/account/password', { old_password: 'old', new_password: 'new', email: 'me@example.com' }],
-        ['changeEmail', 'https://accounts.test/account/email', { old_email: 'old@example.com', new_email: 'new@example.com' }],
-    ])('%s logs the user out afterwards', async (name, url, body) => {
+    it('changeEmail logs the user out afterwards', async () => {
         const fetch = mockFetch(jsonResponse(200, {}), jsonResponse(200))
         const { userService, authenticationService } = await loadServices()
 
-        if (name === 'changePassword') {
-            await userService.changePassword('old', 'new', 'me@example.com')
-        } else {
-            await userService.changeEmail('old@example.com', 'new@example.com')
-        }
+        await userService.changeEmail('old@example.com', 'new@example.com')
 
-        expect(requestOf(fetch, 0).url).toBe(url)
-        expect(fetchBody(fetch, 0)).toEqual(body)
+        expect(requestOf(fetch, 0).url).toBe('https://accounts.test/account/email')
+        expect(fetchBody(fetch, 0)).toEqual({ old_email: 'old@example.com', new_email: 'new@example.com' })
         expect(requestOf(fetch, 1).url).toBe('https://accounts.test/account/logout')
         expect(authenticationService.currentUserValue).toBeNull()
+    })
+
+    it('changePassword keeps the user logged in, since the accounts API keeps this session', async () => {
+        const fetch = mockFetch(jsonResponse(200, {}))
+        const { userService, authenticationService } = await loadServices()
+
+        await userService.changePassword('old', 'new', 'me@example.com')
+
+        expect(fetch).toHaveBeenCalledTimes(1)
+        expect(requestOf(fetch, 0).url).toBe('https://accounts.test/account/password')
+        expect(fetchBody(fetch, 0)).toEqual({ old_password: 'old', new_password: 'new', email: 'me@example.com' })
+        expect(authenticationService.currentUserValue).not.toBeNull()
     })
 })
 

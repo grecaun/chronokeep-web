@@ -529,7 +529,7 @@ describe('Account page', () => {
     })
 
     describe('profile', () => {
-        it('edits the name and email together from one button', async () => {
+        it('edits the name from one button, leaving the email as text for accounts that are not admins', async () => {
             const fetch = routeFetch({
                 'https://accounts.test/account/update': { account: { name: 'New Name', email: 'me@example.com', type: 'user' } },
                 'https://accounts.test/account': { account: me('user', null) },
@@ -547,7 +547,9 @@ describe('Account page', () => {
             await userEvent.click(within(card).getByRole('button', { name: 'edit profile' }))
             expect(within(card).queryByRole('button', { name: 'edit profile' })).not.toBeInTheDocument()
             expect(within(card).queryByRole('button', { name: 'Change Password' })).not.toBeInTheDocument()
-            expect(screen.getByLabelText('Email')).toHaveValue('me@example.com')
+            // only admins can change an email
+            expect(screen.queryByLabelText('Email')).toBeNull()
+            expect(within(card).getByText('me@example.com')).toBeInTheDocument()
             expect(labelProblems()).toEqual([])
             await userEvent.clear(screen.getByLabelText('Name'))
             await userEvent.type(screen.getByLabelText('Name'), 'Typo')
@@ -569,10 +571,11 @@ describe('Account page', () => {
             expect(fetch.mock.calls.some(c => c[0] === 'https://accounts.test/account/email')).toBe(false)
         })
 
-        it('asks before changing the email, and says why it failed', async () => {
+        it('asks admins before changing the email, and says why it failed', async () => {
             const fetch = routeFetch({
                 'https://accounts.test/account/email': () => new Response(JSON.stringify({ message: 'Email In Use' }), { status: 400 }),
-                'https://accounts.test/account': { account: me('user', null) },
+                'https://accounts.test/account': { account: me('admin', null) },
+                'https://accounts.test/account/all': { accounts: others() },
             })
             await renderAccount('/account/profile')
 
@@ -622,6 +625,26 @@ describe('Account page', () => {
             expect(screen.queryByRole('dialog', { name: 'Change Password' })).not.toBeInTheDocument()
             await userEvent.click(within(card).getByRole('button', { name: 'Change Password' }))
             expect(within(screen.getByRole('dialog', { name: 'Change Password' })).getByLabelText('Old Password')).toHaveValue('')
+        })
+        it('stays logged in after changing the password', async () => {
+            const fetch = routeFetch({
+                'https://accounts.test/account/password': {},
+                'https://accounts.test/account': { account: me('user', null) },
+            })
+            await renderAccount('/account/profile')
+
+            const card = (await screen.findByRole('heading', { name: 'Profile' })).closest('.card') as HTMLElement
+            await userEvent.click(within(card).getByRole('button', { name: 'Change Password' }))
+            const dialog = screen.getByRole('dialog', { name: 'Change Password' })
+            await userEvent.type(within(dialog).getByLabelText('Old Password'), 'oldpassword')
+            await userEvent.type(within(dialog).getByLabelText('New Password'), 'password1')
+            await userEvent.type(within(dialog).getByLabelText('Repeat New Password'), 'password1')
+            await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+            await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Change Password' })).not.toBeInTheDocument())
+            expect(within(card).getByRole('status')).toHaveTextContent('Password changed.')
+            expect(localStorage.getItem('currentUser')).not.toBeNull()
+            expect(fetch.mock.calls.some(c => c[0].endsWith('/account/logout'))).toBe(false)
         })
     })
 
@@ -704,6 +727,14 @@ describe('Account page', () => {
             expect(within(row('Zed')).getByRole('button', { name: 'unlock zed@example.com' })).toBeInTheDocument()
             expect(within(row('Amy')).getByRole('button', { name: 'lock amy@example.com' })).toBeInTheDocument()
             expect(within(row('Me')).queryByRole('button', { name: /lock/ })).not.toBeInTheDocument()
+        })
+
+        it('names the others an account linked to you is also linked to', async () => {
+            routes({ 'https://api.test/account/links': { links: [{ main: 'me@example.com', sub: 'amy@example.com' }, { main: 'zed@example.com', sub: 'amy@example.com' }] } })
+            await renderAccount('/account/accounts')
+
+            const unlinkAmy = within(await waitFor(() => row('Amy'))).getByRole('button', { name: 'unlink amy@example.com' })
+            expect(unlinkAmy).toHaveAttribute('title', 'Linked to you and Zed. Click to unlink from you.')
         })
 
         it('links a registration account to you from its broken link, or one linked to someone else', async () => {
