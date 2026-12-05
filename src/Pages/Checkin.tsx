@@ -68,7 +68,9 @@ function Checkin() {
                 <div className="ck-checkin-search mx-auto mb-3">
                     <input type="search" className="form-control" id="searchBox" placeholder="Search by name or bib" aria-label="Search by name or bib" onChange={handleChange} />
                 </div>
-                <div className="row container-lg md-max-width mx-auto d-flex align-items-stretch p-0 mb-3">
+                {/* mb-2 so with the button's own 4px and the first card's 4px, it's 16px from the list,
+                    the same as it is from the search box */}
+                <div className="row container-lg md-max-width mx-auto d-flex align-items-stretch p-0 mb-2">
                     <AddCheckin genders={genders} applyUpdates={applyUpdates} lastUpdate={lastUpdate} bibs={bibs} distances={distances} event={state.event!} year={state.year!} />
                 </div>
                 <div className="row container-lg md-max-width mx-auto d-flex align-items-stretch p-0 mb-3">
