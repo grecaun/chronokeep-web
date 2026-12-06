@@ -42,6 +42,9 @@ export interface TimeResult {
     local_time: string
     division: string
     division_ranking: number
+    // How the result's distance is scored: "distance", "time" or "backyardultra". Results uploaded before it was
+    // sent don't have it.
+    distance_type?: string
 }
 
 export interface DoubleResult {

@@ -4,15 +4,17 @@ import { PersonLoader } from "../loaders/person";
 import FormatTime from "../Parts/FormatTime";
 import DateString from "../Parts/DateString";
 import { snapdom } from "@zumer/snapdom";
+import { distanceType } from "../Parts/DistanceType";
 
 function Certificate() {
     const params = useParams();
     const state = PersonLoader(params);
     document.title = `Finisher Certificate`;
 
+    const eventType = distanceType(state.event.type, state.results);
     let finish: TimeResult | null = null;
     for (const res of state.results) {
-        if (res.finish && state.event.type !== "time") {
+        if (res.finish && eventType !== "time") {
             finish = res;
         }
     }

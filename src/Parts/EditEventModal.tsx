@@ -10,6 +10,7 @@ const eventTypes = [
     { value: 'distance', text: 'Distance' },
     { value: 'time', text: 'Time' },
     { value: 'backyardultra', text: 'Backyard Ultra' },
+    { value: 'mixed', text: 'Mixed (Each Distance Has Its Own)' },
 ];
 
 // which time places people in a year's results

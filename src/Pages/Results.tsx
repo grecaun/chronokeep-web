@@ -19,6 +19,8 @@ import { SendAddSmsSubscription, SendRemoveSmsSubscription } from '../loaders/sm
 import BackyardResultsTable from '../Parts/BackyardResultsTable';
 import DoubleResultsTable from '../Parts/DoubleResultsTable';
 import { matchesSearch } from '../Parts/SearchMatch';
+import { isNotRanked } from '../Parts/ResultType';
+import { distanceType } from '../Parts/DistanceType';
 
 export const the_double: string = "The Double";
 
@@ -136,6 +138,7 @@ function Results() {
         );
     }
     const distances = Object.keys(state.results)
+    const typeOf = (distance: string) => distanceType(state.event!.type, state.results[distance])
     const years = state.years.sort((a: EventYear, b: EventYear) => {
         return Date.parse(a.date_time) - Date.parse(b.date_time)
     })
@@ -268,7 +271,7 @@ function Results() {
                 const ageGroupPlace: { [age_group: string]: { [gend: string]: number } } = {}
                 current_results[distance].map(result => {
                     // verify it's a finish result and it isn't DNF/DNF/DNS
-                    if (result.finish === true && result.type !== 3 && result.type !== 30 && result.type !== 31) {
+                    if (result.finish === true && result.type !== 3 && result.type !== 30 && result.type !== 31 && !isNotRanked(result)) {
                         result.ranking = place;
                         place = place + 1;
                         if (genderPlace[result.gender] === undefined) {
@@ -354,7 +357,7 @@ function Results() {
                 const ageGroupPlace: { [age_group: string]: { [gend: string]: number } } = {}
                 current_results[distance].map(result => {
                     // verify it's a finish result and it isn't DNF/DNF/DNS
-                    if (result.finish === true && result.type !== 3 && result.type !== 30 && result.type !== 31) {
+                    if (result.finish === true && result.type !== 3 && result.type !== 30 && result.type !== 31 && !isNotRanked(result)) {
                         result.ranking = place;
                         place = place + 1;
                         if (genderPlace[result.gender] === undefined) {
@@ -387,6 +390,11 @@ function Results() {
         if (state.rank_by_selected === true && state.default_ranking_type !== RankingType.Chip) { // rank by chip
             current_results = {};
             distances.map(distance => {
+                // Time based distances are always ranked by laps and time, so they're left as they are.
+                if (typeOf(distance) === "time") {
+                    current_results[distance] = state.results[distance];
+                    return;
+                }
                 current_results[distance] = [];
                 state.results[distance].map(result => {
                     current_results[distance].push({
@@ -427,7 +435,7 @@ function Results() {
                 const ageGroupPlace: { [age_group: string]: { [gend: string]: number } } = {}
                 current_results[distance].map(result => {
                     // verify it's a finish result and it isn't DNF/DNF/DNS
-                    if (result.finish === true && result.type !== 3 && result.type !== 30 && result.type !== 31) {
+                    if (result.finish === true && result.type !== 3 && result.type !== 30 && result.type !== 31 && !isNotRanked(result)) {
                         result.ranking = place;
                         place = place + 1;
                         if (genderPlace[result.gender] === undefined) {
@@ -458,6 +466,11 @@ function Results() {
         } else if (state.rank_by_selected === true && state.default_ranking_type === RankingType.Chip) { // rank by gun
             current_results = {};
             distances.map(distance => {
+                // Time based distances are always ranked by laps and time, so they're left as they are.
+                if (typeOf(distance) === "time") {
+                    current_results[distance] = state.results[distance];
+                    return;
+                }
                 current_results[distance] = [];
                 state.results[distance].map(result => {
                     current_results[distance].push({
@@ -498,7 +511,7 @@ function Results() {
                 const ageGroupPlace: { [age_group: string]: { [gend: string]: number } } = {}
                 current_results[distance].map(result => {
                     // verify it's a finish result and it isn't DNF/DNF/DNS
-                    if (result.finish === true && result.type !== 3 && result.type !== 30 && result.type !== 31) {
+                    if (result.finish === true && result.type !== 3 && result.type !== 30 && result.type !== 31 && !isNotRanked(result)) {
                         result.ranking = place;
                         place = place + 1;
                         if (genderPlace[result.gender] === undefined) {
@@ -724,7 +737,7 @@ function Results() {
                 <div className="row container-lg lg-max-width mx-auto d-flex align-items-stretch shadow-sm p-0 mb-3 border border-light">
                     <div className="p-0">
                         <div className="row container-lg md-max-width mx-auto p-0 my-2 justify-content-center">
-                            { state.event!.type !== "time" && !one_time &&
+                            { distances.some(distance => typeOf(distance) !== "time") && !one_time &&
                                 <div className="col-md-4 d-flex justify-content-center">
                                     <FormControlLabel
                                         label={ranking_checkbox_text}
@@ -783,7 +796,7 @@ function Results() {
                             }
                             {
                                 shown_distances.filter(isDisplayed).map(distance => {
-                                    if (state.event!.type === "time") {
+                                    if (typeOf(distance) === "time") {
                                         return (
                                             <TimeResultsTable
                                                 distance={distance}
@@ -801,7 +814,7 @@ function Results() {
                                                 fresh={fresh}
                                                 />
                                         )
-                                    } else if (state.event!.type === "backyardultra") {
+                                    } else if (typeOf(distance) === "backyardultra") {
                                         return (
                                             <BackyardResultsTable
                                                 distance={distance}

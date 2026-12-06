@@ -7,6 +7,7 @@ import { ResultsTableProps } from '../Interfaces/props';
 import { freshRowClass, freshRowKey } from './FreshRow';
 import { TimeResult } from '../Interfaces/types';
 import { matchesSearch } from './SearchMatch';
+import { compareRankedFirst, isNotRanked } from './ResultType';
 
 class ResultsTable extends Component<ResultsTableProps> {
     render() {
@@ -84,6 +85,20 @@ class ResultsTable extends Component<ResultsTableProps> {
             }
             if (!a.finish && b.finish) {
                 return 1;
+            }
+            // ranked results come before results from a not ranked distance
+            const rankedFirst = compareRankedFirst(a, b);
+            if (rankedFirst !== 0) {
+                return rankedFirst;
+            }
+            // not ranked finishers have no place to go by, so sort them by the time shown
+            if (a.finish && b.finish && isNotRanked(a) && isNotRanked(b)) {
+                const aSeconds = rank_by_chip ? a.chip_seconds : a.seconds;
+                const bSeconds = rank_by_chip ? b.chip_seconds : b.seconds;
+                if (aSeconds === bSeconds) {
+                    return rank_by_chip ? a.chip_milliseconds - b.chip_milliseconds : a.milliseconds - b.milliseconds;
+                }
+                return aSeconds - bSeconds;
             }
             const aSeg = a.segment.trim();
             const bSeg = b.segment.trim();

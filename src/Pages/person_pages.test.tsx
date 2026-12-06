@@ -126,6 +126,21 @@ describe('Person page', () => {
         expect(screen.queryByRole('button', { name: 'Generate Finisher Certificate' })).not.toBeInTheDocument()
     })
 
+    it('shows a time based runner in a mixed event their laps', async () => {
+        const lap = (n: number, chip: number) => makeTimeResult({ segment: 'Lap', occurence: n, finish: true, chip_seconds: chip, seconds: chip, distance_type: 'time' })
+        renderPerson(personResponse([lap(1, 600), lap(2, 1300)], { event: makeEvent({ type: 'mixed' }) }))
+
+        expect(await screen.findByText('Lap Times')).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Generate Finisher Certificate' })).not.toBeInTheDocument()
+    })
+
+    it('shows a distance based runner in a mixed event their finish', async () => {
+        renderPerson(personResponse([start, { ...finish, distance_type: 'distance' }], { event: makeEvent({ type: 'mixed' }) }))
+
+        expect(await screen.findByRole('button', { name: 'Generate Finisher Certificate' })).toBeInTheDocument()
+        expect(screen.queryByText('Lap Times')).not.toBeInTheDocument()
+    })
+
     it('shows the error page when the person is missing', async () => {
         routeFetch({})
         renderAt('/results/test-race/2020/1', '/:page/:slug/:year/:bib', <Person />)

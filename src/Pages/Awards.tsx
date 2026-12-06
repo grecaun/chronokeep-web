@@ -8,6 +8,7 @@ import ErrorMsg from '../Parts/ErrorMsg';
 import DateString from '../Parts/DateString';
 import { AwardsState } from '../Interfaces/states';
 import { ResultsLoader } from '../loaders/results';
+import { distanceType } from '../Parts/DistanceType';
 import { Segment } from '../Interfaces/types';
 
 function pushHistory(state: AwardsState, setSearchParams: SetURLSearchParams): void {
@@ -194,7 +195,7 @@ export default function Awards() {
                     <div id="results-parent">
                         {
                             distances.map((distance, index) => {
-                                if (state.event?.type === "time") {
+                                if (distanceType(state.event?.type ?? "", state.results[distance]) === "time") {
                                     return (
                                         <TimeAwardsTable
                                             distance={distance}

@@ -506,6 +506,22 @@ describe('Results page', () => {
         expect(screen.getByText('*Results are ranked based upon the Elapsed Time and not the Cumulative Time.')).toBeInTheDocument()
     })
 
+    it('shows each distance of a mixed event the way it is scored', async () => {
+        const timed = clockVsChip().map(res => ({ ...res, distance_type: 'time' }))
+        renderResults(makeResultsResponse({ '5K': clockVsChip(), '6 Hour': timed }, { event: makeEvent({ type: 'mixed' }) }))
+        expect(await screen.findAllByRole('table')).toHaveLength(2)
+        expect(screen.getAllByRole('columnheader', { name: 'Clock Time' })).toHaveLength(1)
+        expect(screen.getAllByRole('columnheader', { name: 'Time' })).toHaveLength(1)
+        expect(screen.getByLabelText('Rank by Chip Time')).toBeInTheDocument()
+    })
+
+    it('hides the ranking toggle when every distance of a mixed event is time based', async () => {
+        const timed = clockVsChip().map(res => ({ ...res, distance_type: 'time' }))
+        renderResults(makeResultsResponse({ '6 Hour': timed }, { event: makeEvent({ type: 'mixed' }) }))
+        expect(await screen.findAllByRole('columnheader', { name: 'Time' })).toHaveLength(1)
+        expect(screen.queryByLabelText('Rank by Chip Time')).not.toBeInTheDocument()
+    })
+
     describe('text alerts', () => {
         beforeEach(() => {
             vi.stubEnv('VITE_TEXT_ALERTS', 'on')

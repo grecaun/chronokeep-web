@@ -7,6 +7,7 @@ import { TimeResult } from '../Interfaces/types';
 import { ResultsTableProps } from '../Interfaces/props';
 import { freshRowClass, freshRowKey } from './FreshRow';
 import { matchesSearch } from './SearchMatch';
+import { compareRankedFirst } from './ResultType';
 
 class TimeResultsTable extends Component<ResultsTableProps> {
 
@@ -62,6 +63,11 @@ class TimeResultsTable extends Component<ResultsTableProps> {
             }
             if (!a.finish && b.finish) {
                 return 1;
+            }
+            // ranked results come before results from a not ranked distance
+            const rankedFirst = compareRankedFirst(a, b);
+            if (rankedFirst !== 0) {
+                return rankedFirst;
             }
             // if both values are set to the same ranking (start times with -1 or 0 set essentially)
             // sort by gun time given
