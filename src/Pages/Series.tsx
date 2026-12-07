@@ -2,6 +2,7 @@ import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { useParams } from 'react-router-dom';
 import YearSelect from '../Parts/YearSelect';
+import { isNotRanked } from '../Parts/ResultType';
 import { MultiResultsLoader } from '../loaders/multi_results';
 import { Series, SeriesDistance, SeriesResult, TimeResult } from '../Interfaces/types';
 import SeriesResultsTable from '../Parts/SeriesResultsTable';
@@ -52,7 +53,7 @@ function SeriesPage() {
             if (seriesMap.has(yearDistKey)) {
                 // Go through the list and record their result in a SeriesResult
                 results[year][distance].map(result => {
-                    if (result.finish && result.type !== 3 && result.type < 30) {
+                    if (result.finish && result.type !== 3 && result.type < 30 && !isNotRanked(result)) {
                         const name = `${result.first.toLocaleLowerCase()} ${result.last.toLocaleLowerCase()}`
                         if (!participants.has(name)) {
                             participants.set(name, {

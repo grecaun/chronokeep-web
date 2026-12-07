@@ -116,6 +116,16 @@ describe('Series page', () => {
         expect(tableRows(screen.getByRole('table')).map(r => r[3])).toEqual(['Ann Runner'])
     })
 
+    it('skips results from not ranked distances, which have no place to score', async () => {
+        renderSeries({
+            '2024a': { '5K': [runner('Ann', 1000, { ranking: 1 }), runner('Bea', 900, { ranking: -1, type: 15 })] },
+            '2024b': { '5K': [runner('Ann', 1100, { ranking: 1 }), runner('Bea', 1200, { ranking: -1, type: 15 })] },
+        })
+
+        await screen.findByText('Series Results')
+        expect(tableRows(screen.getByRole('table')).map(r => r.slice(0, 2).concat(r[3]))).toEqual([['1', '2', 'Ann Runner']])
+    })
+
     it('offers each series year and goes to the one picked', async () => {
         renderSeries({})
 
@@ -175,6 +185,17 @@ describe('Double page', () => {
         ])
         expect(screen.getByRole('columnheader', { name: 'Half' })).toBeInTheDocument()
         expect(screen.getByRole('columnheader', { name: 'Full' })).toBeInTheDocument()
+    })
+
+    it('leaves out people from not ranked distances, who have no place to add up', async () => {
+        const notRanked = (first: string, seconds: number) => ({ ...racer(first, -1, seconds), type: 15 })
+        renderDouble(
+            [racer('Ann', 1, 5000), notRanked('Bea', 4900)],
+            [racer('Ann', 1, 11000), notRanked('Bea', 10800)],
+        )
+
+        expect(await screen.findByText('The Big Double')).toBeInTheDocument()
+        expect(tableRows(screen.getByRole('table')).map(r => [r[0], r[2]])).toEqual([['1', 'Ann Racer']])
     })
 
     it('says when nobody finished both races', async () => {

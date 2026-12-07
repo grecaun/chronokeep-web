@@ -2,6 +2,7 @@ import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { useParams } from 'react-router-dom';
 import YearSelect from '../Parts/YearSelect';
+import { isNotRanked } from '../Parts/ResultType';
 import { TimeResult } from '../Interfaces/types';
 import { DoubleResultsLoader } from '../loaders/double_results';
 import TwoEventResultsTable from '../Parts/TwoEventResultsTable';
@@ -28,7 +29,7 @@ function DoublePage() {
     Object.keys(results).map(distance => {
         // Go through the list and record their result in a SeriesResult
         results[distance].map(result => {
-            if (result.finish && result.type !== 3 && result.type < 30) {
+            if (result.finish && result.type !== 3 && result.type < 30 && !isNotRanked(result)) {
                 const name = `${result.first} ${result.last} ${result.age}`
                 if (!participants.has(name)) {
                     participants.set(name, { })

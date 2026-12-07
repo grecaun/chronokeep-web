@@ -2,6 +2,7 @@ import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { useParams } from 'react-router-dom';
 import YearSelect from '../Parts/YearSelect';
+import { isNotRanked } from '../Parts/ResultType';
 import { NorthBendDoubleResult } from '../Interfaces/types';
 import NorthBendDoubleResultsTable from '../Parts/NorthBendDoubleResultsTable';
 import { DoubleResultsLoader } from '../loaders/double_results';
@@ -28,7 +29,7 @@ function NorthBendDoublePage() {
     Object.keys(results).map(distance => {
         // Go through the list and record their result in a SeriesResult
         results[distance].map(result => {
-            if (result.finish && result.type !== 3 && result.type < 30) {
+            if (result.finish && result.type !== 3 && result.type < 30 && !isNotRanked(result)) {
                 if (!participants.has(result.bib)) {
                     participants.set(result.bib, {
                         bib: result.bib,
