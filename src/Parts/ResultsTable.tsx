@@ -42,8 +42,10 @@ class ResultsTable extends Component<ResultsTableProps> {
                 disp_age = true;
             }
             if (resMap.has(res.bib)) {
-                // if res comes later than current value, replace current value
-                if (resMap.get(res.bib)!.seconds < res.seconds) {
+                // Someone's finish is the one to show, then their latest read. A DNF or DNS is a finish without a time,
+                // so going by time alone would show the last place they were read instead.
+                const current = resMap.get(res.bib)!
+                if (res.finish !== current.finish ? res.finish : current.seconds < res.seconds) {
                     resMap.set(res.bib, res)
                 }
             } else {

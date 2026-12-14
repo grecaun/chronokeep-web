@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { sortedAgeGroups } from '../Parts/ageGroups'
 import ResultsTable from '../Parts/ResultsTable';
 import TimeResultsTable from '../Parts/TimeResultsTable';
 import Loading from '../Parts/Loading';
@@ -176,24 +177,7 @@ function Results() {
     // Text alerts are off until signing up checks that the phone's owner wants them.
     const showTextAlerts = import.meta.env.VITE_TEXT_ALERTS === 'on' && textAllowedTime > nowDate && state.participants.length > 0 && days_allowed > 0;
     let current_results = state.results;
-    const age_groups: Set<string> = new Set<string>()
-    distances.map(distance => {
-        state.results[distance].map(result => {
-            age_groups.add(result.age_group)
-        })
-    })
-    const sorted_age_groups = Array.from(age_groups)
-    sorted_age_groups.sort((g1, g2) => {
-        if (g1.includes("Under") || g2.includes("Over")) {
-            return -1
-        }
-        if (g2.includes("Under") || g1.includes("Over")) {
-            return 1
-        }
-        const oneStart: number = +g1.split('-')[0]
-        const twoStart: number = +g2.split('-')[0]
-        return oneStart - twoStart
-    })
+    const sorted_age_groups = sortedAgeGroups(distances.flatMap(distance => state.results[distance]))
     let cur_value = 3;
     const age_group_map: Map<number, string> = new Map<number, string>()
     sorted_age_groups.map(age_group => {

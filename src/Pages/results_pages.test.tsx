@@ -20,8 +20,8 @@ afterEach(() => {
 
 function renderResults(response: unknown, url = '/results/test-race') {
     const fetch = routeFetch({ '/results': response })
-    renderAt(url, '/results/:slug/:year?', <Results />)
-    return fetch
+    const { unmount } = renderAt(url, '/results/:slug/:year?', <Results />)
+    return Object.assign(fetch, { unmount })
 }
 
 // Two finishers where clock and chip order disagree.
@@ -217,6 +217,45 @@ describe('Results page', () => {
         await screen.findByText('Test Race Results')
         expect(screen.queryByLabelText('Rank by Chip Time')).not.toBeInTheDocument()
         expect(document.getElementById('disclaimer')).toBeNull()
+    })
+
+    // What each runner was read as, in any order, and what their row says.
+    it.each([
+        ['a DNF after being read on the course', ['start', 'aid', 'dnf'], 'DNF'],
+        ['a DNF after only starting', ['start', 'dnf'], 'DNF'],
+        ['a DNS for someone who was read', ['start', 'dns'], 'DNS'],
+        ['the finish, even when read again after it', ['start', 'finish', 'after'], '25:00.0'],
+        ['the latest read of someone still on the course', ['start', 'aid'], 'Aid'],
+    ])('shows %s', async (_, reads, shown) => {
+        const results: Record<string, TimeResult> = {
+            start: makeTimeResult({ seconds: 6, chip_seconds: 0, finish: false, occurence: 0, segment: 'Start', ranking: -1 }),
+            aid: makeTimeResult({ seconds: 700, chip_seconds: 694, finish: false, segment: 'Aid', ranking: 1 }),
+            finish: makeTimeResult({ seconds: 1500, chip_seconds: 1494 }),
+            after: makeTimeResult({ seconds: 1600, chip_seconds: 1594, finish: false, segment: 'After', ranking: -1 }),
+            // sent with no time
+            dnf: makeTimeResult({ seconds: 0, chip_seconds: 0, type: 30, ranking: -1 }),
+            dns: makeTimeResult({ seconds: 0, chip_seconds: 0, type: 31, ranking: -1 }),
+        }
+        for (const order of [reads, [...reads].reverse()]) {
+            const { unmount } = renderResults(makeResultsResponse({ '5K': order.map(read => results[read]) }))
+            await screen.findByText('Test Race Results')
+            const rows = tableRows(screen.getByRole('table'))
+            expect(rows).toHaveLength(1)
+            expect(rows[0][rows[0].length - 1]).toBe(shown)
+            unmount()
+        }
+    })
+
+    it("has no age group to pick for people who don't have one", async () => {
+        renderResults(makeResultsResponse({
+            '5K': [makeTimeResult({ bib: '1', age_group: '' }), makeTimeResult({ bib: '2', age_group: '30-39' }), makeTimeResult({ bib: '3', age_group: 'Under 20' })],
+        }))
+        await screen.findByText('Test Race Results')
+
+        await userEvent.click(screen.getByRole('combobox'))
+
+        expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual([
+            'Sort by Ranking', 'Sort by Gender', 'Sort by Age Group', 'Show Only: Under 20', 'Show Only: 30-39'])
     })
 
     it('does not rank DNF results when re-ranking', async () => {
@@ -694,6 +733,24 @@ describe('Awards page', () => {
         await pickYear('2019')
 
         expect(screen.getByTestId('location')).toHaveTextContent('/awards/test-race/2019?ov=5&ag=1&inc=false&gmas=true&mas=true')
+    })
+
+    it.each(['true', 'false'])('gives people without an age group overall awards only, with overall included in age groups %s', async inc => {
+        routeFetch({
+            '/results': makeResultsResponse({
+                '5K': [
+                    makeTimeResult({ bib: '1', first: 'Ann', last: 'None', age_group: '', ranking: 1 }),
+                    makeTimeResult({ bib: '2', first: 'Bea', last: 'None', age_group: '', ranking: 2 }),
+                    makeTimeResult({ bib: '3', first: 'Cat', last: 'Grouped', age_group: '30-39', ranking: 3 }),
+                ],
+            }),
+        })
+        renderAt(`/awards/test-race?ov=1&ag=3&inc=${inc}&gmas=false&mas=false`, '/awards/:slug/:year?', <Awards />)
+        await screen.findByText('2020 Test Race Awards')
+
+        expect(screen.getAllByRole('table').map(table => table.querySelector('th')!.textContent)).toEqual(['Female Overall', 'Female 30-39'])
+        expect(screen.getByText('Ann None')).toBeInTheDocument()
+        expect(screen.queryByText('Bea None')).not.toBeInTheDocument()
     })
 
     it('reads options from the url', async () => {

@@ -75,9 +75,11 @@ class AwardsTable extends Component<AwardsProps> {
         results.forEach(result => {
             // DNF - DNF - DNS
             if (result.ranking > 0 && result.occurence > 0 && result.type !== 3 && result.type !== 30 && result.type !== 31 && result.finish === true) {
+                // People without an age group can still get overall awards, but aren't a group of their own.
+                const hasAgeGroup = result.age_group.trim().length > 0
                 if (groupings["Overall"][result.gender].length < this.props.numberOV) {
                     groupings["Overall"][result.gender].push(result)
-                    if (this.props.overallInc === true) {
+                    if (this.props.overallInc === true && hasAgeGroup) {
                         const exists = result.age_group in groupings
                         if (exists === false) {
                             groups.push(result.age_group)
@@ -90,7 +92,7 @@ class AwardsTable extends Component<AwardsProps> {
                             groupings[result.age_group][result.gender].push(result)
                         }
                     }
-                } else {
+                } else if (hasAgeGroup) {
                     const exists = result.age_group in groupings
                     if (exists === false) {
                         groups.push(result.age_group)
