@@ -80,7 +80,7 @@ function YTPScoreTable(props: YTPTableProps) {
                             // Use variables for displaying rank strings so we can hide if not a finish time
                             let rankStr = result.ranking.toString()
                             let grankStr = result.gender_ranking.toString()
-                            let arankStr = result.age_ranking.toString()
+                            let arankStr: string
                             if (result.age_ranking < 1) {
                                 arankStr = "";
                             } else {

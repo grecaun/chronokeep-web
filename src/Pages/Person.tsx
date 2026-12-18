@@ -102,11 +102,10 @@ function Person() {
         overallAltPaceStr = FormatAltPace(overallPace, curSegment.distance_unit)
     }
     // finish pace
-    let finishPace = 0;
     let finishPaceStr = "";
     let finishAltPaceStr = "";
     if (finish != null && finishSegment != null) {
-        finishPace = Math.floor(finish.chip_seconds / finishSegment.distance_value)
+        const finishPace = Math.floor(finish.chip_seconds / finishSegment.distance_value)
         finishPaceStr = FormatPace(finishPace)
         finishAltPaceStr = FormatAltPace(finishPace, finishSegment.distance_unit)
     }

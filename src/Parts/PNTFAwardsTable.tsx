@@ -12,7 +12,7 @@ class PNTFAwardsTable extends Component<PNTFTableProps> {
         const showTitle = this.props.show_title;
         const divisionResults: { [index: string]: TimeResult[] } = {}
         results.map(result => {
-            let gender = ''
+            let gender: string
             if (result.gender === 'Woman' || result.gender === 'F' || result.gender === 'W' || result.gender === 'Female') {
                 gender = "Women's"
             } else if (result.gender === 'Man' || result.gender === 'M' || result.gender === 'Male') {
