@@ -502,8 +502,9 @@ a.active:hover, button.nav-link.active:hover {
   margin-bottom: 0;
   font-size: 0.875rem;
 }
-/* switches in the site's slate grey rather than Bootstrap's blue */
-.ck-switch .form-check-input:checked {
+/* switches and checkboxes in the site's slate grey rather than Bootstrap's blue */
+.ck-switch .form-check-input:checked,
+.ck-check .form-check-input:checked {
   background-color: #5c6c7d;
   border-color: #5c6c7d;
 }

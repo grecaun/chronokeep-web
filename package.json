@@ -11,9 +11,6 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@emotion/react": "^11.13.0",
-    "@emotion/styled": "^11.13.0",
-    "@mui/material": "^5.16.4",
     "@zumer/snapdom": "^2.8.0",
     "formik": "^2.4.5",
     "node": "^26.15.1",

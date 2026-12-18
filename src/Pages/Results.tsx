@@ -9,11 +9,10 @@ import { useParams } from 'react-router-dom';
 import YearSelect from '../Parts/YearSelect';
 import { EventYear, RankingType, ResultsParticipant, Segment, SmsSubscription, TimeResult } from '../Interfaces/types';
 import { ResultsLoader } from '../loaders/results';
-import Select from 'react-select';
+import Select, { createFilter } from 'react-select';
 import { ResultsState, SortByItem } from '../Interfaces/states';
-import { Formik, Form, ErrorMessage } from 'formik';
-import Autocomplete from "@mui/material/Autocomplete"
-import { Checkbox, createFilterOptions, FormControlLabel, TextField } from '@mui/material';
+import { Formik, Form, ErrorMessage, Field } from 'formik';
+import LabeledCheckbox from '../Parts/LabeledCheckbox';
 import Modal from '../Parts/Modal';
 import * as Yup from 'yup';
 import { SendAddSmsSubscription, SendRemoveSmsSubscription } from '../loaders/sms_subscription';
@@ -118,8 +117,9 @@ const initialValues = {
     phone: ''
 }
 
-const filterOptions = createFilterOptions({
-    stringify: (option: ResultsParticipant) => `${option.first} ${option.last}`
+// the name search matches on names only, not bibs
+const filterName = createFilter<ResultsParticipant>({
+    stringify: option => `${option.data.first} ${option.data.last}`
 })
 
 function Results() {
@@ -638,7 +638,7 @@ function Results() {
                         phone: Yup.string().matches(phoneRegex, 'Phone number not valid. 10 digits expected. Ex: 123-555-1234 1235551234 etc.').required('Phone number is required.')
                     })}
                     >
-                    {({ errors, touched, setFieldValue, handleChange, handleBlur, values, resetForm }) => (
+                    {({ errors, touched, setFieldValue, values, resetForm }) => (
                         <Form>
                             <div className='row container-lg lg-max-width mx-auto d-flex shadow-sm p-2 mb-3 border border-light align-items-stretch justify-content-center'>
                                 <div className='text-important h5 px-2 mt-2 text-center'>
@@ -663,45 +663,34 @@ function Results() {
                                     saveText=""
                                     />
                                 <div className='row container-lg md-max-width mx-auto justify-content-center align-items-center'>
-                                    <Autocomplete
-                                        className='col-md-5 px-2'
-                                        id="part_id"
-                                        options={[...state.participants]}
-                                        filterOptions={filterOptions}
-                                        getOptionLabel={option => `${option.first} ${option.last}`}
-                                        onChange={(_e, value) => {
-                                            void setFieldValue(
-                                                "part_id",
-                                                value !== null ? value : initialValues.part_id
-                                            );
-                                        }}
-                                        renderOption={(props, option: ResultsParticipant) => {
-                                            return (
-                                                <li {...props}>
-                                                    {`${option.first} ${option.last} - ${option.gender} ${option.age_group}`}
-                                                </li>
-                                            );
-                                        }}
-                                        renderInput={params => (
-                                            <TextField
-                                                margin="normal"
-                                                label="Name"
-                                                name="part_id"
-                                                {...params}
-                                                />
-                                        )}
-                                    />
-                                    <TextField
-                                        className='col-md-5'
-                                        margin='normal'
-                                        label='Phone'
-                                        name='phone'
-                                        onChange={handleChange}
-                                        onBlur={handleBlur}
-                                        value={values.phone}
-                                        error={Boolean(errors.phone) && touched.phone}
-                                        helperText={errors.phone && touched.phone}
-                                        />
+                                    <div className='col-md-5 px-2 mt-2'>
+                                        <Select
+                                            aria-label='Name'
+                                            inputId='subscribe-name'
+                                            placeholder='Name'
+                                            isClearable={true}
+                                            options={state.participants}
+                                            filterOption={filterName}
+                                            value={values.part_id.bib !== '' ? values.part_id : null}
+                                            getOptionLabel={(option: ResultsParticipant) => `${option.first} ${option.last}`}
+                                            getOptionValue={(option: ResultsParticipant) => option.bib}
+                                            formatOptionLabel={(option: ResultsParticipant, { context }) => context === 'menu'
+                                                ? `${option.first} ${option.last} - ${option.gender} ${option.age_group}`
+                                                : `${option.first} ${option.last}`}
+                                            onChange={(option: ResultsParticipant | null) => {
+                                                void setFieldValue("part_id", option ?? initialValues.part_id);
+                                            }}
+                                            />
+                                    </div>
+                                    <div className='col-md-5 px-2 mt-2'>
+                                        <Field
+                                            name='phone'
+                                            type='tel'
+                                            aria-label='Phone'
+                                            placeholder='Phone'
+                                            className={'form-control' + (errors.phone && touched.phone ? ' is-invalid' : '')}
+                                            />
+                                    </div>
                                     <div className='mt-2 col-md-2 px-2 align-items-center d-flex justify-content-center'>
                                         <button className='btn btn-primary btn-chronokeep' type="submit">Submit</button>
                                     </div>
@@ -726,16 +715,12 @@ function Results() {
                         <div className="row container-lg md-max-width mx-auto p-0 my-2 justify-content-center">
                             { distances.some(distance => typeOf(distance) !== "time") && !one_time &&
                                 <div className="col-md-4 d-flex justify-content-center">
-                                    <FormControlLabel
+                                    <LabeledCheckbox
+                                        id='rank-by-selected'
                                         label={ranking_checkbox_text}
-                                        control={
-                                            <Checkbox
-                                                size="small"
-                                                checked={state.rank_by_selected === true}
-                                                onChange={handleChangeRanking}
-                                                />
-                                        }
-                                    />
+                                        checked={state.rank_by_selected === true}
+                                        onChange={handleChangeRanking}
+                                        />
                                 </div>
                             }
                             <div className="col-md-4">
@@ -887,20 +872,18 @@ function Results() {
                         phone: Yup.string().matches(phoneRegex, 'Phone number not valid. 10 digits expected. Ex: 123-555-1234 1235551234 etc.').required('Phone number is required.')
                     })}
                     >
-                    {({ errors, touched, handleChange, handleBlur, values }) => (
+                    {({ errors, touched }) => (
                         <Form>
                             <div className='row container-lg md-max-width mx-auto justify-content-center align-items-center'>
-                                <TextField
-                                    className='col-md-5'
-                                    margin='normal'
-                                    label='Phone'
-                                    name='phone'
-                                    onChange={handleChange}
-                                    onBlur={handleBlur}
-                                    value={values.phone}
-                                    error={Boolean(errors.phone) && touched.phone}
-                                    helperText={errors.phone && touched.phone}
-                                    />
+                                <div className='col-md-5 px-2 mt-2'>
+                                    <Field
+                                        name='phone'
+                                        type='tel'
+                                        aria-label='Phone'
+                                        placeholder='Phone'
+                                        className={'form-control' + (errors.phone && touched.phone ? ' is-invalid' : '')}
+                                        />
+                                </div>
                                 <div className='mt-2 col-md-2 px-2 align-items-center d-flex justify-content-center'>
                                     <button className='btn btn-primary btn-chronokeep' type="submit">Submit</button>
                                 </div>

@@ -630,6 +630,44 @@ describe('Results page', () => {
             expect(JSON.parse(call[1]!.body as string)).toEqual({ slug: 'test-race', year: '2020', phone: '555-123-4567' })
         })
 
+        function signUpForm() {
+            const heading = screen.getByText('Sign up for text alerts')
+            return within(heading.parentElement!)
+        }
+
+        it('subscribes the person picked by name', async () => {
+            const fetch = routeFetch({
+                '/results': liveResponse(),
+                '/sms/add': () => new Response('', { status: 200 }),
+            })
+            renderAt('/results/test-race', '/results/:slug/:year?', <Results />)
+            await screen.findByText('Sign up for text alerts')
+            const form = signUpForm()
+
+            await userEvent.type(form.getByLabelText('Name'), 'ann')
+            await userEvent.click(await form.findByText('Ann Clock - F 30-39'))
+            expect(form.getByText('Ann Clock')).toBeInTheDocument()
+            await userEvent.type(form.getByLabelText('Phone'), '555-123-4567')
+            await userEvent.click(form.getByRole('button', { name: 'Submit' }))
+            await userEvent.click(await screen.findByRole('button', { name: 'Subscribe' }))
+
+            expect(await screen.findByText("You've successfully subscribed.")).toBeInTheDocument()
+            const call = fetch.mock.calls.find(c => c[0].endsWith('/sms/add'))!
+            expect(JSON.parse(call[1]!.body as string)).toEqual({ slug: 'test-race', year: '2020', bib: '1', first: 'Ann', last: 'Clock', phone: '555-123-4567' })
+            // the form starts over for the next person
+            expect(form.queryByText('Ann Clock')).not.toBeInTheDocument()
+            expect(form.getByLabelText('Phone')).toHaveValue('')
+        })
+
+        it('searches names, not bibs, when signing up', async () => {
+            renderResults(liveResponse())
+            await screen.findByText('Sign up for text alerts')
+            const form = signUpForm()
+
+            await userEvent.type(form.getByLabelText('Name'), '1')
+            expect(form.queryByText('Ann Clock - F 30-39')).not.toBeInTheDocument()
+        })
+
         it('shows an error when unsubscribing fails', async () => {
             routeFetch({
                 '/results': liveResponse(),
@@ -963,6 +1001,24 @@ describe('YTP page', () => {
 
         expect(await screen.findByText('YTP Series')).toBeInTheDocument()
         await waitFor(() => expect(fetch.mock.calls.map(c => c[0])).toContain('https://downloads.chronokeep.com/test-race/2020/5K/ytp-standings.csv'))
+    })
+
+    it('shows gender results while limited to completions and the top 3', async () => {
+        routeFetch({
+            '/results': makeResultsResponse(ytpResults()),
+            'ytp-standings.csv': () => new Response('First,Last,Category,Highest Score\nFay,Young,YTP Female 9-10,50', { status: 200 }),
+        })
+        renderAt('/ytp-series/test-race', '/ytp-series/:slug/:year?', <YTP page="ytp-series" />)
+        const limit = await screen.findByLabelText('Limit Display to Completions & Top 3')
+        const gender = screen.getByLabelText('Display Gender Results')
+        expect(gender).not.toBeChecked()
+        expect(gender).toBeEnabled()
+
+        await userEvent.click(limit)
+
+        expect(limit).toBeChecked()
+        expect(gender).toBeChecked()
+        expect(gender).toBeDisabled()
     })
 
     it('says when there are no youth results', async () => {

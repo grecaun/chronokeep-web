@@ -1,8 +1,8 @@
-import { Checkbox, FormControlLabel } from '@mui/material';
 import { YTPTableProps } from '../Interfaces/props';
 import { YTPTimeResult } from '../Interfaces/types';
 import { CSVLoader } from '../loaders/csv';
 import Loading from './Loading';
+import LabeledCheckbox from './LabeledCheckbox';
 import { Link } from 'react-router-dom';
 
 function YTPScoreTable(props: YTPTableProps) {
@@ -178,27 +178,21 @@ function YTPScoreTable(props: YTPTableProps) {
         <div>
             <div className="row container-lg md-max-width mx-auto p-0 my-2 justify-content-center">
                 <div className='col-md-6 d-flex justify-content-center'>
-                    <FormControlLabel
+                    <LabeledCheckbox
+                        id={`ytp-limit-${distance}`}
                         label='Limit Display to Completions & Top 3'
-                        control={
-                            <Checkbox
-                                checked={state.limit_display === true}
-                                onChange={handleChange}
-                                />
-                        }
-                    />
+                        checked={state.limit_display === true}
+                        onChange={handleChange}
+                        />
                 </div>
                 <div className='col-md-6 d-flex justify-content-center'>
-                    <FormControlLabel
+                    <LabeledCheckbox
+                        id={`ytp-gender-${distance}`}
                         label='Display Gender Results'
-                        control={
-                            <Checkbox
-                                checked={state.display_gender === true || state.limit_display===true}
-                                onChange={handleChangeGender}
-                                disabled={state.limit_display===true}
-                                />
-                        }
-                    />
+                        checked={state.display_gender === true || state.limit_display===true}
+                        onChange={handleChangeGender}
+                        disabled={state.limit_display===true}
+                        />
                 </div>
             </div>
             { showTitle &&
