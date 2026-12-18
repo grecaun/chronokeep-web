@@ -6,13 +6,18 @@ import { isNotRanked } from '../Parts/ResultType';
 import { MultiResultsLoader } from '../loaders/multi_results';
 import { Series, SeriesDistance, SeriesResult, TimeResult } from '../Interfaces/types';
 import SeriesResultsTable from '../Parts/SeriesResultsTable';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function SeriesPage() {
     const params = useParams();
     const { state } = MultiResultsLoader(params, 'results');
-    document.title = `Chronokeep - Results`
+    const pageSubTitle = 'Series Results'
+    useDocumentTitle(
+        state.error === true ? null
+        : state.loading === true ? `Chronokeep - Results`
+        : `Chronokeep - ${state.event!.name} - ${pageSubTitle}`
+    );
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         );
@@ -200,8 +205,6 @@ function SeriesPage() {
             })
         }
     })
-    const pageSubTitle = 'Series Results'
-    document.title = `Chronokeep - ${state.event!.name} - ${pageSubTitle}`
     return (
         <div>
             <div className="row container-lg lg-max-width mx-auto d-flex mt-4 mb-3 align-items-stretch">

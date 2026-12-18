@@ -8,13 +8,18 @@ import { ResultsLoader } from '../loaders/results';
 import { PageProps } from '../Interfaces/props';
 import YTPAwardsTable from '../Parts/YTPAwardsTable';
 import PNTFYouthTable from '../Parts/PNTFYouthTable';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function YTP(props: PageProps) {
     const params = useParams();
     const { state } = ResultsLoader(params, 'results');
-    document.title = `Chronokeep - Results`
+    const pageSubTitle = props.page === 'ytp-series' ? 'YTP Series' : props.page === 'pntf-youth' ? 'PNTF Youth Trail Championship Results' : 'PNTF Youth Trail Championship / YTP Race Awards'
+    useDocumentTitle(
+        state.error === true ? null
+        : state.loading === true ? `Chronokeep - Results`
+        : `Chronokeep - ${state.event!.name} - ${pageSubTitle}`
+    );
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         );
@@ -98,8 +103,6 @@ function YTP(props: PageProps) {
         })
     })
     distances = Object.keys(results)
-    const pageSubTitle = props.page === 'ytp-series' ? 'YTP Series' : props.page === 'pntf-youth' ? 'PNTF Youth Trail Championship Results' : 'PNTF Youth Trail Championship / YTP Race Awards'
-    document.title = `Chronokeep - ${state.event!.name} - ${pageSubTitle}`
     return (
         <div>
             <div className="row container-lg lg-max-width mx-auto d-flex mt-4 mb-3 align-items-stretch">

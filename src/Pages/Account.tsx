@@ -10,6 +10,7 @@ import { accessType, canUse, serviceNames, services } from '../Parts/access';
 import { Service, UserAccount } from '../Interfaces/types';
 import { useHeaderMenu } from '../Parts/headerMenuContext';
 import { useFeature } from '../Parts/features';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 // shows is true for an API the account can use and that's working. Remote is hidden when it isn't
 // working, such as on a test server where it isn't set up with the accounts API.
@@ -75,12 +76,11 @@ function Account() {
     const menu = available.length > 1 ? available : [];
     useHeaderMenu(menu.map(s => ({ path: `/account/${s.path}`, name: s.name, active: s.path === section })));
 
-    document.title = `Chronokeep - Account`
+    useDocumentTitle(state.error === true ? null : `Chronokeep - Account`);
     if (state.error === true && [401, 403].indexOf(state.status) !== -1) {
         return <Navigate to={'/login'} state={{ from: '/account' }} />
     }
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         )

@@ -2,13 +2,17 @@ import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { useParams } from 'react-router-dom';
 import { ResultsLoader } from '../loaders/results';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function Status() {
-    document.title = `Chronokeep - Status`
     const params = useParams();
     const { state } = ResultsLoader(params, 'status');
+    useDocumentTitle(
+        state.error === true ? null
+        : state.loading === true ? `Chronokeep - Status`
+        : `Chronokeep - ${state.year!.year} ${state.event!.name} Status`
+    );
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         );
@@ -19,7 +23,6 @@ function Status() {
         );
     }
     const distances = Object.keys(state.results)
-    document.title = `Chronokeep - ${state.year!.year} ${state.event!.name} Status`
     return (
         <div>
             { distances.length > 0 &&

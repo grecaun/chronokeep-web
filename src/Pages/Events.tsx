@@ -5,6 +5,7 @@ import Pagination from '../Parts/Pagination';
 import DateString from '../Parts/DateString';
 import { Event } from '../Interfaces/types';
 import { EventsLoader } from '../loaders/events';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 export const EVENTS_PER_PAGE = 15;
 
@@ -67,9 +68,8 @@ function EventList(props: { events: { ev: Event, timing: EventTiming }[] }) {
 function Events() {
     const state = EventsLoader();
     const [searchParams, setSearchParams] = useSearchParams();
-    document.title = `Chronokeep - Events`
+    useDocumentTitle(state.error === true ? null : `Chronokeep - Events`);
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         )

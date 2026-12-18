@@ -10,6 +10,7 @@ import { PersonLoader } from '../loaders/person';
 import { CertificateGenerator } from './Certificate';
 import PersonBackyard from '../Parts/PersonBackyard';
 import { distanceType } from '../Parts/DistanceType';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 const mapsRegex = new RegExp("^http(s)?:\\/\\/(www\\.)?(google\\.com\\/maps|caltopo\\.com\\/m)\\/");
 
@@ -22,9 +23,12 @@ function MapsFrame(link: string) {
 function Person() {
     const params = useParams();
     const state = PersonLoader(params);
-    document.title = `Chronokeep - Individual Results`
+    useDocumentTitle(
+        state.error === true ? null
+        : state.loading === true ? `Chronokeep - Individual Results`
+        : `Chronokeep - ${state.year.year.replace(/\D/g, "")} ${state.event.name} Results - ${state.person.first} ${state.person.last}`
+    );
     if (state.error === true) {
-        document.title = "Chronokeep - Error"
         return (
             <ErrorMsg status={state.status} message={state.message} />
         );
@@ -158,7 +162,6 @@ function Person() {
         state.person.gender = "Male"
     }
     const pretty_year = state.year.year.replace(/\D/g, "");
-    document.title = `Chronokeep - ${pretty_year} ${state.event.name} Results - ${state.person.first} ${state.person.last}`
     let ranking_gender = state.person.gender.toUpperCase();
     if (ranking_gender === "W"|| ranking_gender === "WOMAN") {
         ranking_gender = "Women"

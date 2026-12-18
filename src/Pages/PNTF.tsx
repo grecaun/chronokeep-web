@@ -7,13 +7,18 @@ import { TimeResult } from '../Interfaces/types';
 import PNTFResultsTable from '../Parts/PNTFResultsTable';
 import { PageProps } from '../Interfaces/props';
 import PNTFAwardsTable from '../Parts/PNTFAwardsTable';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function PNTF(props: PageProps) {
     const params = useParams();
     const { state } = ResultsLoader(params, 'results');
-    document.title = `Chronokeep - Results`
+    const pageSubTitle = props.page === 'pntf' ? 'PNTF Championship Rankings' : 'PNTF Championship Awards'
+    useDocumentTitle(
+        state.error === true ? null
+        : state.loading === true ? `Chronokeep - Results`
+        : `Chronokeep - ${state.event!.name} - ${pageSubTitle}`
+    );
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         );
@@ -225,8 +230,6 @@ function PNTF(props: PageProps) {
             }
         })
     })
-    const pageSubTitle = props.page === 'pntf' ? 'PNTF Championship Rankings' : 'PNTF Championship Awards'
-    document.title = `Chronokeep - ${state.event!.name} - ${pageSubTitle}`
     return (
         <div>
             <div className="row container-lg lg-max-width mx-auto d-flex mt-4 mb-3 align-items-stretch">

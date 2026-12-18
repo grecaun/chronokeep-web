@@ -1,10 +1,10 @@
 import { QRCode as QR } from 'react-qrcode-logo';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function NoCheckQRCode() {
     const href = window.location.href.slice(0, window.location.href.length - 3);
-    document.title = `Chronokeep - QRCode`
+    useDocumentTitle(`Chronokeep - QRCode`);
 
-    document.title = `Chronokeep - QRCode`;
     return (
         <div className="qr-holder">
             <div className="qr-buffer" />

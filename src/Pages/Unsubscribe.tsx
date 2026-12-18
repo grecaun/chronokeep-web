@@ -2,13 +2,13 @@ import { Link, useParams } from 'react-router-dom';
 import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { UnsubscribeLoader } from '../loaders/unsubscribe';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function Unsubscribe() {
     const params = useParams();
     const state = UnsubscribeLoader(params);
-    document.title = `Chronokeep - Unsubscribe`
+    useDocumentTitle(state.error === true ? null : `Chronokeep - Unsubscribe`);
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         )

@@ -22,6 +22,7 @@ import DoubleResultsTable from '../Parts/DoubleResultsTable';
 import { matchesSearch } from '../Parts/SearchMatch';
 import { isNotRanked } from '../Parts/ResultType';
 import { distanceType } from '../Parts/DistanceType';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 export const the_double: string = "The Double";
 
@@ -126,9 +127,12 @@ function Results() {
     const { state, setState, fresh } = ResultsLoader(params, 'results');
     // The distance tab the viewer has picked. None picked shows every distance.
     const [selectedDistance, setSelectedDistance] = useState<string | null>(null);
-    document.title = `Chronokeep - Results`
+    useDocumentTitle(
+        state.error === true ? null
+        : state.loading === true ? `Chronokeep - Results`
+        : `Chronokeep - ${state.event!.name} Results`
+    );
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         );
@@ -611,7 +615,6 @@ function Results() {
             ? "*Results are ranked based upon the Cumulative Time and not the Elapsed Time."
             : "*Results are ranked based upon the Elapsed Time and not the Cumulative Time.";
     }
-    document.title = `Chronokeep - ${state.event!.name} Results`
     return (
         <div>
             <div className="row container-lg lg-max-width mx-auto d-flex mt-4 mb-3 align-items-stretch">

@@ -9,6 +9,7 @@ import AddCheckin from "../Parts/AddCheckin";
 import { buildBibMap } from "../Parts/BibOwner";
 import { genderChoices } from "../Parts/genders";
 import LoadMore from "../Parts/LoadMore";
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 // how many participants are shown at first, and how many more each time the bottom is reached
 const PARTICIPANTS_SHOWN = 50;
@@ -28,12 +29,15 @@ function Checkin() {
         setShownCount(PARTICIPANTS_SHOWN);
     }
 
-    document.title = `Chronokeep - Check-in`    
+    useDocumentTitle(
+        state.error === true ? null
+        : state.loading === true ? `Chronokeep - Check-in`
+        : `Chronokeep - ${state.year!.year} ${state.event!.name} Check-in`
+    );
     if (state.error === true && [401, 403].indexOf(state.status) !== -1) {
         return <Navigate to={'/login'} />
     }
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         );
@@ -43,7 +47,6 @@ function Checkin() {
             <Loading />
         );
     }
-    document.title = `Chronokeep - ${state.year!.year} ${state.event!.name} Check-in`
     const distances = new Set<string>();
     const participants = state.participants.filter(part => state.search.length < 1
         || part.first.toLocaleLowerCase().indexOf(state.search) >=0

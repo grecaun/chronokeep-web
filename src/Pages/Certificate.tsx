@@ -5,11 +5,12 @@ import FormatTime from "../Parts/FormatTime";
 import DateString from "../Parts/DateString";
 import { snapdom } from "@zumer/snapdom";
 import { distanceType } from "../Parts/DistanceType";
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function Certificate() {
     const params = useParams();
     const state = PersonLoader(params);
-    document.title = `Finisher Certificate`;
+    useDocumentTitle(`Finisher Certificate`);
 
     const eventType = distanceType(state.event.type, state.results);
     let finish: TimeResult | null = null;

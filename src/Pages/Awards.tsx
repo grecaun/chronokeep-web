@@ -10,6 +10,7 @@ import { AwardsState } from '../Interfaces/states';
 import { ResultsLoader } from '../loaders/results';
 import { distanceType } from '../Parts/DistanceType';
 import { Segment } from '../Interfaces/types';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function pushHistory(state: AwardsState, setSearchParams: SetURLSearchParams): void {
     setSearchParams(params => {
@@ -94,9 +95,12 @@ export default function Awards() {
         pushHistory(awardsState, setSearchParams);
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [awardsState]);
-    document.title = `Chronokeep - Awards`
+    useDocumentTitle(
+        state.error === true ? null
+        : state.loading === true ? `Chronokeep - Awards`
+        : `Chronokeep - ${state.year?.year} ${state.event?.name} Awards`
+    );
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         );
@@ -114,7 +118,6 @@ export default function Awards() {
         slug: params.slug,
         year: state.year?.year
     }
-    document.title = `Chronokeep - ${state.year?.year} ${state.event?.name} Awards`
     return (
         <div>
             <div className="row container-lg lg-max-width mx-auto d-flex mt-4 mb-3 align-items-stretch">

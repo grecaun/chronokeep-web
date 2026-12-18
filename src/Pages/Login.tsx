@@ -5,10 +5,12 @@ import { authenticationService } from '../Auth/_services/authentication.service'
 import { LoginState } from '../Interfaces/states';
 import { ErrorWithStatus } from '../Interfaces/responses';
 import { Navigate, useLocation } from 'react-router-dom';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 // Login logs in to the accounts API. The one login works for results and remote.
 function Login() {
     const location = useLocation();
+    useDocumentTitle(`Chronokeep - Login`);
     const [state, setState] = useState<LoginState>({
         page: 'login',
         success: false,
@@ -18,7 +20,6 @@ function Login() {
         const from = (location.state as { from?: string } | null)?.from;
         return <Navigate to={from && from.startsWith('/') ? from : '/account'} />
     }
-    document.title = `Chronokeep - Login`
     return (
         <div className="mx-auto sm-max-width text-center container-md border border-light p-5 pt-4">
             <div className="text-center text-important display-5 m-0 mb-3 mt-2">Login</div>

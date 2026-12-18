@@ -5,13 +5,18 @@ import { useParams } from 'react-router-dom';
 import { ResultsLoader } from '../loaders/results';
 import { TeamResult, TimeResult } from '../Interfaces/types';
 import TeamResultsTable from '../Parts/TeamResultsTable';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function TeamResults() {
     const params = useParams();
     const { state } = ResultsLoader(params, 'results');
-    document.title = `Chronokeep - Results`
+    const pageSubTitle = 'Team Rankings'
+    useDocumentTitle(
+        state.error === true ? null
+        : state.loading === true ? `Chronokeep - Results`
+        : `Chronokeep - ${state.event!.name} - ${pageSubTitle}`
+    );
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         );
@@ -198,8 +203,6 @@ function TeamResults() {
             teamPlacements[distance].push(teamPoints[distance][team])
         })
     })
-    const pageSubTitle = 'Team Rankings'
-    document.title = `Chronokeep - ${state.event!.name} - ${pageSubTitle}`
     return (
         <div>
             <div className="row container-lg lg-max-width mx-auto d-flex mt-4 mb-3 align-items-stretch">

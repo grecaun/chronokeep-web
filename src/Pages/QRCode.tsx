@@ -4,14 +4,18 @@ import ErrorMsg from '../Parts/ErrorMsg';
 import { useParams } from 'react-router-dom';
 import { PageProps } from '../Interfaces/props';
 import { ResultsLoader } from '../loaders/results';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function QRCode(props: PageProps) {
     const params = useParams();
     const { state } = ResultsLoader(params, props.page, false);
     const href = window.location.href.slice(0, window.location.href.length - 3);
-    document.title = `Chronokeep - QRCode`
+    useDocumentTitle(
+        state.error === true ? null
+        : state.loading === true ? `Chronokeep - QRCode`
+        : `Chronokeep - ${params.year !== undefined ? `${state.year!.year} ${state.event!.name}` : state.event!.name} QRCode`
+    );
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         );
@@ -44,7 +48,6 @@ function QRCode(props: PageProps) {
     } else if (state.page === "series") {
         pageType = "Series Results"
     }
-    document.title = `Chronokeep - ${codeName} QRCode`;
     return (
         <div className="qr-holder">
             <div className="qr-buffer" />

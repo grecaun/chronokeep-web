@@ -6,13 +6,18 @@ import { isNotRanked } from '../Parts/ResultType';
 import { NorthBendDoubleResult } from '../Interfaces/types';
 import NorthBendDoubleResultsTable from '../Parts/NorthBendDoubleResultsTable';
 import { DoubleResultsLoader } from '../loaders/double_results';
+import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function NorthBendDoublePage() {
     const params = useParams();
     const { state } = DoubleResultsLoader(params, 'results');
-    document.title = `Chronokeep - Results`
+    const pageSubTitle = 'Results'
+    useDocumentTitle(
+        state.error === true ? null
+        : state.loading === true ? `Chronokeep - Results`
+        : `Chronokeep - ${state.selected_year!.display_name} - ${pageSubTitle}`
+    );
     if (state.error === true) {
-        document.title = `Chronokeep - Error`
         return (
             <ErrorMsg status={state.status} message={state.message} />
         );
@@ -88,8 +93,6 @@ function NorthBendDoublePage() {
         part.gender_ranking = genderRank.get(part.gender)!
         genderRank.set(part.gender, part.gender_ranking + 1)
     })
-    const pageSubTitle = 'Results'
-    document.title = `Chronokeep - ${state.selected_year!.display_name} - ${pageSubTitle}`
     return (
         <div>
             <div className="row container-lg lg-max-width mx-auto d-flex mt-4 mb-3 align-items-stretch">
