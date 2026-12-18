@@ -3,7 +3,6 @@ import { TimeResult } from "../Interfaces/types";
 import { PersonLoader } from "../loaders/person";
 import FormatTime from "../Parts/FormatTime";
 import DateString from "../Parts/DateString";
-import { snapdom } from "@zumer/snapdom";
 import { distanceType } from "../Parts/DistanceType";
 import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
@@ -52,7 +51,8 @@ export function CertificateGenerator(
         const certificate = document.getElementById("certificate");
         if (certificate !== null) {
             certificate.style.display = "block";
-            snapdom(certificate).then((result) =>{
+            // the image library is only fetched once someone asks for the picture
+            import("@zumer/snapdom").then(({ snapdom }) => snapdom(certificate)).then((result) =>{
                 result.download({ filename: 'finisher-certificate.png' }).catch(() => {});
             }).catch((err) => {
                 console.error(`unable to download image ${err}`);

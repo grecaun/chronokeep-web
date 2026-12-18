@@ -1,40 +1,44 @@
 import './style.css'
 
-import React from 'react'
+import React, { Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider, } from "react-router-dom";
 import { PrivateRoute } from './Auth/PrivateRoute';
-import QRCode from './Pages/QRCode';
-import Awards from './Pages/Awards';
-import Status from './Pages/Status';
-import Person from './Pages/Person';
-import Results from './Pages/Results';
-import Login from './Pages/Login';
-import Logout from './Pages/Logout';
-import Account from './Pages/Account';
-import Events from './Pages/Events';
 import Error from './Pages/Error';
 import DefaultPage from './Pages/DefaultPage';
-import Certificate, { CertificateNoAPI } from './Pages/Certificate';
-import Unsubscribe from './Pages/Unsubscribe';
-import Subscribe from './Pages/Subscribe';
-import Checkin from './Pages/Checkin';
-import PNTF from './Pages/PNTF';
-import YTP from './Pages/YTP';
-import SeriesPage from './Pages/Series';
-import TeamResults from './Pages/TeamResults';
-import DoublePage from './Pages/Double';
-import NoCheckQRCode from './Pages/NoCheckQRCode';
-import NorthBendDoublePage from './Pages/NorthBendDouble';
+import Loading from './Parts/Loading';
+import {
+  QRCode,
+  Awards,
+  Status,
+  Person,
+  Results,
+  Login,
+  Logout,
+  Account,
+  Events,
+  Certificate,
+  CertificateNoAPI,
+  Unsubscribe,
+  Subscribe,
+  Checkin,
+  PNTF,
+  YTP,
+  SeriesPage,
+  TeamResults,
+  DoublePage,
+  NoCheckQRCode,
+  NorthBendDoublePage,
+} from './lazyPages';
 
 const router = createBrowserRouter([
   {
     path: '/certificate/:slug/:year/:bib',
-    element: <Certificate />
+    element: <Suspense fallback={<Loading />}><Certificate /></Suspense>
   },
   {
     path: '/certificate/:name/:event/:time/:date',
-    element: <CertificateNoAPI />
+    element: <Suspense fallback={<Loading />}><CertificateNoAPI /></Suspense>
   },
   {
     element: <DefaultPage />,

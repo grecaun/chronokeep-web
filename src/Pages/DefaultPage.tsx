@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Header from "../Parts/Header";
 import Footer from "../Parts/Footer";
 import { LiveProvider } from "../Parts/LiveStatus";
 import { HeaderMenuProvider } from "../Parts/HeaderMenu";
+import Loading from "../Parts/Loading";
 
 function DefaultPage() {
     const location = useLocation();
@@ -12,7 +14,10 @@ function DefaultPage() {
             <HeaderMenuProvider>
                 <div>
                     <Header page={pageName} />
-                    <Outlet />
+                    {/* a page's file loads the first time it's visited */}
+                    <Suspense fallback={<Loading />}>
+                        <Outlet />
+                    </Suspense>
                     <Footer />
                 </div>
             </HeaderMenuProvider>

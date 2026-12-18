@@ -204,7 +204,8 @@ describe('Certificate page', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Generate Finisher Certificate' }))
 
-        expect(snapdom).toHaveBeenCalledWith(cert)
+        // the image library loads on the click
+        await vi.waitFor(() => expect(snapdom).toHaveBeenCalledWith(cert))
         await vi.waitFor(() => expect(download).toHaveBeenCalledWith({ filename: 'finisher-certificate.png' }))
         await vi.waitFor(() => expect(cert.style.display).toBe('none'))
     })
