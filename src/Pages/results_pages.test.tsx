@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useNavigate } from 'react-router-dom'
 import { makeTimeResult } from '../test/helpers'
@@ -120,7 +120,8 @@ describe('live updates', () => {
         renderAt('/results/test-race', '/results/:slug/:year?', <LiveProvider><Results /></LiveProvider>)
 
         await screen.findByText('Test Race Results')
-        expect(screen.getByText('Results update automatically')).toBeInTheDocument()
+        // the badge turns on in an effect once the page has drawn
+        expect(await screen.findByText('Results update automatically')).toBeInTheDocument()
     })
 
     it('lists the latest results from the live badge, newest first', async () => {
@@ -129,7 +130,7 @@ describe('live updates', () => {
         renderAt('/results/test-race', '/results/:slug/:year?', <LiveProvider><Results /></LiveProvider>)
         await screen.findByText('Test Race Results')
 
-        fireEvent.click(screen.getByRole('button', { name: /Live/ }))
+        fireEvent.click(await screen.findByRole('button', { name: /Live/ }))
         const latest = () => within(screen.getByRole('list', { name: 'Latest results' })).getAllByRole('link').map(link => link.textContent)
         expect(latest()).toEqual(['Ann Early'])
         expect(within(screen.getByRole('list', { name: 'Latest results' })).getByText('1m ago')).toBeInTheDocument()
@@ -146,6 +147,8 @@ describe('live updates', () => {
         renderAt('/results/test-race', '/results/:slug/:year?', <LiveProvider><Results /></LiveProvider>)
 
         await screen.findByText('Test Race Results')
+        // let the effect that would turn the badge on run before checking it stayed off
+        await act(async () => {})
         expect(screen.queryByText('Results update automatically')).not.toBeInTheDocument()
     })
 

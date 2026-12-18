@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LiveContext } from './liveContext';
 import { RecentChange, timeAgo } from './recentChanges';
@@ -25,6 +25,8 @@ export function LiveProvider(props: { children: ReactNode }) {
         return () => { setWatchers(count => count - 1); };
     }, []);
     const setRecent = useCallback((list: RecentChange[] | null) => { setRecentState(list); }, []);
+    // the same value every render, so pages watching don't stop and start again each time this draws
+    const context = useMemo(() => ({ watch, setRecent }), [watch, setRecent]);
 
     // keep "2m ago" current while the list is open
     useEffect(() => {
@@ -59,7 +61,7 @@ export function LiveProvider(props: { children: ReactNode }) {
     );
 
     return (
-        <LiveContext.Provider value={{ watch, setRecent }}>
+        <LiveContext.Provider value={context}>
             {props.children}
             { live &&
                 <div className="live-status">

@@ -185,7 +185,7 @@ function Person() {
     if (state.event.cert_name.length > 0) {
         event = `${pretty_year} ${state.event.cert_name} ${state.person.distance}`;
     }
-    const Certificate: JSX.Element | null = finish !== null ? CertificateGenerator(
+    const Certificate: React.JSX.Element | null = finish !== null ? CertificateGenerator(
         `${state.person.first} ${state.person.last}`,
         event,
         FormatTime(finish.chip_seconds, 0, finish, true, true),
