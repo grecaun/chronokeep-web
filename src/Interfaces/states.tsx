@@ -87,6 +87,8 @@ export interface ResultsState extends BaseState {
     years: EventYear[]
     year: EventYear | null
     results: { [index: string]: TimeResult[] }
+    // people marked finished in time based races, kept apart since these are never shown
+    finished: TimeResult[]
     search: string
     sort_by: number
     selected: SortByItem

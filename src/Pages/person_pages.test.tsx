@@ -126,6 +126,30 @@ describe('Person page', () => {
         expect(screen.queryByRole('button', { name: 'Generate Finisher Certificate' })).not.toBeInTheDocument()
     })
 
+    it('shows the pace of a time based race when the lap length is known', async () => {
+        const lap = (n: number, chip: number) => makeTimeResult({ segment: `${n} Miles - Lap ${n}`, occurence: n, finish: true, chip_seconds: chip, seconds: chip })
+        renderPerson(personResponse([lap(1, 600), lap(2, 1300)], {
+            event: makeEvent({ type: 'time' }),
+            distance: { name: '12 Hour', certification: '', distance_value: 1, distance_unit: 'mi' },
+        }))
+
+        expect(await screen.findByText('Overall Pace')).toBeInTheDocument()
+        expect(valueUnder('Overall Pace')).toBe('10:50 / mi')
+        expect(screen.getByText('6:43 / km')).toBeInTheDocument()
+        expect(screen.getByText('10:00 / mi')).toBeInTheDocument()
+        expect(screen.getByText('11:40 / mi')).toBeInTheDocument()
+    })
+
+    it("never shows the DNF of someone marked finished in a time based race", async () => {
+        const lap = makeTimeResult({ segment: 'Lap 1', occurence: 1, finish: true, chip_seconds: 600, seconds: 600 })
+        const done = makeTimeResult({ segment: 'DNF', location: 'DNF', occurence: 0, finish: false, seconds: 1000000, type: 30 })
+        renderPerson(personResponse([lap, done], { event: makeEvent({ type: 'time' }) }))
+
+        expect(await screen.findByText('Lap Times')).toBeInTheDocument()
+        expect(screen.queryByText(/DNF/)).not.toBeInTheDocument()
+        expect(screen.getAllByRole('row')).toHaveLength(3)
+    })
+
     it('shows a time based runner in a mixed event their laps', async () => {
         const lap = (n: number, chip: number) => makeTimeResult({ segment: 'Lap', occurence: n, finish: true, chip_seconds: chip, seconds: chip, distance_type: 'time' })
         renderPerson(personResponse([lap(1, 600), lap(2, 1300)], { event: makeEvent({ type: 'mixed' }) }))

@@ -43,7 +43,8 @@ describe('PersonTime', () => {
         renderTimes([
             makeTimeResult({ segment: 'Finish', occurence: 1, chip_seconds: 300, chip_milliseconds: 800 }),
             makeTimeResult({ segment: 'Finish', occurence: 2, chip_seconds: 610, chip_milliseconds: 200 }),
-            makeTimeResult({ segment: 'Turnaround', occurence: 3, chip_seconds: 900, chip_milliseconds: 500 }),
+            makeTimeResult({ segment: 'Turnaround', occurence: 3, chip_seconds: 900, chip_milliseconds: 500, finish: false }),
+            makeTimeResult({ segment: 'Finish', occurence: 3, chip_seconds: 1210, chip_milliseconds: 200 }),
         ])
 
         const rows = screen.getAllByRole('row').slice(2)
@@ -52,8 +53,21 @@ describe('PersonTime', () => {
             ['Lap 1', '05:00.8', '05:00.8'],
             // 610.2 - 300.8 borrows a second: 309.4
             ['Lap 2', '05:09.4', '10:10.2'],
-            ['Turnaround', '04:50.3', '15:00.5'],
+            ['Turnaround', '', '15:00.5'],
+            // from the lap before, not the turnaround
+            ['Lap 3', '10:00.0', '20:10.2'],
         ])
+    })
+
+    it('shows the pace of each lap when their length is known', () => {
+        render(<PersonTime gender="" lapMeters={1609.344} paceUnit="mi" results={[
+            makeTimeResult({ segment: 'Finish', occurence: 1, chip_seconds: 500 }),
+            makeTimeResult({ segment: 'Turnaround', occurence: 1, chip_seconds: 800, finish: false }),
+            // a long rest
+            makeTimeResult({ segment: 'Finish', occurence: 2, chip_seconds: 4865, chip_milliseconds: 500 }),
+        ]} />)
+        const cells = screen.getAllByRole('row').slice(2).map(row => within(row).getAllByRole('cell').map(c => c.textContent))
+        expect(cells.map(row => row[2])).toEqual(['8:20 / mi', '', '72:45 / mi'])
     })
 })
 

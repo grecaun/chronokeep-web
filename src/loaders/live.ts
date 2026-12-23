@@ -41,7 +41,8 @@ export function readTime(localTime: string | undefined | null): number | null {
 /**
  * Whether a race might be live, from the results a page has: someone is still out on the
  * course (they have no finish and aren't marked DNF or DNS), and a read (other than a DNF
- * or DNS) happened within LIVE_WINDOW of `now`.
+ * or DNS) happened within LIVE_WINDOW of `now`. Every lap is a finish in races of laps, so
+ * those don't mean someone's done.
  */
 export function mightBeLive(results: TimeResult[], now: number = Date.now()): boolean {
     const done = new Set<string>();
@@ -49,7 +50,8 @@ export function mightBeLive(results: TimeResult[], now: number = Date.now()): bo
     let recentRead = false;
     for (const result of results) {
         seen.add(result.person_id);
-        if (result.finish || isDnfOrDns(result)) {
+        const lap = "time" === result.distance_type || "backyardultra" === result.distance_type;
+        if ((result.finish && lap === false) || isDnfOrDns(result)) {
             done.add(result.person_id);
         }
         if (!isDnfOrDns(result)) {

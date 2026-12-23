@@ -1,11 +1,14 @@
 import { Component } from 'react';
 import FormatTime from './FormatTime';
+import { paceOver } from './pace';
 import { PersonResultsProps } from '../Interfaces/props';
 import { TimeResult } from '../Interfaces/types';
 
 class PersonBackyard extends Component<PersonResultsProps> {
     render() {
         const results = this.props.results;
+        const lapMeters = this.props.lapMeters ?? 0;
+        const paceUnit = this.props.paceUnit ?? "mi";
         let last: TimeResult | null = null;
         if (results.length > 0) {
             return (
@@ -20,6 +23,7 @@ class PersonBackyard extends Component<PersonResultsProps> {
                                 <th>Elapsed Time</th>
                                 <th>Cumulative Time</th>
                                 <th>Loop Time</th>
+                                { lapMeters > 0 && <th className="overflow-hidden-sm">Pace</th> }
                             </tr>
                         </thead>
                         <tbody>
@@ -48,6 +52,7 @@ class PersonBackyard extends Component<PersonResultsProps> {
                                     <td>{FormatTime(res.seconds, res.milliseconds, res)}</td>
                                     <td>{FormatTime(res.chip_seconds, res.chip_milliseconds, res)}</td>
                                     <td>{res.occurence % 2 === 1 && FormatTime(seconds, milliseconds, res)}</td>
+                                    { lapMeters > 0 && <td className="overflow-hidden-sm text-nowrap">{res.occurence % 2 === 1 && paceOver(seconds + milliseconds / 1000, lapMeters, paceUnit)}</td> }
                                 </tr>
                             );
                         })

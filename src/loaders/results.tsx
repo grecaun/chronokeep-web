@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RankingType } from "../Interfaces/types";
 import { mightBeLive, useLiveUpdates } from "./live";
 import { recentChanges } from "../Parts/recentChanges";
+import { splitFinishedEntries } from "../Parts/ResultType";
 import { useFreshResults } from "./freshResults";
 
 /** Fetches an event year's results, returning the parts of the page state they fill in. */
@@ -33,7 +34,9 @@ async function fetchResults(slug: string | undefined, year: string | undefined):
                 update.count = dta.count
                 update.event = dta.event
                 update.years = dta.years
-                update.results = dta.results
+                const { shown, finished } = splitFinishedEntries(dta.results, dta.event.type)
+                update.results = shown
+                update.finished = finished
                 update.year = dta.event_year
                 update.participants = dta.participants.filter(i => i.first.length + i.last.length > 0)
                 update.default_ranking_type = RankingType.Gun
@@ -74,6 +77,7 @@ export function ResultsLoader(params: Params<string>, page: string, watchLive = 
         years: [],
         year: null,
         results: {},
+        finished: [],
         status: 0,
         loading: true,
         error: false,
@@ -128,7 +132,7 @@ export function ResultsLoader(params: Params<string>, page: string, watchLive = 
         }).catch(() => {});
     };
     const live = watchLive && !state.loading && !state.error && state.year !== null
-        && mightBeLive(Object.values(state.results).flat());
+        && mightBeLive([...Object.values(state.results).flat(), ...state.finished]);
     // the latest reads, listed under the live badge
     const slug = state.event?.slug ?? params.slug ?? '';
     const year = state.year?.year ?? params.year ?? '';

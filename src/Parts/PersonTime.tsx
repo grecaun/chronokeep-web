@@ -1,11 +1,14 @@
 import { Component } from 'react';
 import FormatTime from './FormatTime';
+import { paceOver } from './pace';
 import { PersonResultsProps } from '../Interfaces/props';
 import { TimeResult } from '../Interfaces/types';
 
 class PersonTime extends Component<PersonResultsProps> {
     render() {
         const results = this.props.results;
+        const lapMeters = this.props.lapMeters ?? 0;
+        const paceUnit = this.props.paceUnit ?? "mi";
         let last: TimeResult | null = null;
         if (results.length > 0) {
             return (
@@ -18,7 +21,8 @@ class PersonTime extends Component<PersonResultsProps> {
                             <tr>
                                 <th></th>
                                 <th>Lap Time</th>
-                                <th>Total Time</th>
+                                { lapMeters > 0 && <th>Pace</th> }
+                                <th className="overflow-hidden-sm">Total Time</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -38,12 +42,17 @@ class PersonTime extends Component<PersonResultsProps> {
                                     seconds -= 1
                                 }
                             }
-                            last = res
+                            // a lap is from the one before it, not from a read partway through
+                            const lap = res.finish === true
+                            if (lap === true) {
+                                last = res
+                            }
                             return(
                                 <tr key={`segment${index}`}>
                                     <td>{segName}</td>
-                                    <td>{FormatTime(seconds, milliseconds, res)}</td>
-                                    <td>{FormatTime(res.chip_seconds, res.chip_milliseconds, res)}</td>
+                                    <td>{lap === true && FormatTime(seconds, milliseconds, res)}</td>
+                                    { lapMeters > 0 && <td className="text-nowrap">{lap === true && paceOver(seconds + milliseconds / 1000, lapMeters, paceUnit)}</td> }
+                                    <td className="overflow-hidden-sm">{FormatTime(res.chip_seconds, res.chip_milliseconds, res)}</td>
                                 </tr>
                             );
                         })

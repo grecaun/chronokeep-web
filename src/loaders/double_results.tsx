@@ -3,6 +3,7 @@ import { DoubleResultsState } from "../Interfaces/states";
 import { ErrorResponse, GetResultsResponse } from "../Interfaces/responses";
 import { useEffect, useState } from "react";
 import { DoubleYear } from "../Interfaces/types";
+import { splitFinishedEntries } from "../Parts/ResultType";
 
 export function DoubleResultsLoader(params: Params<string>, page: string): { state: DoubleResultsState, setState: React.Dispatch<React.SetStateAction<DoubleResultsState>> } {
     const [state, setState] = useState<DoubleResultsState>({
@@ -76,13 +77,14 @@ export function DoubleResultsLoader(params: Params<string>, page: string): { sta
                         .then(data => {
                             if (Object.prototype.hasOwnProperty.call(data, 'event')) {
                                 const dta = data as GetResultsResponse
+                                const { shown } = splitFinishedEntries(dta.results, dta.event.type)
                                 if (distance.length > 0) {
-                                    if (dta.results[distance]) {
-                                        results[distance] = dta.results[distance];
+                                    if (shown[distance]) {
+                                        results[distance] = shown[distance];
                                     }
                                 } else {
-                                    Object.keys(dta.results).forEach((key) => {
-                                        results[key] = dta.results[key];
+                                    Object.keys(shown).forEach((key) => {
+                                        results[key] = shown[key];
                                     });
                                 }
                             } else {

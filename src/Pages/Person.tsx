@@ -11,6 +11,9 @@ import { CertificateGenerator } from './Certificate';
 import PersonBackyard from '../Parts/PersonBackyard';
 import PersonCourse from '../Parts/PersonCourse';
 import { distanceType } from '../Parts/DistanceType';
+import { isFinishedEntry } from '../Parts/ResultType';
+import { unitMeters } from '../Parts/course';
+import { paceOver } from '../Parts/pace';
 import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 function Person() {
@@ -37,7 +40,10 @@ function Person() {
     let start: TimeResult | null = null
     let finish: TimeResult | null = null
     for (const res of state.results) {
-        if (res.segment.trim() === "Start") {
+        if (isFinishedEntry(res, eventType)) {
+            // only the course uses it, to stop estimating where they are
+            continue
+        } else if (res.segment.trim() === "Start") {
             start = res
         } else if (res.finish && (eventType.length < 1 || eventType === "distance")) {
             finish = res
@@ -106,6 +112,15 @@ function Person() {
         finishPaceStr = FormatPace(finishPace)
         finishAltPaceStr = FormatAltPace(finishPace, finishSegment.distance_unit)
     }
+
+    // Paces for races of laps, where the distance is how long a lap is. Older uploads only have it on the finish.
+    const known = (state.cert_distance?.distance_value ?? 0) > 0 && unitMeters(state.cert_distance?.distance_unit ?? "") > 0;
+    const lapUnit = (known === true ? state.cert_distance?.distance_unit : finishSegment?.distance_unit) ?? "";
+    const lapMeters = ((known === true ? state.cert_distance?.distance_value : finishSegment?.distance_value) ?? 0) * unitMeters(lapUnit);
+    const paceUnit = lapUnit === "km" || lapUnit === "m" ? "km" : "mi";
+    const laps = results.filter(res => res.finish === true).length;
+    const lapsPace = eventType === "time" && finish !== null ? paceOver(finish.chip_seconds, laps * lapMeters, paceUnit) : "";
+    const lapsAltPace = eventType === "time" && finish !== null ? paceOver(finish.chip_seconds, laps * lapMeters, paceUnit === "km" ? "mi" : "km") : "";
 
     // Difference between paces. Runners usually slow down so this will be a positive value,
     // if they make a negative split then this will be negative.
@@ -210,7 +225,7 @@ function Person() {
                 <div className="col-lg-8 p-4">
                     <div className="row d-flex justify-content-center align-items-center gx-4 gy-3 mb-4">
                         { eventType !== 'backyardultra' &&
-                        <div className="col-sm-8 text-center">
+                        <div className={`${lapsPace.length > 0 ? "col-sm-12" : "col-sm-8"} text-center`}>
                             <div className="h2 border-bottom">Time</div>
                             <div className="h2">{FormatTime(finish.chip_seconds, finish.chip_milliseconds, finish, true)}</div>
                         </div>
@@ -224,9 +239,16 @@ function Person() {
                         </div>
                         }
                         { eventType === 'time' &&
-                            <div className="col-sm-4 text-center">
+                            <div className={`${lapsPace.length > 0 ? "col-sm-6 align-self-start" : "col-sm-4"} text-center`}>
                             <div className="h4 border-bottom">Completed</div>
                             <div className="h5">{finish.segment}</div>
+                            </div>
+                        }
+                        { lapsPace.length > 0 &&
+                            <div className="col-sm-6 text-center">
+                            <div className="h4 border-bottom">Overall Pace</div>
+                            <div className="h5">{lapsPace}</div>
+                            <div className="h5">{lapsAltPace}</div>
                             </div>
                         }
                     </div>
@@ -336,10 +358,10 @@ function Person() {
                 />
             }
             {eventType === "time" &&
-                <PersonTime results={results} gender={state.person.gender} />
+                <PersonTime results={results} gender={state.person.gender} lapMeters={lapMeters} paceUnit={paceUnit} />
             }
             {eventType === "backyardultra" &&
-                <PersonBackyard results={results} gender={state.person.gender} />
+                <PersonBackyard results={results} gender={state.person.gender} lapMeters={lapMeters} paceUnit={paceUnit} />
             }
             {eventType !== "time" && eventType !== "backyardultra" &&
                 <PersonDistance results={results} gender={state.person.gender} />

@@ -4,6 +4,10 @@ import { SetURLSearchParams } from "react-router-dom";
 export interface PersonResultsProps {
     results: TimeResult[],
     gender: string
+    // how long each lap is, for races of laps, or 0 when it isn't known
+    lapMeters?: number
+    // the unit to show paces in
+    paceUnit?: "mi" | "km"
 }
 
 export interface AccountInfoProps {

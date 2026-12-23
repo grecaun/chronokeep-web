@@ -44,6 +44,13 @@ describe('mightBeLive', () => {
         expect(mightBeLive([read('1', 2), read('1', 1, { finish: true })], now)).toBe(false)
     })
 
+    it("is live between laps, until someone's marked finished", () => {
+        const laps = ['time', 'backyardultra'].map(distance_type => read('1', 1, { finish: true, distance_type }))
+        expect(mightBeLive([laps[0]], now)).toBe(true)
+        expect(mightBeLive([laps[1]], now)).toBe(true)
+        expect(mightBeLive([laps[0], read('1', 1, { type: 30, distance_type: 'time' })], now)).toBe(false)
+    })
+
     it("counts any runner's recent read, but not a DNF or DNS entry", () => {
         // runner 1 finished just now, runner 2 is still out from earlier
         expect(mightBeLive([read('1', 0.1, { finish: true }), read('2', 8)], now)).toBe(true)

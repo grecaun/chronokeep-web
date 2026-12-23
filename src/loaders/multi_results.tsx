@@ -3,6 +3,7 @@ import { SeriesResultsState } from "../Interfaces/states";
 import { ErrorResponse, GetMultiResultsResponse } from "../Interfaces/responses";
 import { useEffect, useState } from "react";
 import { SeriesYear } from "../Interfaces/types";
+import { splitFinishedEntries } from "../Parts/ResultType";
 
 export function MultiResultsLoader(params: Params<string>, page: string): { state: SeriesResultsState, setState: React.Dispatch<React.SetStateAction<SeriesResultsState>> } {
     const [state, setState] = useState<SeriesResultsState>({
@@ -80,7 +81,10 @@ export function MultiResultsLoader(params: Params<string>, page: string): { stat
                         if (Object.prototype.hasOwnProperty.call(data, 'event')) {
                             const dta = data as GetMultiResultsResponse
                             update.event = dta.event
-                            update.results = dta.results
+                            update.results = {}
+                            for (const year of Object.keys(dta.results)) {
+                                update.results[year] = splitFinishedEntries(dta.results[year], dta.event.type).shown
+                            }
                         } else {
                             const err = data as ErrorResponse
                             update.error = true
