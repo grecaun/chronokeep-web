@@ -162,7 +162,7 @@ class BackyardResultsTable extends Component<ResultsTableProps> {
                                         }
                                         let grankStr = result.gender_ranking.toString()
                                         if (result.gender_ranking < 1) {
-                                            arankStr = "";
+                                            grankStr = "";
                                         }
                                         // If not a finish time
                                         if (result.ranking < 1) {

@@ -72,6 +72,15 @@ describe('Person page', () => {
         expect(screen.getByRole('button', { name: 'Generate Finisher Certificate' })).toBeInTheDocument()
     })
 
+    it("doesn't offer a certificate or show a pace for someone who didn't finish", async () => {
+        renderPerson(personResponse([start, { ...finish, type: 30, seconds: 1000000, chip_seconds: 1000000, ranking: -1 }]))
+
+        expect(await screen.findByText('Female - 33')).toBeInTheDocument()
+        expect(screen.getByText('DNF')).toBeInTheDocument()
+        expect(screen.queryByText('Generate Finisher Certificate')).not.toBeInTheDocument()
+        expect(screen.queryByText('Pace')).not.toBeInTheDocument()
+    })
+
     it('shows the clock time when it differs from the chip time', async () => {
         renderPerson(personResponse([start, finish]))
         await screen.findByText('Female - 33')

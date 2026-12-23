@@ -21,6 +21,7 @@ import DoubleResultsTable from '../Parts/DoubleResultsTable';
 import { matchesSearch } from '../Parts/SearchMatch';
 import { isNotRanked } from '../Parts/ResultType';
 import { distanceType } from '../Parts/DistanceType';
+import { isDnfOrDns } from '../loaders/live';
 import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
 export const the_double: string = "The Double";
@@ -536,7 +537,7 @@ function Results() {
             if (result.seconds !== result.chip_seconds || result.milliseconds !== result.chip_milliseconds) {
                 one_time = false;
             }
-            // only store finish results in The Double
+            // only store finish results in The Double, and people who are anonymous aren't shown
             if (result.division.toLowerCase() === "the-double"
                 || result.division.toLowerCase() === "the double"
             ) {
@@ -545,7 +546,7 @@ function Results() {
                 } else if (double_distances.length < 2 && double_distances[0] !== dist) {
                     double_distances.push(dist);
                 }
-                if (result.finish === true) {
+                if (result.finish === true && !isDnfOrDns(result) && !isNotRanked(result) && result.anonymous === false) {
                     double_results.push({
                         person_id: result.person_id,
                         bib: result.bib,

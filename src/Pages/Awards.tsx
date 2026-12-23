@@ -78,13 +78,22 @@ function handleGrandMastersChange(
     });
 }
 
+// Gets how many awards the address asks for, or 3 if it doesn't have a number we can use.
+function awardCount(value: string | null): number {
+    const output = Number(value);
+    if (value === null || value.trim().length < 1 || !Number.isInteger(output) || output < 0) {
+        return 3;
+    }
+    return output;
+}
+
 export default function Awards() {
     const [searchParams, setSearchParams] = useSearchParams();
     const params = useParams();
     const { state } = ResultsLoader(params, 'awards');
     const [awardsState, setAwardsState] = useState<AwardsState>({
-        numAG: searchParams.get("ag") === null ? 3 : Number(searchParams.get("ag")) < 0 ? 3 : Number(searchParams.get("ag")),
-        numOV: searchParams.get("ov") === null ? 3 : Number(searchParams.get("ov")) < 0 ? 3 : Number(searchParams.get("ov")),
+        numAG: awardCount(searchParams.get("ag")),
+        numOV: awardCount(searchParams.get("ov")),
         overallInc: (searchParams.get("inc")) !== "false",
         grandMasters: (searchParams.get("gmas")) === "true",
         masters: (searchParams.get("mas")) === "true"

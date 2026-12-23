@@ -12,6 +12,7 @@ import PersonBackyard from '../Parts/PersonBackyard';
 import PersonCourse from '../Parts/PersonCourse';
 import { distanceType } from '../Parts/DistanceType';
 import { isFinishedEntry } from '../Parts/ResultType';
+import { isDnfOrDns } from '../loaders/live';
 import { unitMeters } from '../Parts/course';
 import { paceOver } from '../Parts/pace';
 import { useDocumentTitle } from '../Parts/useDocumentTitle';
@@ -107,7 +108,8 @@ function Person() {
     // finish pace
     let finishPaceStr = "";
     let finishAltPaceStr = "";
-    if (finish != null && finishSegment != null) {
+    // someone who didn't finish has no pace
+    if (finish != null && finishSegment != null && !isDnfOrDns(finish)) {
         const finishPace = Math.floor(finish.chip_seconds / finishSegment.distance_value)
         finishPaceStr = FormatPace(finishPace)
         finishAltPaceStr = FormatAltPace(finishPace, finishSegment.distance_unit)
@@ -193,7 +195,7 @@ function Person() {
     if (state.event.cert_name.length > 0) {
         event = `${pretty_year} ${state.event.cert_name} ${state.person.distance}`;
     }
-    const Certificate: React.JSX.Element | null = finish !== null ? CertificateGenerator(
+    const Certificate: React.JSX.Element | null = finish !== null && !isDnfOrDns(finish) ? CertificateGenerator(
         `${state.person.first} ${state.person.last}`,
         event,
         FormatTime(finish.chip_seconds, 0, finish, true, true),

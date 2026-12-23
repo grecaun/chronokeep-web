@@ -78,13 +78,13 @@ class DoubleResultsTable extends Component<DoubleResultsTableProps> {
             if (rank_by_chip) {
                 let a_seconds = a.chip_seconds_one + a.chip_seconds_two;
                 let a_milliseconds = a.chip_milliseconds_one + a.chip_milliseconds_two;
-                if (a_milliseconds > 1000) {
+                if (a_milliseconds >= 1000) {
                     a_seconds += 1;
                     a_milliseconds -= 1000;
                 }
                 let b_seconds = b.chip_seconds_one + b.chip_seconds_two;
                 let b_milliseconds = b.chip_milliseconds_one + b.chip_milliseconds_two;
-                if (b_milliseconds > 1000) {
+                if (b_milliseconds >= 1000) {
                     b_seconds += 1;
                     b_milliseconds -= 1000;
                 }
@@ -95,13 +95,13 @@ class DoubleResultsTable extends Component<DoubleResultsTableProps> {
             } else {
                 let a_seconds = a.seconds_one + a.seconds_two;
                 let a_milliseconds = a.milliseconds_one + a.milliseconds_two;
-                if (a_milliseconds > 1000) {
+                if (a_milliseconds >= 1000) {
                     a_seconds += 1;
                     a_milliseconds -= 1000;
                 }
                 let b_seconds = b.seconds_one + b.seconds_two;
                 let b_milliseconds = b.milliseconds_one + b.milliseconds_two;
-                if (b_milliseconds > 1000) {
+                if (b_milliseconds >= 1000) {
                     b_seconds += 1;
                     b_milliseconds -= 1000;
                 }
@@ -249,13 +249,13 @@ class DoubleResultsTable extends Component<DoubleResultsTableProps> {
                                         if (result.seconds_one > 0 && result.seconds_two > 0) {
                                             seconds = result.seconds_one + result.seconds_two;
                                             milliseconds = result.milliseconds_one + result.milliseconds_two;
-                                            if (milliseconds > 1000) {
+                                            if (milliseconds >= 1000) {
                                                 seconds += 1;
                                                 milliseconds -= 1000;
                                             }
                                             chip_seconds = result.chip_seconds_one + result.chip_seconds_two;
                                             chip_milliseconds = result.chip_milliseconds_one + result.chip_milliseconds_two;
-                                            if (chip_milliseconds > 1000) {
+                                            if (chip_milliseconds >= 1000) {
                                                 chip_seconds += 1;
                                                 chip_milliseconds -= 1000;
                                             }

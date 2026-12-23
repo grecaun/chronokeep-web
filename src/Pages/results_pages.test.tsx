@@ -1223,3 +1223,80 @@ describe('bug fixes', () => {
         expect(screen.queryByText('Non-Binary Overall')).not.toBeInTheDocument()
     })
 })
+
+describe('more bug fixes', () => {
+    const inBoth = (first: string, half: Partial<TimeResult>, full: Partial<TimeResult>) => ({
+        half: makeTimeResult({ first, last: 'Double', bib: first, person_id: first, division: 'The Double', distance: 'Half', ...half }),
+        full: makeTimeResult({ first, last: 'Double', bib: first, person_id: first, division: 'the-double', distance: 'Full', ...full }),
+    })
+
+    function renderDouble(people: ReturnType<typeof inBoth>[]) {
+        renderResults(makeResultsResponse({ 'Half': people.map(x => x.half), 'Full': people.map(x => x.full) }))
+    }
+
+    async function doubleRows() {
+        await screen.findByText('Test Race Results')
+        return tableRows(within(document.getElementById('The Double')!).getByRole('table'))
+    }
+
+    it('adds the thousandths of The Double up to a whole second', async () => {
+        const half = { seconds: 100, milliseconds: 500, chip_seconds: 100, chip_milliseconds: 500 }
+        const full = { seconds: 200, milliseconds: 500, chip_seconds: 200, chip_milliseconds: 500 }
+        renderDouble([inBoth('Ann', half, full)])
+
+        expect((await doubleRows())[0][9]).toBe('05:01.0')
+    })
+
+    it("doesn't give someone who dropped out of one race a place in The Double", async () => {
+        renderDouble([
+            inBoth('Ann', { seconds: 100, chip_seconds: 100 }, { seconds: 1000000, chip_seconds: 1000000, type: 30 }),
+            inBoth('Bea', { seconds: 200, chip_seconds: 200 }, { seconds: 300, chip_seconds: 300 }),
+        ])
+
+        const rows = await doubleRows()
+        expect(rows.map(row => [row[0], row[1], row[9]])).toEqual([['1', 'Bea Double', '08:20.0'], ['', 'Ann Double', '']])
+    })
+
+    it("doesn't show people who are anonymous in The Double", async () => {
+        renderDouble([
+            inBoth('Ann', { seconds: 100, chip_seconds: 100, anonymous: true }, { seconds: 200, chip_seconds: 200, anonymous: true }),
+            inBoth('Bea', { seconds: 200, chip_seconds: 200 }, { seconds: 300, chip_seconds: 300 }),
+        ])
+
+        expect((await doubleRows()).map(row => row[1])).toEqual(['Bea Double'])
+    })
+
+    it("shows a team's anonymous members by bib", async () => {
+        const member = (bib: string, gender: string, anonymous: boolean) => makeTimeResult({ bib, person_id: bib, first: `Runner${bib}`, last: 'Team', gender, ranking: Number(bib), division: 'Team A', seconds: 100, anonymous })
+        routeFetch({ '/results': makeResultsResponse({ '5K': [member('1', 'F', true), member('2', 'F', false), member('3', 'M', true), member('4', 'M', false)] }) })
+        renderAt('/team-results/test-race', '/team-results/:slug/:year?', <TeamResults />)
+
+        const row = tableRows(await screen.findByRole('table'))[0]
+        expect(row[3]).toContain('Bib 1 - 1')
+        expect(row[4]).toContain('Runner2 Team - 2')
+        expect(row[5]).toContain('Bib 3 - 3')
+        expect(screen.queryByText(/Runner1/)).not.toBeInTheDocument()
+    })
+
+    it.each(['abc', '2.5', '-1', ''])('uses three awards when the address asks for "%s"', async count => {
+        routeFetch({ '/results': makeResultsResponse({ '5K': ['1', '2', '3', '4'].map(bib => makeTimeResult({ bib, person_id: bib, first: `Runner${bib}`, last: 'Fast', ranking: Number(bib) })) }) })
+        renderAt(`/awards/test-race?ov=${count}&ag=${count}`, '/awards/:slug/:year?', <Awards />)
+
+        await screen.findByText('2020 Test Race Awards')
+        expect(screen.getByLabelText('Number of Overall Awards')).toHaveValue('3')
+        expect(screen.getByLabelText('Number of Age Group Awards')).toHaveValue('3')
+        expect(screen.getByTestId('location')).toHaveTextContent('ov=3&ag=3')
+        expect(tableRows(screen.getAllByRole('table')[0]).filter(row => row.join().includes('Fast'))).toHaveLength(3)
+    })
+
+    it('leaves the gender place of a backyard ultra blank when there is none', async () => {
+        renderResults(makeResultsResponse({ 'Backyard': [
+            makeTimeResult({ bib: '1', first: 'Ann', last: 'Laps', segment: 'Hour 1', seconds: 1800, chip_seconds: 1790, ranking: 1, age_ranking: 4, gender_ranking: -1 }),
+        ] }, { event: makeEvent({ type: 'backyardultra' }) }))
+
+        const row = tableRows(await screen.findByRole('table'))[0]
+        expect(row[4]).toBe('4')
+        expect(row[6]).toBe('')
+    })
+})
+
