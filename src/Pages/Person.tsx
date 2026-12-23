@@ -9,20 +9,13 @@ import { Segment, TimeResult } from '../Interfaces/types';
 import { PersonLoader } from '../loaders/person';
 import { CertificateGenerator } from './Certificate';
 import PersonBackyard from '../Parts/PersonBackyard';
+import PersonCourse from '../Parts/PersonCourse';
 import { distanceType } from '../Parts/DistanceType';
 import { useDocumentTitle } from '../Parts/useDocumentTitle';
 
-const mapsRegex = new RegExp("^http(s)?:\\/\\/(www\\.)?(google\\.com\\/maps|caltopo\\.com\\/m)\\/");
-
-function MapsFrame(link: string) {
-    return (
-        <iframe src={link} width="640" height="480"></iframe>
-    )
-}
-
 function Person() {
     const params = useParams();
-    const state = PersonLoader(params);
+    const state = PersonLoader(params, true);
     useDocumentTitle(
         state.error === true ? null
         : state.loading === true ? `Chronokeep - Individual Results`
@@ -281,11 +274,6 @@ function Person() {
             }
             { finish == null && curSegment != null && curSegment.name !== "Finish" && eventType !== 'backyardultra' && eventType !== 'time' &&
             <div>
-                { curSegment.map_link != null && curSegment.map_link.length > 0 && curSegment.map_link.match(mapsRegex) &&
-                <div className="row container-lg lg-max-width shadow mx-auto gx-6 gy-3 pb-3 mb-4 justify-content-center align-items-center">
-                    {MapsFrame(curSegment.map_link)}
-                </div>
-                }
                 <div className="row container-lg lg-max-width shadow mx-auto gx-6 gy-3 pb-3 justify-content-center align-items-center">
                     <div className='mx-auto text-center mt-3 mb-3 text-important h2'>
                         <div className='h5 mb-0'>{state.person.anonymous === false ? `${state.person.first} was last` : "Last"} seen at</div>
@@ -335,6 +323,17 @@ function Person() {
                     }
                 </div>
             </div>
+            }
+            { state.course !== null &&
+                <PersonCourse
+                    gpx={state.course}
+                    results={state.results}
+                    segments={state.segments}
+                    length={state.cert_distance?.distance_value ?? 0}
+                    unit={state.cert_distance?.distance_unit ?? ""}
+                    eventType={eventType}
+                    name={state.person.anonymous === false ? state.person.first : null}
+                />
             }
             {eventType === "time" &&
                 <PersonTime results={results} gender={state.person.gender} />

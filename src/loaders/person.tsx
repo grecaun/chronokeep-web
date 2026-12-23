@@ -4,13 +4,16 @@ import { PersonState } from "../Interfaces/states";
 import { useEffect, useRef, useState } from "react";
 import { mightBeLive, useLiveUpdates } from "./live";
 
-/** Fetches one person's results, returning the parts of the page state they fill in. */
-async function fetchPerson(slug: string | undefined, year: string | undefined, bib: string | undefined): Promise<Partial<PersonState>> {
+/**
+ * Fetches one person's results, returning the parts of the page state they fill in.
+ * Courses are big, so they're only fetched when with_course is true.
+ */
+async function fetchPerson(slug: string | undefined, year: string | undefined, bib: string | undefined, with_course: boolean): Promise<Partial<PersonState>> {
     const update: Partial<PersonState> = {};
     const BASE_URL = import.meta.env.VITE_CHRONOKEEP_API_URL;
     const requestOptions = {
         method: 'POST',
-        body: JSON.stringify({ slug: slug, year: year, bib: bib }),
+        body: JSON.stringify({ slug: slug, year: year, bib: bib, course: with_course }),
         headers: {
             "Content-Type": "application/json",
             "Authorization": "Bearer " + import.meta.env.VITE_CHRONOKEEP_ACCESS_TOKEN
@@ -29,11 +32,15 @@ async function fetchPerson(slug: string | undefined, year: string | undefined, b
                 const dta = data as GetBibResultsResponse
                 update.event = dta.event;
                 update.year = dta.year;
-                update.results = dta.results;
+                // these are null when there aren't any, such as before the race
+                update.results = dta.results ?? [];
                 update.person = dta.person;
                 update.single_distance = dta.single_distance;
-                update.segments = dta.segments;
+                update.segments = dta.segments ?? [];
                 update.cert_distance = dta.distance;
+                if (with_course === true) {
+                    update.course = dta.course?.gpx ?? null;
+                }
             } else {
                 const err = data as ErrorResponse
                 update.error = true;
@@ -47,7 +54,11 @@ async function fetchPerson(slug: string | undefined, year: string | undefined, b
     return update;
 }
 
-export function PersonLoader(params: Params<string>): PersonState {
+/**
+ * Loads one person's results, and keeps them up to date while they're on the course.
+ * @param with_course Whether to get their distance's course too.
+ */
+export function PersonLoader(params: Params<string>, with_course: boolean = false): PersonState {
     const [state, setState] = useState<PersonState>({
         page: params.page === undefined ? 'results' : params.page,
         status: 0,
@@ -85,6 +96,7 @@ export function PersonLoader(params: Params<string>): PersonState {
         single_distance: false,
         segments: [],
         cert_distance: null,
+        course: null,
     });
     // Counts fetches so only the newest one's results are used.
     const latestFetch = useRef(0);
@@ -93,7 +105,7 @@ export function PersonLoader(params: Params<string>): PersonState {
         // also makes any background refresh still running for the old person stale
         const fetchId = ++latestFetch.current;
         setState(prev => ({ ...prev, loading: true, error: false, message: null }));
-        fetchPerson(params.slug, params.year, params.bib).then(update => {
+        fetchPerson(params.slug, params.year, params.bib, with_course).then(update => {
             if (!cancelled && fetchId === latestFetch.current) {
                 setState(prev => ({ ...prev, ...update }));
             }
@@ -101,13 +113,13 @@ export function PersonLoader(params: Params<string>): PersonState {
         return () => {
             cancelled = true;
         };
-    }, [params.slug, params.year, params.bib]);
+    }, [params.slug, params.year, params.bib, with_course]);
 
     // While this person is still out on the course with a recent read, fetch their results
     // again when they change, keeping what's on screen if a background fetch fails.
     const refresh = () => {
         const fetchId = ++latestFetch.current;
-        fetchPerson(params.slug, params.year, params.bib).then(update => {
+        fetchPerson(params.slug, params.year, params.bib, false).then(update => {
             if (fetchId === latestFetch.current && !update.error) {
                 setState(prev => ({ ...prev, ...update }));
             }

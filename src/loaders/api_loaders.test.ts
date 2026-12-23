@@ -126,7 +126,7 @@ describe('PersonLoader', () => {
         expect(result.current.single_distance).toBe(true)
         expect(result.current.cert_distance).toEqual(body.distance)
         expect(fetch.mock.calls[0][0]).toBe('https://api.test/results/bib')
-        expect(fetchBody(fetch)).toEqual({ slug: 'race', year: '2024', bib: '100' })
+        expect(fetchBody(fetch)).toEqual({ slug: 'race', year: '2024', bib: '100', course: false })
     })
 
     it('reports errors', async () => {

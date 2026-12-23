@@ -138,6 +138,15 @@ export interface ResultsParticipant {
 export interface CertDistance {
     name: string
     certification: string
+    // how long it is, when it was uploaded with the courses
+    distance_value?: number
+    distance_unit?: string
+}
+
+/** The route of a distance, as the GPX file it was drawn as. */
+export interface CourseGpx {
+    distance_name: string
+    gpx: string
 }
 
 export interface SmsSubscription {

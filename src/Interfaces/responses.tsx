@@ -1,4 +1,4 @@
-import { Account, CertDistance, Event, EventYear, Key, Participant, Person, ResultsParticipant, Segment, TimeResult, UserAccount } from "./types";
+import { Account, CertDistance, CourseGpx, Event, EventYear, Key, Participant, Person, ResultsParticipant, Segment, TimeResult, UserAccount } from "./types";
 
 export interface ModifyKeyResponse {
     key: Key
@@ -106,11 +106,13 @@ export interface AddResultsResponse {
 export interface GetBibResultsResponse {
     event: Event
     year: EventYear
-    results: TimeResult[]
+    results: TimeResult[] | null
     person: Person
     single_distance: boolean
-    segments: Segment[]
+    segments: Segment[] | null
     distance: CertDistance | null
+    // only there when it's asked for and the distance has one
+    course?: CourseGpx
 }
 
 export interface GetCheckinParticipantsResponse {

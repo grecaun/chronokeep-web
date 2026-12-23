@@ -14,7 +14,8 @@ runners finish.
 - **Live updates:** while a race is running, the Results and runner pages update by themselves, with a Live
   badge, new results tinted, and a list of the latest finishers. A page whose updates stop reconnects.
 - **Runner pages:** each runner's time and places for every segment and, for distance races, a finisher
-  certificate they can save as an image.
+  certificate they can save as an image. When the distance has a course, a map shows it with each segment and
+  their times, its elevation, and an estimate of where they are while they're running.
 - **Awards:** award winners for each distance.
 - **Status:** a grid of bibs for each distance showing who hasn't been seen, who is on the course, who has
   finished and who dropped.
@@ -52,6 +53,7 @@ Settings are read at build time from environment variables (or a `.env` file):
 | `VITE_CHRONOKEEP_ACCESS_TOKEN` | A read-only API key for that server |
 | `VITE_CHRONOKEEP_REMOTE_URL` | The Chronokeep Remote server |
 | `VITE_CHRONOKEEP_ACCOUNTS_URL` | The Chronokeep Accounts API, where everyone logs in. Its logins work on both results and remote. |
+| `VITE_MAP_STYLE_URL` | The [MapLibre](https://maplibre.org/) style for course maps. It's [OpenFreeMap](https://openfreemap.org/)'s when this isn't set. |
 | `VITE_TEXT_ALERTS` | `on` to show the text alert sign-up on results pages. It's off for now, since the server has it turned off. |
 
 The access token is built into the site, so it should be a read-only key.

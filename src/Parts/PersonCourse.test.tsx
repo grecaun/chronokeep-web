@@ -1,0 +1,159 @@
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import Person from '../Pages/Person'
+import Certificate from '../Pages/Certificate'
+import { TimeResult } from '../Interfaces/types'
+import { installMockEventSource, MockEventSource } from '../test/eventSource'
+import { makeCourse, makeSegment, wpt } from '../test/course'
+import { fetchBody, makeTimeResult } from '../test/helpers'
+import { makeEvent, makeYear, renderAt, routeFetch } from '../test/pages'
+
+// jsdom can't draw maps, so this keeps track of what's put on one.
+const maps = vi.hoisted(() => ({ broken: false, made: 0, removed: 0, layers: [] as string[], markers: [] as { element: HTMLElement, at: [number, number], popup: string }[] }))
+vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url', () => ({ default: 'worker.js' }))
+vi.mock('maplibre-gl', () => {
+    class Map {
+        constructor() {
+            if (maps.broken) {
+                throw new Error('no WebGL')
+            }
+            maps.made++
+        }
+        on(_: string, loaded: () => void) { loaded() }
+        addControl() { }
+        addSource() { }
+        addLayer(layer: { id: string }) { maps.layers.push(layer.id) }
+        getSource() { return { setData: () => Promise.resolve() } }
+        remove() { maps.removed++ }
+    }
+    class Marker {
+        info: { element: HTMLElement, at: [number, number], popup: string }
+        constructor(options: { element: HTMLElement }) { this.info = { element: options.element, at: [0, 0], popup: '' } }
+        setLngLat(at: [number, number]) { this.info.at = at; return this }
+        setPopup(popup: { text: string }) { this.info.popup = popup.text; return this }
+        addTo() { maps.markers.push(this.info); return this }
+        remove() { maps.markers = maps.markers.filter(x => x !== this.info) }
+    }
+    class Popup {
+        text = ''
+        setDOMContent(content: HTMLElement) { this.text = Array.from(content.children).map(x => x.textContent).join('\n'); return this }
+    }
+    return { Map, Marker, Popup, NavigationControl: class { }, LngLatBounds: class { extend() { } }, setWorkerUrl: () => { } }
+})
+
+const gpx = makeCourse(5000, wpt('Aid 1', { along: 1000, distance: 1000 }), '0 100 50 0')
+const ago = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString()
+const start = makeTimeResult({ segment: 'Start', finish: false, occurence: 0, seconds: 0, local_time: ago(600) })
+const aid = makeTimeResult({ segment: 'Aid 1', finish: false, seconds: 300, chip_seconds: 300, local_time: ago(300) })
+const finish = makeTimeResult({ segment: 'Finish', seconds: 1500, chip_seconds: 1500, local_time: ago(1) })
+
+function response(results: TimeResult[] | null, overrides: Record<string, unknown> = {}) {
+    return {
+        event: makeEvent(), year: makeYear(), results,
+        person: { bib: '100', first: 'Jane', last: 'Doe', gender: 'F', anonymous: false, distance: '5K', age: 33 },
+        single_distance: true,
+        segments: [makeSegment('Aid 1', 1000), makeSegment('Finish', 5000)],
+        distance: { name: '5K', certification: '', distance_value: 5, distance_unit: 'km' },
+        course: { distance_name: '5K', gpx },
+        ...overrides,
+    }
+}
+
+function show(body: unknown) {
+    maps.broken = false
+    maps.markers = []
+    maps.layers = []
+    const fetch = routeFetch({ '/results/bib': body })
+    renderAt('/results/test-race/2020/100', '/:page/:slug/:year/:bib', <Person />)
+    return fetch
+}
+
+const pins = () => maps.markers.filter(x => x.element.classList.contains('course-pin'))
+const runner = () => maps.markers.find(x => x.element.classList.contains('course-runner'))
+
+describe("a person's course", () => {
+    it('shows where they might be while they are on it', async () => {
+        installMockEventSource()
+        show(response([start, aid]))
+        expect(await screen.findByText(/Jane is about 2.0\d km in/)).toBeInTheDocument()
+        expect(screen.getByText('Estimate')).toBeInTheDocument()
+        expect(screen.getByText(/Guessed from their pace since Aid 1 at/)).toBeInTheDocument()
+        await waitFor(() => expect(runner()).toBeDefined())
+        expect(maps.layers).toEqual(['course-edge', 'course-line', 'course-labels'])
+        expect(pins().map(x => x.popup)).toEqual(['Start', 'Aid 1 - 1.00 km - 05:00.0', 'Finish - 5.00 km'])
+        expect(pins().map(x => x.element.classList.contains('course-pin-passed'))).toEqual([false, true, false])
+    })
+
+    it('has only the times once they finish, and gets the course once', async () => {
+        installMockEventSource()
+        let calls = 0
+        const fetch = show(() => {
+            calls++
+            const { course, ...rest } = response(calls > 1 ? [start, aid, finish] : [start, aid])
+            return new Response(JSON.stringify(calls > 1 ? rest : { ...rest, course }), { status: 200 })
+        })
+        await waitFor(() => expect(runner()).toBeDefined())
+        MockEventSource.open()[0].emit('results')
+        await waitFor(() => expect(pins()[2].popup).toBe('Finish - 5.00 km - 25:00.0'))
+        expect(runner()).toBeUndefined()
+        expect(screen.queryByText('Estimate')).not.toBeInTheDocument()
+        expect([0, 1].map(call => (fetchBody(fetch, call) as { course: boolean }).course)).toEqual([true, false])
+    })
+
+    it('shows the course before the race', async () => {
+        show(response(null))
+        expect(await screen.findByText('Course')).toBeInTheDocument()
+        await waitFor(() => expect(pins()).toHaveLength(3))
+        expect(runner()).toBeUndefined()
+        expect(screen.queryByText('Estimate')).not.toBeInTheDocument()
+    })
+
+    it('says how high the spot being pointed at is, and shows it on the map', async () => {
+        show(response([start, aid, finish]))
+        const chart = await screen.findByRole('slider', { name: 'Elevation along the course' })
+        expect(screen.getByText(/m up, .* m down/)).toBeInTheDocument()
+        await waitFor(() => expect(pins()).toHaveLength(3))
+        fireEvent.keyDown(chart, { key: 'ArrowRight' })
+        expect(screen.getByText('0.10 km, 6 m')).toBeInTheDocument()
+        expect(maps.markers.some(x => x.element.classList.contains('course-pointed'))).toBe(true)
+        fireEvent.blur(chart)
+        expect(screen.queryByText('0.10 km, 6 m')).not.toBeInTheDocument()
+        expect(maps.markers.some(x => x.element.classList.contains('course-pointed'))).toBe(false)
+    })
+
+    it('leaves out the elevation when the heights are not known', async () => {
+        show(response([start, aid, finish], { course: { distance_name: '5K', gpx: makeCourse(5000) } }))
+        expect(await screen.findByText('Course')).toBeInTheDocument()
+        expect(screen.queryByText('Elevation')).not.toBeInTheDocument()
+    })
+
+    it('shows nothing without a course, or when it cannot be read', async () => {
+        for (const course of [undefined, { distance_name: '5K', gpx: 'broken' }]) {
+            show(response([start, aid, finish], { course }))
+            expect((await screen.findAllByText('Partial Times')).length).toBeGreaterThan(0)
+            expect(screen.queryByText('Course')).not.toBeInTheDocument()
+        }
+    })
+
+    it('keeps the rest of the page when the browser cannot draw maps', async () => {
+        show(response([start, aid, finish]))
+        maps.broken = true
+        expect(await screen.findByText("This browser can't show the map.")).toBeInTheDocument()
+        expect(screen.getByText('Elevation')).toBeInTheDocument()
+        expect(screen.getByText('Partial Times')).toBeInTheDocument()
+    })
+
+    it('does not name anonymous runners', async () => {
+        installMockEventSource()
+        show(response([start, aid], { person: { bib: '100', first: 'Jane', last: 'Doe', gender: 'F', anonymous: true, distance: '5K', age: 33 } }))
+        expect(await screen.findByText(/Runner is about/)).toBeInTheDocument()
+        expect(screen.queryByText(/Jane/)).not.toBeInTheDocument()
+    })
+
+    it('is not asked for by the certificate page', async () => {
+        const fetch = routeFetch({ '/results/bib': response([finish]) })
+        renderAt('/certificate/test-race/2020/100', '/certificate/:slug/:year/:bib', <Certificate />)
+        await screen.findByText('Jane Doe')
+        expect((fetchBody(fetch) as { course: boolean }).course).toBe(false)
+    })
+})

@@ -69,6 +69,7 @@ export interface PersonState extends BaseState {
     single_distance: boolean
     segments: Segment[]
     cert_distance: CertDistance | null
+    course: string | null
 }
 
 export interface QRState extends ResultsState {
