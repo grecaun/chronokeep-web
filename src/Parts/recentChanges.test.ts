@@ -38,6 +38,16 @@ describe('recentChanges', () => {
         expect(recentChanges([finisher], 'race', '2026', true)[0].time).toBe('22:20')
     })
 
+    it('describes laps by which one it was, since every lap is a finish', () => {
+        const lap = result('7', at(1), { distance: '6 Hour', segment: '3.1 mi - Lap 3', distance_type: 'time' })
+        const hour = result('8', at(2), { distance: 'Backyard', segment: 'Hour 4', distance_type: 'backyardultra' })
+
+        const changes = recentChanges([lap, hour], 'race', '2026', false)
+
+        expect(changes[1].detail).toBe('3.1 mi - Lap 3 · 6 Hour')
+        expect(changes[0].detail).toBe('Hour 4 · Backyard')
+    })
+
     it('describes split reads by their segment, or their location', () => {
         const split = result('8', at(1), { finish: false, segment: 'Turnaround', location: 'Aid 2', distance: 'Half' })
         const unnamed = result('9', at(2), { finish: false, segment: '', location: 'Aid 2', distance: 'Half' })

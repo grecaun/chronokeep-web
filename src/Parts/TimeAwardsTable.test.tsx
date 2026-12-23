@@ -35,6 +35,15 @@ describe('TimeAwardsTable', () => {
         ])).toEqual(['Real Winner'])
     })
 
+    it("doesn't give people without an age group a group of their own", () => {
+        const names = ['Ann', 'Bea', 'Cat', 'Dee', 'Eve']
+        renderAwards(names.map((first, index) =>
+            makeTimeResult({ bib: `${index + 1}`, first, last: 'Laps', ranking: index + 1, occurence: 5, finish: true, age_group: 'Dee' === first ? '' : '30-39' })))
+        // the first three are overall
+        expect(screen.queryByText('Dee Laps')).toBeNull()
+        expect(screen.queryByText('Eve Laps')).not.toBeNull()
+    })
+
     it.each([
         [3, 'DNS'],
         [30, 'DNF'],

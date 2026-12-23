@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import FormatTime from './FormatTime';
+import { sortedAwardGroups } from './ageGroups';
 import { TimeResult } from '../Interfaces/types';
 import { AwardsProps } from '../Interfaces/props';
 import { Link } from 'react-router-dom';
@@ -113,18 +114,13 @@ class AwardsTable extends Component<AwardsProps> {
                 }
             } 
         })
-        groups.sort((a, b) => {
-            const avalues = a.split("-")
-            const bvalues = b.split("-")
-            return Number(avalues[0]) - Number(bvalues[0])
-        })
         return (
             <div>
                 { showTitle &&
                     <div className="awards-header text-important text-center" key={distance} id={distance}>{distance}</div>
                 }
                 {
-                    groups.map(group => {
+                    sortedAwardGroups(groups).map(group => {
                         return (                            
                             <div key={group}>
                             { 

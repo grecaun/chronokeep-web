@@ -27,6 +27,15 @@ describe('changedResults', () => {
             .toEqual([freshKey(ann), freshKey(ben)])
     })
 
+    it('only counts a runner with several reads when they have a new one', () => {
+        const annMile2 = { ...ann, segment: 'Mile 2', location: 'Mile 2', seconds: 200 }
+        const benMile2 = { ...ben, segment: 'Mile 2', location: 'Mile 2', seconds: 220 }
+        const benFinished = { ...ben, segment: 'Finish', location: 'Finish', seconds: 330 }
+
+        expect(changedResults([ann, annMile2, ben, benMile2], [ann, annMile2, ben, benMile2])).toEqual([])
+        expect(changedResults([ann, annMile2, ben], [ann, annMile2, ben, benMile2, benFinished])).toEqual([freshKey(ben)])
+    })
+
     it('tells the same runner apart in different distances', () => {
         const otherDistance = { ...ann, distance: '10K' }
 

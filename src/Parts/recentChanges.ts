@@ -10,7 +10,7 @@ export interface RecentChange {
     key: string
     /** The runner's name, or their bib when they've asked to be anonymous. */
     name: string
-    /** What happened, like "Finished 10K" or "Turnaround · Half Marathon". */
+    /** What happened, like "Finished 10K", "Turnaround · Half Marathon" or "Lap 3 · 6 Hour". */
     detail: string
     /** Their time: the ranked time for a finish, the clock time otherwise. */
     time: string
@@ -46,10 +46,12 @@ export function recentChanges(
     return reads.slice(0, limit).map(({ result, at }) => {
         const chip = rankByChip && result.finish;
         const where = result.segment || result.location;
+        // every lap is a finish in a race of laps, and nobody's done until the time is up
+        const lap = "time" === result.distance_type || "backyardultra" === result.distance_type;
         return {
             key: `${result.person_id}|${result.distance}|${result.location}|${result.occurence}`,
             name: result.anonymous ? `Bib ${result.bib}` : `${result.first} ${result.last}`.trim() || `Bib ${result.bib}`,
-            detail: result.finish
+            detail: result.finish && lap === false
                 ? `Finished ${result.distance}`.trim()
                 : [where, result.distance].filter(part => part).join(' · '),
             time: FormatTime(

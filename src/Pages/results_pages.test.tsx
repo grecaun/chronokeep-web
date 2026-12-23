@@ -542,6 +542,20 @@ describe('Results page', () => {
         expect(await screen.findByText('You appear to be off course.')).toBeInTheDocument()
     })
 
+    it("goes back to how a backyard ultra was when it isn't ranked by the other time anymore", async () => {
+        const runner = { bib: '1', first: 'Ann', last: 'Laps', seconds: 1800, chip_seconds: 1790 }
+        renderResults(makeResultsResponse({ 'Backyard': [
+            makeTimeResult({ ...runner, segment: 'Hour 1', occurence: 1, finish: true, ranking: 1 }),
+            makeTimeResult({ ...runner, segment: 'Start 2', occurence: 2, finish: false, seconds: 3600, chip_seconds: 3590 }),
+        ] }, { event: makeEvent({ type: 'backyardultra' }) }))
+
+        const rank = await screen.findByLabelText('Rank by Cumulative Time')
+        const before = document.querySelector('tbody')!.textContent
+        fireEvent.click(rank)
+        fireEvent.click(rank)
+        expect(document.querySelector('tbody')!.textContent).toBe(before)
+    })
+
     it('labels backyard ultra ranking as cumulative time', async () => {
         renderResults(makeResultsResponse({ '5K': clockVsChip() }, { event: makeEvent({ type: 'backyardultra' }) }))
         expect(await screen.findByLabelText('Rank by Cumulative Time')).toBeInTheDocument()

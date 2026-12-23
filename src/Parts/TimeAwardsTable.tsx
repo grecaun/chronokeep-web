@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import FormatTime from './FormatTime';
+import { sortedAwardGroups } from './ageGroups';
 
 import { TimeResult } from '../Interfaces/types';
 import { AwardsProps } from '../Interfaces/props';
@@ -50,9 +51,11 @@ class TimeAwardsTable extends Component<AwardsProps> {
             })
         }
         finishResults.forEach(result => {
+            // People without an age group can still get overall awards, but aren't a group of their own.
+            const hasAgeGroup = result.age_group.trim().length > 0
             if (groupings["Overall"][result.gender].length < this.props.numberOV) {
                 groupings["Overall"][result.gender].push(result)
-                if (this.props.overallInc === true) {
+                if (this.props.overallInc === true && hasAgeGroup) {
                     const exists = result.age_group in groupings
                     if (exists === false) {
                         groups.push(result.age_group)
@@ -65,7 +68,7 @@ class TimeAwardsTable extends Component<AwardsProps> {
                         groupings[result.age_group][result.gender].push(result)
                     }
                 }
-            } else {
+            } else if (hasAgeGroup) {
                 const exists = result.age_group in groupings
                 if (exists === false) {
                     groups.push(result.age_group)
@@ -73,11 +76,9 @@ class TimeAwardsTable extends Component<AwardsProps> {
                     genders.forEach(gender => {
                         groupings[result.age_group][gender] = []
                     })
+                }
+                if (groupings[result.age_group][result.gender].length < this.props.numberAG) {
                     groupings[result.age_group][result.gender].push(result)
-                } else {
-                    if (groupings[result.age_group][result.gender].length < this.props.numberAG) {
-                        groupings[result.age_group][result.gender].push(result)
-                    }
                 }
             }
             if (this.props.masters && result.age >= 40 && (result.age < 60 || !this.props.grandMasters) && groupings["Masters"][result.gender].length < this.props.numberOV) {
@@ -87,18 +88,13 @@ class TimeAwardsTable extends Component<AwardsProps> {
                 groupings["Grand Masters"][result.gender].push(result)
             }
         })
-        groups.sort((a, b) => {
-            const avalues = a.split("-")
-            const bvalues = b.split("-")
-            return Number(avalues[0]) - Number(bvalues[0])
-        })
         return (
             <div>
                 { showTitle &&
                     <div className="awards-header text-important text-center" key={distance} id={distance}>{distance}</div>
                 }
                 {
-                    groups.map(group => {
+                    sortedAwardGroups(groups).map(group => {
                         return (
                             <div key={group}>
                                 { genders.map(gender => {

@@ -214,9 +214,8 @@ function Results() {
                         resMap.set(result.bib, result)
                     }
                 })
-                state.results[distance] = Array.from(resMap.values())
                 current_results[distance] = []
-                state.results[distance].map(result => {
+                Array.from(resMap.values()).map(result => {
                     current_results[distance].push({
                         person_id: result.person_id,
                         bib: result.bib,
@@ -300,9 +299,8 @@ function Results() {
                         resMap.set(result.bib, result)
                     }
                 })
-                state.results[distance] = Array.from(resMap.values())
                 current_results[distance] = []
-                state.results[distance].map(result => {
+                Array.from(resMap.values()).map(result => {
                     current_results[distance].push({
                         person_id: result.person_id,
                         bib: result.bib,

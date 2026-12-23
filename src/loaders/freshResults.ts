@@ -4,7 +4,7 @@ import { TimeResult } from "../Interfaces/types";
 /** How long a new or changed result stays tinted, in milliseconds. Matches the fade in style.css. */
 export const FRESH_FADE = 5000;
 
-/** Identifies a runner's result within an event year's results. */
+/** Identifies a runner within an event year's results. */
 export function freshKey(result: TimeResult): string {
     return `${result.distance}|${result.person_id}`;
 }
@@ -23,18 +23,22 @@ function signature(result: TimeResult): string {
  * shift as others finish, don't count.
  */
 export function changedResults(previous: TimeResult[], next: TimeResult[]): string[] {
-    const before = new Map<string, string>();
+    // a runner has a result for each segment they've been read at
+    const before = new Map<string, Set<string>>();
     for (const result of previous) {
-        before.set(freshKey(result), signature(result));
+        const key = freshKey(result);
+        const seen = before.get(key) ?? new Set<string>();
+        seen.add(signature(result));
+        before.set(key, seen);
     }
-    const changed: string[] = [];
+    const changed = new Set<string>();
     for (const result of next) {
         const key = freshKey(result);
-        if (before.get(key) !== signature(result)) {
-            changed.push(key);
+        if (before.get(key)?.has(signature(result)) !== true) {
+            changed.add(key);
         }
     }
-    return changed;
+    return Array.from(changed);
 }
 
 /**
