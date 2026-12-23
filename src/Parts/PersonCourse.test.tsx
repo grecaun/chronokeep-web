@@ -175,6 +175,23 @@ describe("a person's course", () => {
         expect(screen.queryByText(/Jane/)).not.toBeInTheDocument()
     })
 
+    it.each([
+        ['someone who dropped out', [makeTimeResult({ finish: true, type: 30 })]],
+        ['someone still running', [aid]],
+        ['someone without results', null],
+    ])('has no certificate for %s', async (_, results) => {
+        routeFetch({ '/results/bib': response(results) })
+        renderAt('/certificate/test-race/2020/100', '/certificate/:slug/:year/:bib', <Certificate />)
+        expect(await screen.findByText('You appear to be off course.')).toBeInTheDocument()
+        expect(screen.queryByText('Jane Doe')).not.toBeInTheDocument()
+    })
+
+    it('has no certificate for a bib nobody has', async () => {
+        routeFetch({})
+        renderAt('/certificate/test-race/2020/999', '/certificate/:slug/:year/:bib', <Certificate />)
+        expect(await screen.findByText('You appear to be off course.')).toBeInTheDocument()
+    })
+
     it('is not asked for by the certificate page', async () => {
         const fetch = routeFetch({ '/results/bib': response([finish]) })
         renderAt('/certificate/test-race/2020/100', '/certificate/:slug/:year/:bib', <Certificate />)

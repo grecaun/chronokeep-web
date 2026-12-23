@@ -44,8 +44,8 @@ export function CSVLoader(url: string): { state: YTPState, setState: React.Dispa
                         }
                     }
                     for (let i = 1; i < rows.length; i++) {
-                        const columns = rows[i].split(',');
-                        if (first_ix >= 0 && last_ix >= 0 && columns[first_ix].trim().length > 0 && columns[last_ix].trim().length > 0) {
+                        const columns = rows[i].split(',').map(column => column.trim());
+                        if (first_ix >= 0 && last_ix >= 0 && (columns[first_ix] ?? '').length > 0 && (columns[last_ix] ?? '').length > 0) {
                             const old = old_ix >= 0 ? +columns[old_ix] : 0;
                             const tiger = tiger_ix >= 0 ? +columns[tiger_ix] : 0;
                             const seward = seward_ix >= 0 ? +columns[seward_ix] : 0;

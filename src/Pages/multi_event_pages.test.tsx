@@ -126,6 +126,17 @@ describe('Series page', () => {
         expect(tableRows(screen.getByRole('table')).map(r => r.slice(0, 2).concat(r[3]))).toEqual([['1', '2', 'Ann Runner']])
     })
 
+    it('leaves out anonymous runners, who would all be taken for one person', async () => {
+        const hidden = (bib: string, seconds: number) => makeTimeResult({ bib, first: '', last: '', seconds, gender: 'F', anonymous: true })
+        renderSeries({
+            '2024a': { '5K': [runner('Ann', 1000), hidden('7', 900)] },
+            '2024b': { '5K': [runner('Ann', 1100), hidden('8', 950)] },
+        })
+
+        await screen.findByText('Series Results')
+        expect(tableRows(screen.getByRole('table')).map(r => r[3])).toEqual(['Ann Runner'])
+    })
+
     it('offers each series year and goes to the one picked', async () => {
         renderSeries({})
 
@@ -198,6 +209,17 @@ describe('Double page', () => {
         expect(tableRows(screen.getByRole('table')).map(r => [r[0], r[2]])).toEqual([['1', 'Ann Racer']])
     })
 
+    it('leaves out anonymous people, who would all be taken for one person', async () => {
+        const hidden = (bib: string, ranking: number, seconds: number) => ({ ...racer('', ranking, seconds), bib, last: '', anonymous: true })
+        renderDouble(
+            [racer('Ann', 2, 5000), hidden('7', 1, 4900)],
+            [racer('Ann', 2, 11000), hidden('8', 1, 10800)],
+        )
+
+        expect(await screen.findByText('The Big Double')).toBeInTheDocument()
+        expect(tableRows(screen.getByRole('table')).map(r => r[2])).toEqual(['Ann Racer'])
+    })
+
     it('says when nobody finished both races', async () => {
         renderDouble([racer('Ann', 1, 5000)], [racer('Bea', 1, 10000)])
         expect(await screen.findByText('No results to display.')).toBeInTheDocument()
@@ -245,5 +267,17 @@ describe('North Bend Double page', () => {
         ])
         expect(rows[0][3]).toBe('1 F')
         expect(rows[1][3]).toBe('1 M')
+    })
+
+    it('shows anonymous runners by their bib', async () => {
+        const hidden = (bib: string, seconds: number) => ({ ...racer(bib, '', 'F', seconds), last: '', anonymous: true })
+        renderNbd(
+            [racer('1', 'Ann', 'F', 7200), hidden('9', 5000), hidden('8', 5500)],
+            [racer('1', 'Ann', 'F', 3000), hidden('9', 2000), hidden('8', 2500)],
+        )
+
+        expect(await screen.findByText('North Bend Double')).toBeInTheDocument()
+        const rows = tableRows(screen.getByRole('table'))
+        expect(rows.map(r => [r[0], r[1], r[2]])).toEqual([['9', '1', 'Bib 9'], ['8', '2', 'Bib 8'], ['1', '3', 'Ann Trail']])
     })
 })

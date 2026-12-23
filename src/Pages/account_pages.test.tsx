@@ -222,6 +222,21 @@ describe('Account page', () => {
             expect(fetch.mock.calls.some(c => c[0] === 'https://api.test/r/event-year')).toBe(false)
         })
 
+        it('keeps the seconds of the date when only something else about the year is changed', async () => {
+            const fetch = eventRoutes({
+                'https://api.test/r/event/years': withYears({ event, years: [makeYear({ year: '2020', date_time: '2020-06-01T15:00:30Z' })] }),
+            })
+            const dialog = await openEvent('2020 My Race')
+
+            await userEvent.clear(within(dialog).getByLabelText('Days Allowed'))
+            await userEvent.type(within(dialog).getByLabelText('Days Allowed'), '2')
+            await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+            await waitFor(() => expect(body(fetch, 'r/event-year/update')).toMatchObject({
+                event_year: { year: '2020', date_time: '2020-06-01T15:00:30.000Z', days_allowed: 2 },
+            }))
+        })
+
         it('saves the event and the year, and shows the new name on every year in the list', async () => {
             const fetch = eventRoutes()
             const dialog = await openEvent('2020 My Race')

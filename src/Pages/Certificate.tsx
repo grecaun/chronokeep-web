@@ -5,18 +5,37 @@ import FormatTime from "../Parts/FormatTime";
 import DateString from "../Parts/DateString";
 import { distanceType } from "../Parts/DistanceType";
 import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import ErrorMsg from "../Parts/ErrorMsg";
+import Loading from "../Parts/Loading";
+import { isDnfOrDns } from "../loaders/live";
 
 function Certificate() {
     const params = useParams();
     const state = PersonLoader(params);
     useDocumentTitle(`Finisher Certificate`);
+    if (state.error === true) {
+        return (
+            <ErrorMsg status={state.status} message={state.message} />
+        );
+    }
+    if (state.loading === true) {
+        return (
+            <Loading />
+        );
+    }
 
     const eventType = distanceType(state.event.type, state.results);
     let finish: TimeResult | null = null;
     for (const res of state.results) {
-        if (res.finish && eventType !== "time") {
+        if (res.finish && eventType !== "time" && !isDnfOrDns(res)) {
             finish = res;
         }
+    }
+
+    if (finish === null) {
+        return (
+            <ErrorMsg status={404} message="No finish found." />
+        );
     }
 
     const name: string = `${state.person.first} ${state.person.last}`;
@@ -28,10 +47,7 @@ function Certificate() {
     if (state.event.cert_name.length > 0) {
         event = `${state.year.year} ${state.event.cert_name} ${state.person.distance}`;
     }
-    let time: string = ``;
-    if (finish !== null) {
-        time = FormatTime(finish.chip_seconds, finish.chip_milliseconds, finish, true, true);
-    }
+    const time: string = FormatTime(finish.chip_seconds, finish.chip_milliseconds, finish, true, true);
     const date: string = DateString(state.year.date_time);
 
     return (

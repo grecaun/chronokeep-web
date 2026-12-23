@@ -9,6 +9,7 @@ import { PageProps } from '../Interfaces/props';
 import YTPAwardsTable from '../Parts/YTPAwardsTable';
 import PNTFYouthTable from '../Parts/PNTFYouthTable';
 import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { isDnfOrDns } from '../loaders/live';
 
 function YTP(props: PageProps) {
     const params = useParams();
@@ -37,6 +38,10 @@ function YTP(props: PageProps) {
     const results: { [index: string]: YTPTimeResult[] } = {}
     distances.map(distance => {
         state.results[distance].map(result => {
+            // someone who dropped out isn't given an award, even with fewer finishers than awards, or scored in the series
+            if (props.page !== 'pntf-youth' && isDnfOrDns(result)) {
+                return;
+            }
             if (result.division.trim() === "ytp" && result.finish === true) {
                 if (results[distance] === undefined) {
                     results[distance] = []

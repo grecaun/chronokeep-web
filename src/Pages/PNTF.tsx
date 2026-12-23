@@ -8,6 +8,7 @@ import PNTFResultsTable from '../Parts/PNTFResultsTable';
 import { PageProps } from '../Interfaces/props';
 import PNTFAwardsTable from '../Parts/PNTFAwardsTable';
 import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { isDnfOrDns } from '../loaders/live';
 
 function PNTF(props: PageProps) {
     const params = useParams();
@@ -36,6 +37,10 @@ function PNTF(props: PageProps) {
     const results: { [index: string]: TimeResult[] } = {}
     distances.map(distance => {
         state.results[distance].map(result => {
+            // someone who dropped out isn't given an award, even with fewer finishers than awards
+            if (props.page === 'pntf-awards' && isDnfOrDns(result)) {
+                return;
+            }
             if (result.division.trim() === "pntf" && result.finish === true) {
                 const dist = "Open & Masters Championship"
                 if (results[dist] === undefined) {
@@ -185,6 +190,10 @@ function PNTF(props: PageProps) {
     distances = Object.keys(results)
     distances.map(distance => {
         results[distance].sort((a,b) => {
+            // anyone who dropped out or didn't start goes at the bottom
+            if (isDnfOrDns(a) !== isDnfOrDns(b)) {
+                return isDnfOrDns(a) ? 1 : -1;
+            }
             if (a.seconds === b.seconds) {
                 return a.milliseconds - b.milliseconds;
             }
@@ -195,7 +204,12 @@ function PNTF(props: PageProps) {
         const ageGroupPlace: { [age_group: string]: { [gend: string]: number } } = {}
         const divisionPlace: { [age_group: string]: { [gend: string]: number } } = {}
         results[distance].map(result => {
-            if (result.finish === true) {
+            if (isDnfOrDns(result)) {
+                result.ranking = 0;
+                result.gender_ranking = 0;
+                result.age_ranking = 0;
+                result.division_ranking = 0;
+            } else if (result.finish === true) {
                 result.ranking = place;
                 place = place + 1;
                 if (genderPlace[result.gender] === undefined) {

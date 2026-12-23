@@ -37,6 +37,14 @@ describe('CSVLoader', () => {
         expect(standings['Kid NoAge']).toMatchObject({ age: 140, gender: '', age_group: '' })
     })
 
+    it('trims spaces and windows line endings, and skips only the rows it can not read', async () => {
+        mockFetch(new Response('Highest Score,first,last,Category\r\n10, Jane , Doe ,YTP Female 11-12\r\n7\r\n5,John,Smith,YTP Male 9-10\r\n', { status: 200 }))
+        const { result } = renderHook(() => CSVLoader('x'))
+
+        await waitFor(() => expect(result.current.state.csv_loaded).toBe(true))
+        expect(Object.keys(result.current.state.prev_standings)).toEqual(['Jane Doe', 'John Smith'])
+    })
+
     it('defaults missing score columns to zero', async () => {
         mockFetch(new Response('first,last\nJane,Doe', { status: 200 }))
         const { result } = renderHook(() => CSVLoader('x'))

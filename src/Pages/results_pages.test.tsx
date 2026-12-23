@@ -703,9 +703,9 @@ describe('Results page', () => {
 })
 
 describe('Status page', () => {
-    function renderStatus(results: { [distance: string]: TimeResult[] }) {
+    function renderStatus(results: { [distance: string]: TimeResult[] }, search = '') {
         routeFetch({ '/results': makeResultsResponse(results) })
-        renderAt('/results/test-race/status', '/results/:slug/:year?/status', <Status />)
+        renderAt(`/results/test-race/status${search}`, '/results/:slug/:year?/status', <Status />)
     }
 
     function statusOf(bib: number) {
@@ -719,6 +719,7 @@ describe('Status page', () => {
                 makeTimeResult({ bib: '101', finish: true }),
                 makeTimeResult({ bib: '102', finish: false, segment: 'Mile 1' }),
                 makeTimeResult({ bib: '103', type: 30 }),
+                makeTimeResult({ bib: '105', finish: true, type: 31 }),
                 makeTimeResult({ bib: '115', finish: true }),
             ],
         })
@@ -728,6 +729,8 @@ describe('Status page', () => {
         expect(statusOf(102)).toBe('status-1')
         expect(statusOf(103)).toBe('status-3')
         expect(statusOf(104)).toBe('status-0')
+        // someone who didn't start isn't a finisher, even though their result is for the finish
+        expect(statusOf(105)).toBe('status-0')
         expect(statusOf(115)).toBe('status-2')
         expect(document.title).toBe('Chronokeep - 2020 Test Race Status')
     })
@@ -742,6 +745,66 @@ describe('Status page', () => {
 
         await screen.findByText('Finished')
         expect(statusOf(11)).toBe('status-2')
+    })
+
+    it('starts a new table after a large gap in the bibs', async () => {
+        renderStatus({
+            '5K': [
+                makeTimeResult({ bib: '1001', finish: true }),
+                makeTimeResult({ bib: '1', finish: true }),
+                // 30 more is still the same table
+                makeTimeResult({ bib: '31', finish: true }),
+                // 31 more isn't
+                makeTimeResult({ bib: '62', finish: true }),
+                makeTimeResult({ bib: '100000', finish: false, segment: 'Mile 1' }),
+            ],
+        })
+
+        await screen.findByText('Finished')
+        const tables = screen.getAllByTestId('status-table')
+        expect(tables.map(table => table.querySelector('.status-col')!.textContent)).toEqual(['1', '62', '1001', '100000'])
+        expect(tables.map(table => table.querySelectorAll('.status-col').length)).toEqual([40, 10, 10, 10])
+        expect(tables.every(table => table.querySelector('.row-last') !== null)).toBe(true)
+        expect(statusOf(20)).toBe('status-0')
+        expect(statusOf(1001)).toBe('status-2')
+        expect(statusOf(100000)).toBe('status-1')
+        expect(screen.queryByText('500')).toBeNull()
+    })
+
+    it('lets the gap between tables be changed', async () => {
+        renderStatus({ '5K': ['1', '12', '62'].map(bib => makeTimeResult({ bib, finish: true })) })
+
+        const gap = await screen.findByLabelText('Missing bibs before a new table')
+        const count = () => screen.getAllByTestId('status-table').length
+        expect(gap).toHaveValue(30)
+        expect(count()).toBe(2)
+        // the 10 bibs between 1 and 12 are enough now
+        fireEvent.change(gap, { target: { value: '10' } })
+        expect(count()).toBe(3)
+        expect(screen.getByTestId('location')).toHaveTextContent('/results/test-race/status?gap=10')
+        fireEvent.change(gap, { target: { value: '100' } })
+        expect(count()).toBe(1)
+        // empty and 0 use the usual gap
+        fireEvent.change(gap, { target: { value: '0' } })
+        expect(count()).toBe(2)
+        fireEvent.change(gap, { target: { value: '' } })
+        expect(count()).toBe(2)
+        expect(screen.getByTestId('location')).not.toHaveTextContent('gap')
+    })
+
+    it('never shows a bib in two tables', async () => {
+        renderStatus({ '5K': ['1', '5', '15'].map(bib => makeTimeResult({ bib, finish: true })) }, '?gap=1')
+        await screen.findByText('Finished')
+        // 5 is already on the first row
+        expect(screen.getAllByTestId('status-table')).toHaveLength(2)
+        expect(screen.getAllByText('5')).toHaveLength(1)
+        expect(statusOf(5)).toBe('status-2')
+    })
+
+    it.each([['?gap=10', 3], ['?gap=abc', 2]])('reads the gap from the address %s', async (search, tables) => {
+        renderStatus({ '5K': ['1', '12', '62'].map(bib => makeTimeResult({ bib, finish: true })) }, search)
+        await screen.findByText('Finished')
+        expect(screen.getAllByTestId('status-table')).toHaveLength(tables)
     })
 
     it('refuses to draw non-numeric bibs', async () => {
@@ -960,6 +1023,46 @@ describe('PNTF page', () => {
         expect(screen.queryByText('Non-Binary')).not.toBeInTheDocument()
     })
 
+    // the results API gives anyone who dropped out or didn't start a time of 1,000,000 seconds
+    const out = { seconds: 1000000, finish: true, division: 'pntf', gender: 'F' }
+
+    it.each([3, 30, 31])('puts type %i last without a place', async (type) => {
+        routeFetch({
+            '/results': makeResultsResponse({
+                '10K': [
+                    makeTimeResult({ ...out, bib: '1', first: 'Dee', last: 'Out', age: 45, type }),
+                    makeTimeResult({ bib: '2', first: 'Mary', last: 'Masters', gender: 'F', age: 45, seconds: 2100, division: 'pntf' }),
+                    makeTimeResult({ bib: '3', first: 'Wendy', last: 'Open', gender: 'F', age: 25, seconds: 2000, division: 'pntf' }),
+                ],
+            }),
+        })
+        renderAt('/pntf/test-race', '/pntf/:slug/:year?', <PNTF page="pntf" />)
+
+        await screen.findByText('PNTF Championship Rankings')
+        const rows = tableRows(screen.getByRole('table')).filter(r => r.length > 3)
+        expect(rows.map(r => r.slice(0, 4))).toEqual([
+            ['1', '', 'Wendy Open', '1'],
+            ['2', '1', 'Mary Masters', '2'],
+            ['', '', 'Dee Out', ''],
+        ])
+        expect(rows[2].join(' ')).not.toMatch(/\d(st|nd|rd|th)/)
+    })
+
+    it('does not give awards to people who dropped out', async () => {
+        routeFetch({
+            '/results': makeResultsResponse({
+                '10K': [
+                    makeTimeResult({ bib: '3', first: 'Wendy', last: 'Open', gender: 'F', age: 25, seconds: 2000, division: 'pntf' }),
+                    makeTimeResult({ ...out, bib: '1', first: 'Dee', last: 'Out', age: 25, type: 30 }),
+                ],
+            }),
+        })
+        renderAt('/pntf-awards/test-race', '/pntf-awards/:slug/:year?', <PNTF page="pntf-awards" />)
+
+        expect(await screen.findByText('Wendy Open')).toBeInTheDocument()
+        expect(screen.queryByText('Dee Out')).not.toBeInTheDocument()
+    })
+
     it('leaves youth out of the awards page', async () => {
         routeFetch({ '/results': makeResultsResponse(pntfResults()) })
         renderAt('/pntf-awards/test-race', '/pntf-awards/:slug/:year?', <PNTF page="pntf-awards" />)
@@ -973,6 +1076,45 @@ describe('PNTF page', () => {
         routeFetch({ '/results': makeResultsResponse({ '5K': [makeTimeResult({ division: '' })] }) })
         renderAt('/pntf/test-race', '/pntf/:slug/:year?', <PNTF page="pntf" />)
         expect(await screen.findByText('No results to display.')).toBeInTheDocument()
+    })
+})
+
+describe('YTP page with people who dropped out or have long names', () => {
+    function youth(bib: string, first: string, last: string, seconds: number, extra: Partial<TimeResult> = {}) {
+        return makeTimeResult({ bib, first, last, gender: 'F', age: 12, seconds, division: 'ytp', ...extra })
+    }
+
+    function renderYtp(page: string, results: TimeResult[], csv = '') {
+        routeFetch({
+            '/results': makeResultsResponse({ '3K': results }),
+            'ytp-standings.csv': () => new Response(csv, { status: 200 }),
+        })
+        renderAt(`/${page}/test-race`, `/${page}/:slug/:year?`, <YTP page={page} />)
+    }
+
+    it('does not give awards to people who dropped out', async () => {
+        renderYtp('ytp-awards', [youth('1', 'Kid', 'Runner', 900), youth('2', 'Dee', 'Out', 1000000, { type: 3 })])
+
+        expect((await screen.findAllByText('Kid Runner')).length).toBeGreaterThan(0)
+        expect(screen.queryByText('Dee Out')).not.toBeInTheDocument()
+    })
+
+    it('keeps the whole name of someone from earlier standings, and lists them once', async () => {
+        const csv = [
+            'First,Last,Category,Highest Score,Tiger Score,Seward Score',
+            'Kid,Runner,YTP Female 11-12,90,80,90',
+            'Ana,De La Cruz,YTP Female 11-12,70,60,70',
+        ].join('\r\n')
+        renderYtp('ytp-series', [youth('1', 'Kid', 'Runner', 900)], csv)
+
+        const before = (await screen.findAllByText('Ana De La Cruz')).length
+        // changing what's shown draws the table again
+        for (const box of screen.getAllByRole('checkbox')) {
+            await userEvent.click(box)
+            await userEvent.click(box)
+        }
+        expect(screen.getAllByText('Ana De La Cruz')).toHaveLength(before)
+        expect(screen.queryByText('Ana De')).not.toBeInTheDocument()
     })
 })
 

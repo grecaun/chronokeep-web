@@ -7,7 +7,8 @@ export interface Event {
     contact_email: string
     access_restricted: boolean
     type: string
-    recent_time: string
+    // null for an event that doesn't have any years
+    recent_time: string | null
 }
 
 export interface EventYear {
@@ -238,6 +239,7 @@ export interface NorthBendDoubleResult {
     bib: string
     first: string
     last: string
+    anonymous: boolean
     gender: string
     age: number
     age_group: string

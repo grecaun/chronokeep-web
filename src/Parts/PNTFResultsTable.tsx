@@ -89,12 +89,15 @@ class PNTFResultsTable extends Component<PNTFTableProps> {
                                 if (ageGroupSplit.length > 1) {
                                     ageGroupRanking = `${result.age_ranking}${suffix} ${ageGroupSplit[1]}`
                                 }
+                                if (result.age_ranking < 1) {
+                                    ageGroupRanking = ""
+                                }
                                 return (
                                     <tr key={result.bib}>
                                         <td className="text-center">{rankStr}</td>
                                         { open && <td className="text-center">{dRankStr}</td> }
                                         <td><Link to={`/pntf/${info.slug}/${info.year}/${result.bib}`} className="nav-link m-0 p-0">{result.anonymous === true ? `Bib ${result.bib}` : `${result.first} ${result.last}`}</Link></td>
-                                        <td className="overflow-hidden-lg text-center">{result.ranking}</td>
+                                        <td className="overflow-hidden-lg text-center">{result.ranking > 0 ? result.ranking : ""}</td>
                                         <td className="overflow-hidden-lg text-center">{ageGroupRanking}</td>
                                         <td className="overflow-hidden-sm text-center">{result.age > 0 && result.age < 130 ? result.age : ""}</td>
                                         <td className="overflow-hidden-sm text-center">{
@@ -148,12 +151,15 @@ class PNTFResultsTable extends Component<PNTFTableProps> {
                                 if (ageGroupSplit.length > 1) {
                                     ageGroupRanking = `${result.age_ranking}${suffix} ${ageGroupSplit[1]}`
                                 }
+                                if (result.age_ranking < 1) {
+                                    ageGroupRanking = ""
+                                }
                                 return (
                                     <tr key={result.bib}>
                                         <td className="text-center">{rankStr}</td>
                                         { open && <td className="text-center">{dRankStr}</td> }
                                         <td><Link to={`/pntf/${info.slug}/${info.year}/${result.bib}`} className="nav-link m-0 p-0">{result.anonymous === true ? `Bib ${result.bib}` : `${result.first} ${result.last}`}</Link></td>
-                                        <td className="overflow-hidden-lg text-center">{result.ranking}</td>
+                                        <td className="overflow-hidden-lg text-center">{result.ranking > 0 ? result.ranking : ""}</td>
                                         <td className="overflow-hidden-lg text-center">{ageGroupRanking}</td>
                                         <td className="overflow-hidden-sm text-center">{result.age > 0 && result.age < 130 ? result.age : ""}</td>
                                         <td className="overflow-hidden-sm text-center">{
@@ -207,12 +213,15 @@ class PNTFResultsTable extends Component<PNTFTableProps> {
                                 if (ageGroupSplit.length > 1) {
                                     ageGroupRanking = `${result.age_ranking}${suffix} ${ageGroupSplit[1]}`
                                 }
+                                if (result.age_ranking < 1) {
+                                    ageGroupRanking = ""
+                                }
                                 return (
                                     <tr key={result.bib}>
                                         <td className="text-center">{rankStr}</td>
                                         { open && <td className="text-center">{dRankStr}</td> }
                                         <td><Link to={`/pntf/${info.slug}/${info.year}/${result.bib}`} className="nav-link m-0 p-0">{result.anonymous === true ? `Bib ${result.bib}` : `${result.first} ${result.last}`}</Link></td>
-                                        <td className="overflow-hidden-lg text-center">{result.ranking}</td>
+                                        <td className="overflow-hidden-lg text-center">{result.ranking > 0 ? result.ranking : ""}</td>
                                         <td className="overflow-hidden-lg text-center">{ageGroupRanking}</td>
                                         <td className="overflow-hidden-sm text-center">{result.age > 0 && result.age < 130 ? result.age : ""}</td>
                                         <td className="overflow-hidden-sm text-center">{

@@ -74,6 +74,18 @@ describe('Events page', () => {
         expect(screen.getByRole('link', { name: /Tomorrow/ })).toHaveAttribute('href', '/results/e')
     })
 
+    it('lists events without any years after the others', async () => {
+        renderEvents([
+            makeEvent({ name: 'Last Year', slug: 'd', recent_time: day(-365) }),
+            makeEvent({ name: 'No Years', slug: 'n', recent_time: null }),
+            makeEvent({ name: 'Last Week', slug: 'a', recent_time: day(-7) }),
+            makeEvent({ name: 'Yesterday', slug: 'f', recent_time: day(-1) }),
+        ])
+
+        await screen.findByRole('region', { name: 'Events' })
+        expect(listed().map(name => name.split(' [')[0])).toEqual(['Yesterday', 'Last Week', 'Last Year', 'No Years'])
+    })
+
     it('tints the date for today and upcoming events, and says which for screen readers', async () => {
         renderEvents([
             makeEvent({ name: 'Now', slug: 'now', recent_time: day(0) }),

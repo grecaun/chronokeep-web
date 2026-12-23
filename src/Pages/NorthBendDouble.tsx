@@ -40,6 +40,7 @@ function NorthBendDoublePage() {
                         bib: result.bib,
                         first: result.first,
                         last: result.last,
+                        anonymous: false,
                         gender: result.gender,
                         age: result.age,
                         age_group: result.age_group,
@@ -57,6 +58,10 @@ function NorthBendDoublePage() {
                 if (part.milliseconds >= 1000) {
                     part.seconds += 1
                     part.milliseconds -= 1000
+                }
+                // hide their name if either race does
+                if (result.anonymous === true) {
+                    part.anonymous = true
                 }
                 part.results.push(result)
                 participants.set(result.bib, part)

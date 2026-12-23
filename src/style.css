@@ -308,6 +308,9 @@ a.active:hover, button.nav-link.active:hover {
   text-align: center;
   margin: 1rem;
 }
+.status-gap {
+  width: 6rem;
+}
 .status-row {
   margin: 0;
 }

@@ -64,10 +64,10 @@ class NorthBendDoubleResultsTable extends Component<NorthBendDoubleResultsTableP
                                     result.gender = "M"
                                 }
                                 return (
-                                    <tr key={`${result.first}-${result.last}`}>
+                                    <tr key={result.bib}>
                                         <td className="overflow-hidden-sm text-center">{result.bib}</td>
                                         <td className="text-center">{rankStr}</td>
-                                        <td>{`${result.first} ${result.last}`}</td>
+                                        <td>{result.anonymous === true ? `Bib ${result.bib}` : `${result.first} ${result.last}`}</td>
                                         <td className="text-center">{grankStr.length > 0 ? `${grankStr} ${result.gender}` : grankStr}</td>
                                         <td className="overflow-hidden-sm text-center">{arankStr.length > 0 ? `${arankStr} ${result.gender} ${result.age_group}` : arankStr}</td>
                                         <td className="text-center">{SimpleFormatTime(result.seconds, result.milliseconds)}</td>

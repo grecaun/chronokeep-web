@@ -34,7 +34,8 @@ function DoublePage() {
     Object.keys(results).map(distance => {
         // Go through the list and record their result in a SeriesResult
         results[distance].map(result => {
-            if (result.finish && result.type !== 3 && result.type < 30 && !isNotRanked(result)) {
+            // people who are anonymous aren't shown
+            if (result.finish && result.type !== 3 && result.type < 30 && !isNotRanked(result) && result.anonymous === false) {
                 const name = `${result.first} ${result.last} ${result.age}`
                 if (!participants.has(name)) {
                     participants.set(name, { })

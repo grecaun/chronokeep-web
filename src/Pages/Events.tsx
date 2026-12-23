@@ -54,9 +54,9 @@ function EventList(props: { events: { ev: Event, timing: EventTiming }[] }) {
                         { tint
                             ? <small className={`ms-sm-3 mt-1 mt-sm-0 text-nowrap px-2 rounded ${tint.className}`} title={tint.label}>
                                 <span className="visually-hidden">{ `${tint.label},` }</span>{' '}
-                                { DateString(ev.recent_time) }
+                                { DateString(ev.recent_time ?? '') }
                             </small>
-                            : <small className="ms-sm-3 mt-1 mt-sm-0 text-nowrap text-secondary">{ DateString(ev.recent_time) }</small>
+                            : <small className="ms-sm-3 mt-1 mt-sm-0 text-nowrap text-secondary">{ DateString(ev.recent_time ?? '') }</small>
                         }
                     </Link>
                 )
@@ -100,7 +100,8 @@ function Events() {
             if (a.timing !== b.timing) {
                 return order.indexOf(a.timing) - order.indexOf(b.timing);
             }
-            const diff = Date.parse(a.ev.recent_time) - Date.parse(b.ev.recent_time);
+            // an event without any years doesn't have a time, and goes at the end
+            const diff = Date.parse(a.ev.recent_time ?? '1970-01-01') - Date.parse(b.ev.recent_time ?? '1970-01-01');
             return a.timing === 'past' ? -diff : diff;
         });
 

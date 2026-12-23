@@ -96,7 +96,8 @@ function EditEventModal(props: { event: Event, year: EventYear | null, handleClo
                     });
                 }
                 if (year !== null && yearChanged) {
-                    const dateTime = new Date(values.date_time).toISOString();
+                    // the field doesn't show seconds, so the time is only changed when it was edited
+                    const dateTime = new Date(localInput(year.date_time) === values.date_time ? year.date_time : values.date_time).toISOString();
                     saving = saving.then(saved => userService.updateEventYear(event.slug, year.year, dateTime, daysAllowed, values.ranking_type)
                         .then(() => ({ event: saved.event, year: { ...year, date_time: dateTime, days_allowed: daysAllowed, ranking_type: values.ranking_type } })));
                 }

@@ -107,7 +107,7 @@ function YTPScoreTable(props: YTPTableProps) {
                             }
                             // DNF - DNF - DNS
                             if (result.type === 3 || result.type === 30 || result.type === 31) {
-                                rankStr = grankStr = ""
+                                rankStr = grankStr = arankStr = ""
                             }
                             // Drop
                             if (result.type === 10) {

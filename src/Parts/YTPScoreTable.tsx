@@ -56,6 +56,10 @@ function YTPScoreTable(props: YTPTableProps) {
                 result.cougar_score = overall_win / result.seconds
             }
             result.cougar_score = result.cougar_score * 100
+            // nobody from the earlier races has finished this one yet, so there's no winning time to score by
+            if (isNaN(result.cougar_score)) {
+                result.cougar_score = 0
+            }
             if (result.cougar_score > 100) {
                 result.cougar_score = 100.0
             }
@@ -70,12 +74,13 @@ function YTPScoreTable(props: YTPTableProps) {
     })
     Object.keys(state.prev_standings).map(name => {
         if (prev_participants[name] === undefined) {
-            const nameSplit = name.split(' ')
+            // everything after the first word is the last name, so the name is the same when it's put back together
+            const space = name.indexOf(' ')
             results.push({
                 person_id: '',
                 bib: '',
-                first: nameSplit[0],
-                last: nameSplit[1],
+                first: name.substring(0, space),
+                last: name.substring(space + 1),
                 seconds: 0,
                 milliseconds: 0,
                 chip_seconds: 0,
