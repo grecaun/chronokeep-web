@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { climb, heightAt, lineBetween, metersAt, placeAt, readCourse, runCourse, spotAt } from './course'
+import { climb, heightAt, lineBetween, placeAt, readCourse, runCourse, spotAt } from './course'
 import { estimatePosition, markersOf, readsOf, shortNames } from './coursePosition'
 import { makeCourse, makeSegment, METERS_EAST, wpt } from '../test/course'
 import { makeTimeResult } from '../test/helpers'
@@ -42,7 +42,6 @@ describe('runCourse', () => {
         expect(run.meters).toBeCloseTo(1050, 0)
         expect(spotAt(run, 600)!.along).toBeCloseTo(500, 0)
         expect(spotAt(run, 300)!.along).toBeCloseTo(250, 0)
-        expect(metersAt(run, 750)).toBeCloseTo(825, 0)
     })
 
     it('measures a line that is far from the official distance as drawn', () => {

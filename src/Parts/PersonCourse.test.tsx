@@ -75,9 +75,10 @@ describe("a person's course", () => {
     it('shows where they might be while they are on it', async () => {
         installMockEventSource()
         show(response([start, aid]))
-        expect(await screen.findByText(/Jane is about 2.0\d km in/)).toBeInTheDocument()
-        expect(screen.getByText('Estimate')).toBeInTheDocument()
-        expect(screen.getByText(/Guessed from their pace since Aid 1 at/)).toBeInTheDocument()
+        const tip = await screen.findByText(/^Estimate based on Aid 1 at \d/)
+        expect(tip.parentElement!.parentElement).toHaveTextContent(/^Jane is about 2.0\d km\*Estimate based on Aid 1 at .* in$/)
+        expect(tip.parentElement).toHaveAccessibleDescription(/^Estimate based on Aid 1/)
+        expect(screen.queryByText(/any time now/)).not.toBeInTheDocument()
         await waitFor(() => expect(runner()).toBeDefined())
         expect(maps.layers).toEqual(['course-edge', 'course-line', 'course-labels'])
         expect(pins().map(x => x.popup)).toEqual(['Start', 'Aid 1 - 1.00 km - 05:00.0', 'Finish - 5.00 km'])
@@ -96,7 +97,7 @@ describe("a person's course", () => {
         MockEventSource.open()[0].emit('results')
         await waitFor(() => expect(pins()[2].popup).toBe('Finish - 5.00 km - 25:00.0'))
         expect(runner()).toBeUndefined()
-        expect(screen.queryByText('Estimate')).not.toBeInTheDocument()
+        expect(screen.queryByText(/^Estimate/)).not.toBeInTheDocument()
         expect([0, 1].map(call => (fetchBody(fetch, call) as { course: boolean }).course)).toEqual([true, false])
     })
 
@@ -105,7 +106,7 @@ describe("a person's course", () => {
         expect(await screen.findByText('Course')).toBeInTheDocument()
         await waitFor(() => expect(pins()).toHaveLength(3))
         expect(runner()).toBeUndefined()
-        expect(screen.queryByText('Estimate')).not.toBeInTheDocument()
+        expect(screen.queryByText(/^Estimate/)).not.toBeInTheDocument()
     })
 
     it('says how high the spot being pointed at is, and shows it on the map', async () => {
@@ -143,10 +144,34 @@ describe("a person's course", () => {
         expect(screen.getByText('Partial Times')).toBeInTheDocument()
     })
 
+    it('says when they should be at the next timing point', async () => {
+        installMockEventSource()
+        // 4 km at 300 s a km is 1200 s, so they're a little late
+        show(response([start, { ...aid, local_time: ago(1300) }]))
+        expect(await screen.findByText('They should be at the next timing point any time now.')).toBeInTheDocument()
+        expect(screen.getByText(/^Estimate based on Aid 1 at/)).toBeInTheDocument()
+    })
+
+    it('draws the elevation for every time through a loop', async () => {
+        const loop = makeCourse(5000, wpt('Loop', { along: 3000, distance: 1000, loop: 1, start: 2000, times: 3 }), '0 100 50 50 20 10')
+        show(response([start, aid, finish], { course: { distance_name: '5K', gpx: loop }, distance: { name: '5K', certification: '', distance_value: 7, distance_unit: 'km' } }))
+        const chart = await screen.findByRole('slider', { name: 'Elevation along the course' })
+        expect(chart).toHaveAttribute('aria-valuemax', '7000')
+        expect(chart.querySelectorAll('.course-chart-loop')).toHaveLength(3)
+        expect(chart.querySelectorAll('.course-chart-course')).toHaveLength(2)
+        const paths = Array.from(chart.querySelectorAll('.course-chart-line')).map(x => x.getAttribute('d')!)
+        // they follow each other all the way across
+        for (let i = 1; i < paths.length; i++) {
+            expect(paths[i].slice(1).split(' L')[0]).toBe(paths[i - 1].split(' L').pop())
+        }
+        expect(paths[4].split(' L').pop()).toMatch(/^1000.0,/)
+    })
+
     it('does not name anonymous runners', async () => {
         installMockEventSource()
         show(response([start, aid], { person: { bib: '100', first: 'Jane', last: 'Doe', gender: 'F', anonymous: true, distance: '5K', age: 33 } }))
-        expect(await screen.findByText(/Runner is about/)).toBeInTheDocument()
+        expect((await screen.findByText(/^Estimate based on/)).parentElement!.parentElement).toHaveTextContent(/^Runner is about/)
+        expect(screen.getByText(/Runner is about/)).toBeInTheDocument()
         expect(screen.queryByText(/Jane/)).not.toBeInTheDocument()
     })
 

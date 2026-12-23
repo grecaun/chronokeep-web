@@ -239,12 +239,6 @@ export function spotAt(run: CourseRun, meters: number): { along: number, lap: nu
     return { along: leg.from + (leg.to - leg.from) * fraction, lap: leg.lap, laps: leg.laps };
 }
 
-/** Finds how far into the race a spot along the line is, the first time it's reached. */
-export function metersAt(run: CourseRun, along: number): number | null {
-    const leg = run.legs.find(x => along >= x.from && along <= x.to);
-    return undefined === leg ? null : leg.start + (leg.end - leg.start) * (along - leg.from) / (leg.to - leg.from);
-}
-
 /** Gets the parts of the line that are loops. */
 export function loopParts(course: Course): { from: number, to: number }[] {
     return course.pins.filter(pin => pin.loop > 0 && pin.along > pin.start).map(pin => ({ from: pin.start, to: pin.along }));

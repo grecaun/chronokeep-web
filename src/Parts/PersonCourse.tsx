@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Segment, TimeResult } from '../Interfaces/types';
-import { climb, Course, heightAt, metersAt, readCourse, runCourse, unitMeters } from './course';
+import { climb, Course, heightAt, readCourse, runCourse, spotAt, unitMeters } from './course';
 import { CourseMarker, estimatePosition, markersOf, readsOf } from './coursePosition';
 import ElevationChart from './ElevationChart';
 import FormatTime from './FormatTime';
@@ -55,7 +55,6 @@ function CourseCard(props: PersonCourseProps & { course: Course }) {
     const reads = useMemo(() => readsOf(results, segments, run, eventType), [results, segments, run, eventType]);
     const markers = useMemo(() => markersOf(course, run, segments, reads, eventType), [course, run, segments, reads, eventType]);
     const estimate = estimatePosition(results, reads, segments, run, eventType, now);
-    const moving = null !== estimate && estimate.due === false;
 
     useEffect(() => {
         // new results can come in between moves
@@ -76,10 +75,7 @@ function CourseCard(props: PersonCourseProps & { course: Course }) {
     const height = (meters: number) => "km" === unit || "m" === unit
         ? `${Math.round(meters).toLocaleString()} m`
         : `${Math.round(meters / 0.3048).toLocaleString()} ft`;
-    const describeSpot = (along: number) => {
-        const meters = metersAt(run, along);
-        return `${null === meters ? "" : `${distance(meters)}, `}${height(heightAt(course, along))}`;
-    };
+    const describeSpot = (meters: number) => `${distance(meters)}, ${height(heightAt(course, spotAt(run, meters)?.along ?? 0))}`;
     const describeMarker = useCallback((marker: CourseMarker) => marker.items.map(item => {
         const time = null === item.result ? "" : FormatTime(item.result.chip_seconds, item.result.chip_milliseconds, item.result);
         return [item.name, item.meters > 0 ? distance(item.meters) : "", time].filter(x => x.length > 0).join(" - ");
@@ -97,13 +93,19 @@ function CourseCard(props: PersonCourseProps & { course: Course }) {
             { null !== estimate && null !== last &&
                 <div className="text-center mt-3">
                     <div className="h5 mb-1">
-                        <span className="badge course-estimate me-2">Estimate</span>
-                        {`${name ?? "Runner"} is about ${distance(estimate.meters)} in`}
+                        {`${name ?? "Runner"} is about `}
+                        <span className="course-estimate" tabIndex={0} aria-describedby="course-estimate-tip">
+                            {`${distance(estimate.meters)}*`}
+                            <span className="course-estimate-tip" role="tooltip" id="course-estimate-tip">
+                                {`Estimate based on ${last.result.segment}${null === seen ? "" : ` at ${new Date(seen).toLocaleTimeString()}`}`}
+                            </span>
+                        </span>
+                        {" in"}
                         {laps === true ? `, on ${"time" === eventType ? "lap" : "hour"} ${estimate.lap}` : estimate.laps > 1 ? `, on loop ${estimate.lap} of ${estimate.laps}` : ""}
                     </div>
-                    <div className="text-secondary">
-                        {`Guessed from their pace${null === seen ? "" : ` since ${last.result.segment} at ${new Date(seen).toLocaleTimeString()}`}. ${moving === true ? "Their real position could be different." : "They should be at the next timing point any time now."}`}
-                    </div>
+                    { estimate.due === true &&
+                        <div className="text-secondary">They should be at the next timing point any time now.</div>
+                    }
                 </div>
             }
             { null !== climbed &&
@@ -112,7 +114,7 @@ function CourseCard(props: PersonCourseProps & { course: Course }) {
                         <span className="h5 m-0">Elevation</span>
                         <span>{`${height(climbed.up)} up, ${height(climbed.down)} down${laps === true ? " each lap" : ""}`}</span>
                     </div>
-                    <ElevationChart course={course} runner={estimate?.along ?? null} describe={describeSpot} height={height} onPoint={setPointed} />
+                    <ElevationChart course={course} run={run} runner={estimate?.meters ?? null} describe={describeSpot} height={height} onPoint={setPointed} />
                     <div className="text-end small">
                         <a className="text-secondary" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Elevation: Terrain Tiles</a>
                     </div>

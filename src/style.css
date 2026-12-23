@@ -1301,7 +1301,28 @@ a.chronokeep-pagination-active:hover {
   pointer-events: none;
 }
 .course-estimate {
-  background: #b45309;
+  position: relative;
+  cursor: help;
+}
+.course-estimate-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 4;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #3e4955;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: normal;
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+.course-estimate:hover .course-estimate-tip,
+.course-estimate:focus .course-estimate-tip {
+  visibility: visible;
 }
 .course-chart-axis {
   display: flex;
@@ -1316,7 +1337,7 @@ a.chronokeep-pagination-active:hover {
   position: relative;
   flex: 1;
   min-width: 0;
-  height: 110px;
+  height: 70px;
   border-bottom: 1px solid #c8cdd2;
   cursor: crosshair;
   touch-action: pan-y;
@@ -1338,6 +1359,11 @@ a.chronokeep-pagination-active:hover {
 .course-chart-course .course-chart-area { fill: #dc2828; }
 .course-chart-loop .course-chart-line { stroke: #8a3cc4; }
 .course-chart-loop .course-chart-area { fill: #8a3cc4; }
+.course-chart-again {
+  stroke: #8a3cc4;
+  stroke-width: 1;
+  stroke-opacity: .5;
+}
 .course-chart-cross {
   position: absolute;
   top: 0;
