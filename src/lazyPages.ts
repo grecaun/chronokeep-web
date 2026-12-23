@@ -11,8 +11,6 @@ export const Login = lazy(() => import('./Pages/Login'));
 export const Logout = lazy(() => import('./Pages/Logout'));
 export const Account = lazy(() => import('./Pages/Account'));
 export const Events = lazy(() => import('./Pages/Events'));
-export const Certificate = lazy(() => import('./Pages/Certificate'));
-export const CertificateNoAPI = lazy(() => import('./Pages/Certificate').then(m => ({ default: m.CertificateNoAPI })));
 export const Unsubscribe = lazy(() => import('./Pages/Unsubscribe'));
 export const Subscribe = lazy(() => import('./Pages/Subscribe'));
 export const Checkin = lazy(() => import('./Pages/Checkin'));

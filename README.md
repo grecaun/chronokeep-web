@@ -14,7 +14,7 @@ runners finish.
 - **Live updates:** while a race is running, the Results and runner pages update by themselves, with a Live
   badge, new results tinted, and a list of the latest finishers. A page whose updates stop reconnects.
 - **Runner pages:** each runner's time and places for every segment and, for distance races, a finisher
-  certificate they can save as an image. When the distance has a course, a map shows it with each segment and
+  certificate drawn as an image they can save. When the distance has a course, a map shows it with each segment and
   their times, its elevation, and an estimate of where they are while they're running.
 - **Awards:** award winners for each distance.
 - **Status:** a grid of bibs for each distance showing who hasn't been seen, who is on the course, who has
@@ -38,7 +38,6 @@ runners finish.
 | Status | `/results/:slug/:year?/status` |
 | Check-in | `/checkin/:slug/:year?` |
 | Series, doubles and teams | `/series/...`, `/double/...`, `/team-results/...` |
-| Certificate | `/certificate/:slug/:year/:bib` |
 | Accounts | `/account`, `/remote` |
 
 Add `/qr` to the end of most of these for the page's QR code.

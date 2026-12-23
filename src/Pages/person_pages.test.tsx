@@ -1,16 +1,22 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import { installMockEventSource, MockEventSource } from '../test/eventSource'
-import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { makeTimeResult } from '../test/helpers'
 import { makeEvent, makeYear, renderAt, routeFetch } from '../test/pages'
 import Person from './Person'
-import Certificate, { CertificateGenerator, CertificateNoAPI } from './Certificate'
+import RunnerRedirect from '../Parts/RunnerRedirect'
 import { Segment, TimeResult } from '../Interfaces/types'
 
-const snapdom = vi.hoisted(() => vi.fn())
-vi.mock('@zumer/snapdom', () => ({ snapdom }))
+// jsdom has no canvas to draw on
+const drawCertificate = vi.hoisted(() => vi.fn())
+vi.mock('../Parts/certificateImage', async original => ({ ...await original<object>(), drawCertificate }))
+const revokeObjectURL = vi.fn()
+beforeEach(() => {
+    revokeObjectURL.mockReset()
+    drawCertificate.mockReset().mockResolvedValue(new Blob())
+    URL.createObjectURL = vi.fn(() => 'blob:certificate')
+    URL.revokeObjectURL = revokeObjectURL
+})
 
 function segment(name: string, distance: number): Segment {
     return { location: name, distance_name: '5K', name, distance_value: distance, distance_unit: 'mi', gps: '', map_link: '' }
@@ -68,8 +74,8 @@ describe('Person page', () => {
         expect(valueUnder('Female 30-39')).toBe('1')
         expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/results/test-race/2020')
         expect(document.title).toBe('Chronokeep - 2020 Test Race Results - Jane Doe')
-        // distance events get a certificate button
-        expect(screen.getByRole('button', { name: 'Generate Finisher Certificate' })).toBeInTheDocument()
+        // distance events get a certificate
+        expect(screen.getByAltText(/finished the/)).toBeInTheDocument()
     })
 
     it("doesn't offer a certificate or show a pace for someone who didn't finish", async () => {
@@ -123,7 +129,7 @@ describe('Person page', () => {
         // 480s per mile for one more mile, then 2.1 more to the finish
         expect(valueUnder('Estimated Chip Time at Mile 2')).toBe('16:00')
         expect(valueUnder('Estimated Chip Time at Finish')).toBe('24:48')
-        expect(screen.queryByRole('button', { name: 'Generate Finisher Certificate' })).not.toBeInTheDocument()
+        expect(screen.queryByAltText(/finished the/)).not.toBeInTheDocument()
     })
 
     it('shows lap times for timed events', async () => {
@@ -132,7 +138,7 @@ describe('Person page', () => {
 
         expect(await screen.findByText('Lap Times')).toBeInTheDocument()
         expect(screen.getByText('Completed')).toBeInTheDocument()
-        expect(screen.queryByRole('button', { name: 'Generate Finisher Certificate' })).not.toBeInTheDocument()
+        expect(screen.queryByAltText(/finished the/)).not.toBeInTheDocument()
     })
 
     it('shows the pace of a time based race when the lap length is known', async () => {
@@ -164,13 +170,22 @@ describe('Person page', () => {
         renderPerson(personResponse([lap(1, 600), lap(2, 1300)], { event: makeEvent({ type: 'mixed' }) }))
 
         expect(await screen.findByText('Lap Times')).toBeInTheDocument()
-        expect(screen.queryByRole('button', { name: 'Generate Finisher Certificate' })).not.toBeInTheDocument()
+        expect(screen.queryByAltText(/finished the/)).not.toBeInTheDocument()
+    })
+
+    it('has no certificate for an anonymous runner', async () => {
+        const response = personResponse([start, finish])
+        renderPerson({ ...response, person: { ...response.person, anonymous: true } })
+
+        expect(await screen.findByText('Bib 100')).toBeInTheDocument()
+        expect(screen.queryByAltText(/finished the/)).not.toBeInTheDocument()
+        expect(drawCertificate).not.toHaveBeenCalled()
     })
 
     it('shows a distance based runner in a mixed event their finish', async () => {
         renderPerson(personResponse([start, { ...finish, distance_type: 'distance' }], { event: makeEvent({ type: 'mixed' }) }))
 
-        expect(await screen.findByRole('button', { name: 'Generate Finisher Certificate' })).toBeInTheDocument()
+        expect(await screen.findByAltText(/finished the/)).toBeInTheDocument()
         expect(screen.queryByText('Lap Times')).not.toBeInTheDocument()
     })
 
@@ -181,66 +196,53 @@ describe('Person page', () => {
     })
 })
 
-describe('Certificate page', () => {
+describe('Finisher certificate', () => {
     const finish = makeTimeResult({ segment: 'Finish', finish: true, chip_seconds: 3725, chip_milliseconds: 600 })
 
-    function renderCertificate(response: unknown) {
-        routeFetch({ '/results/bib': response })
-        renderAt('/certificate/test-race/2020/100', '/certificate/:slug/:year/:bib', <Certificate />)
-    }
-
     it('fills in the certificate from the API', async () => {
-        renderCertificate(personResponse([finish]))
+        renderPerson(personResponse([finish]))
 
-        expect(await screen.findByText('Jane Doe')).toBeInTheDocument()
-        expect(screen.getByText('finished the 2020 Test Race with a time of')).toBeInTheDocument()
-        expect(screen.getByText('1:02:05')).toBeInTheDocument()
-        expect(screen.getByText('on this day of June 1, 2020')).toBeInTheDocument()
-        expect(screen.getByText('Course Certification: WA-123')).toBeInTheDocument()
-        expect(document.title).toBe('Finisher Certificate')
+        expect(await screen.findByAltText('Jane Doe finished the 2020 Test Race with a time of 1:02:05 on this day of June 1, 2020. Course Certification: WA-123')).toBeInTheDocument()
     })
 
     it('adds the distance for multi-distance events', async () => {
-        renderCertificate(personResponse([finish], { single_distance: false }))
-        expect(await screen.findByText('finished the 2020 Test Race 5K with a time of')).toBeInTheDocument()
+        renderPerson(personResponse([finish], { single_distance: false }))
+        expect(await screen.findByAltText(/finished the 2020 Test Race 5K with a time of/)).toBeInTheDocument()
     })
 
     it('uses the certificate name when set', async () => {
-        renderCertificate(personResponse([finish], { event: makeEvent({ cert_name: 'Test Race Trail Run' }) }))
-        expect(await screen.findByText('finished the 2020 Test Race Trail Run 5K with a time of')).toBeInTheDocument()
+        renderPerson(personResponse([finish], { event: makeEvent({ cert_name: 'Test Race Trail Run' }) }))
+        expect(await screen.findByAltText(/finished the 2020 Test Race Trail Run 5K with a time of/)).toBeInTheDocument()
     })
 
-    it('renders from url parameters without the API', () => {
-        const fetch = routeFetch({})
-        render(
-            <MemoryRouter initialEntries={['/certificate/Jane Doe/Some Race/1:02:03/May 5, 2024']}>
-                <Routes>
-                    <Route path="/certificate/:name/:event/:time/:date" element={<CertificateNoAPI />} />
-                </Routes>
-            </MemoryRouter>
-        )
+    it('shows the image once it is drawn, with a link to download it', async () => {
+        renderPerson(personResponse([finish]))
 
-        expect(screen.getByText('Jane Doe')).toBeInTheDocument()
-        expect(screen.getByText('finished the Some Race with a time of')).toBeInTheDocument()
-        expect(screen.getByText('1:02:03')).toBeInTheDocument()
-        expect(screen.queryByText(/Course Certification/)).not.toBeInTheDocument()
-        expect(fetch).not.toHaveBeenCalled()
+        const link = await screen.findByRole('link', { name: 'Download Certificate' })
+        expect(link).toHaveAttribute('href', 'blob:certificate')
+        expect(link).toHaveAttribute('download', 'finisher-certificate.png')
+        expect(screen.getByAltText(/Jane Doe/)).toHaveAttribute('src', 'blob:certificate')
+
+        expect(screen.getByRole('link', { name: /^Jane Doe finished/ })).toHaveAttribute('href', 'blob:certificate')
+
+        cleanup()
+        expect(revokeObjectURL).toHaveBeenCalledWith('blob:certificate')
     })
 
-    it('downloads the hidden certificate as an image', async () => {
-        const download = vi.fn().mockResolvedValue(undefined)
-        snapdom.mockResolvedValue({ download })
-        render(CertificateGenerator('Jane Doe', 'Race', '20:00', 'May 5, 2024', '', false))
+    it('shows the text when the image cannot be drawn', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        drawCertificate.mockRejectedValue(new Error('no canvas'))
+        renderPerson(personResponse([finish]))
 
-        const cert = document.getElementById('certificate')!
-        expect(cert).toHaveClass('chronokeep-invisible')
+        expect(await screen.findByText(/^Jane Doe finished the 2020 Test Race/)).toBeInTheDocument()
+        expect(screen.queryByRole('link', { name: 'Download Certificate' })).not.toBeInTheDocument()
+    })
+})
 
-        await userEvent.click(screen.getByRole('button', { name: 'Generate Finisher Certificate' }))
-
-        // the image library loads on the click
-        await vi.waitFor(() => expect(snapdom).toHaveBeenCalledWith(cert))
-        await vi.waitFor(() => expect(download).toHaveBeenCalledWith({ filename: 'finisher-certificate.png' }))
-        await vi.waitFor(() => expect(cert.style.display).toBe('none'))
+describe('Old certificate links', () => {
+    it("go to the runner's page", () => {
+        renderAt('/certificate/test-race/2020/A%2F7', '/certificate/:slug/:year/:bib', <RunnerRedirect />)
+        expect(screen.getByTestId('location')).toHaveTextContent('/results/test-race/2020/A%2F7')
     })
 })
 

@@ -7,7 +7,7 @@ import PersonTime from '../Parts/PersonTime';
 import PersonDistance from '../Parts/PersonDistance';
 import { Segment, TimeResult } from '../Interfaces/types';
 import { PersonLoader } from '../loaders/person';
-import { CertificateGenerator } from './Certificate';
+import FinisherCertificate from '../Parts/FinisherCertificate';
 import PersonBackyard from '../Parts/PersonBackyard';
 import PersonCourse from '../Parts/PersonCourse';
 import { distanceType } from '../Parts/DistanceType';
@@ -195,14 +195,6 @@ function Person() {
     if (state.event.cert_name.length > 0) {
         event = `${pretty_year} ${state.event.cert_name} ${state.person.distance}`;
     }
-    const Certificate: React.JSX.Element | null = finish !== null && !isDnfOrDns(finish) ? CertificateGenerator(
-        `${state.person.first} ${state.person.last}`,
-        event,
-        FormatTime(finish.chip_seconds, 0, finish, true, true),
-        DateString(state.year.date_time),
-        state.cert_distance !== null ? state.cert_distance.certification : '',
-        false
-    ) : null;
     return (
         <div>
             <div className="container-sm m-2 p-4 mx-auto">
@@ -368,8 +360,16 @@ function Person() {
             {eventType !== "time" && eventType !== "backyardultra" &&
                 <PersonDistance results={results} gender={state.person.gender} />
             }
-            { Certificate !== null && eventType !== "time" && eventType !== "backyardultra" &&
-                Certificate
+            { state.person.anonymous === false && finish !== null && !isDnfOrDns(finish) && eventType !== "time" && eventType !== "backyardultra" &&
+                <div className="container-lg mt-4">
+                    <FinisherCertificate
+                        name={`${state.person.first} ${state.person.last}`}
+                        event={event}
+                        time={FormatTime(finish.chip_seconds, 0, finish, true, true)}
+                        date={DateString(state.year.date_time)}
+                        certification={state.cert_distance !== null ? state.cert_distance.certification : ''}
+                    />
+                </div>
             }
         </div>
     );

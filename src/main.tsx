@@ -1,12 +1,12 @@
 import './style.css'
 
-import React, { Suspense } from 'react'
+import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider, } from "react-router-dom";
 import { PrivateRoute } from './Auth/PrivateRoute';
 import Error from './Pages/Error';
 import DefaultPage from './Pages/DefaultPage';
-import Loading from './Parts/Loading';
+import RunnerRedirect from './Parts/RunnerRedirect';
 import {
   QRCode,
   Awards,
@@ -17,8 +17,6 @@ import {
   Logout,
   Account,
   Events,
-  Certificate,
-  CertificateNoAPI,
   Unsubscribe,
   Subscribe,
   Checkin,
@@ -32,14 +30,6 @@ import {
 } from './lazyPages';
 
 const router = createBrowserRouter([
-  {
-    path: '/certificate/:slug/:year/:bib',
-    element: <Suspense fallback={<Loading />}><Certificate /></Suspense>
-  },
-  {
-    path: '/certificate/:name/:event/:time/:date',
-    element: <Suspense fallback={<Loading />}><CertificateNoAPI /></Suspense>
-  },
   {
     element: <DefaultPage />,
     errorElement: <Error />,
@@ -72,6 +62,11 @@ const router = createBrowserRouter([
       {
         path: '/results/:slug/:year?/qr',
         element: <QRCode page='results' />
+      },
+      {
+        // certificates are on the runner's page now
+        path: '/certificate/:slug/:year/:bib',
+        element: <RunnerRedirect />
       },
       {
         path: '/:page/:slug/:year/:bib',

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import Person from '../Pages/Person'
-import Certificate from '../Pages/Certificate'
 import { TimeResult } from '../Interfaces/types'
 import { installMockEventSource, MockEventSource } from '../test/eventSource'
 import { makeCourse, makeSegment, wpt } from '../test/course'
@@ -181,21 +180,8 @@ describe("a person's course", () => {
         ['someone without results', null],
     ])('has no certificate for %s', async (_, results) => {
         routeFetch({ '/results/bib': response(results) })
-        renderAt('/certificate/test-race/2020/100', '/certificate/:slug/:year/:bib', <Certificate />)
-        expect(await screen.findByText('You appear to be off course.')).toBeInTheDocument()
-        expect(screen.queryByText('Jane Doe')).not.toBeInTheDocument()
-    })
-
-    it('has no certificate for a bib nobody has', async () => {
-        routeFetch({})
-        renderAt('/certificate/test-race/2020/999', '/certificate/:slug/:year/:bib', <Certificate />)
-        expect(await screen.findByText('You appear to be off course.')).toBeInTheDocument()
-    })
-
-    it('is not asked for by the certificate page', async () => {
-        const fetch = routeFetch({ '/results/bib': response([finish]) })
-        renderAt('/certificate/test-race/2020/100', '/certificate/:slug/:year/:bib', <Certificate />)
-        await screen.findByText('Jane Doe')
-        expect((fetchBody(fetch) as { course: boolean }).course).toBe(false)
+        renderAt('/results/test-race/2020/100', '/:page/:slug/:year/:bib', <Person />)
+        expect(await screen.findByText('Jane Doe')).toBeInTheDocument()
+        expect(screen.queryByAltText(/Jane Doe/)).not.toBeInTheDocument()
     })
 })
