@@ -1,5 +1,5 @@
 import { ErrorProps } from '../Interfaces/props';
-import { useDocumentTitle } from './useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 function ErrorMsg(props: ErrorProps) {
     const status = props.status;

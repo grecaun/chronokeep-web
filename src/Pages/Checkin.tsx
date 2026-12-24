@@ -3,13 +3,13 @@ import { Navigate, useParams } from "react-router-dom";
 import { CheckinLoader } from "../loaders/checkin";
 import ErrorMsg from "../Parts/ErrorMsg";
 import Loading from "../Parts/Loading";
-import DateString from "../Parts/DateString";
+import DateString from "../helpers/dateString";
 import CheckinRow from "../Parts/CheckinRow";
 import AddCheckin from "../Parts/AddCheckin";
-import { buildBibMap } from "../Parts/BibOwner";
-import { genderChoices } from "../Parts/genders";
+import { buildBibMap } from "../helpers/bibOwner";
+import { genderChoices } from "../helpers/genders";
 import LoadMore from "../Parts/LoadMore";
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 // how many participants are shown at first, and how many more each time the bottom is reached
 const PARTICIPANTS_SHOWN = 50;

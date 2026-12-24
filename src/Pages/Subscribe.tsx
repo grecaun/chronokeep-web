@@ -2,7 +2,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { SubscribeLoader } from '../loaders/subscribe';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 function Subscribe() {
     const params = useParams();

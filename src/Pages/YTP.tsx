@@ -1,6 +1,6 @@
 import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
-import DateString from '../Parts/DateString';
+import DateString from '../helpers/dateString';
 import { useParams } from 'react-router-dom';
 import { YTPTimeResult } from '../Interfaces/types';
 import YTPScoreTable from '../Parts/YTPScoreTable';
@@ -8,7 +8,7 @@ import { ResultsLoader } from '../loaders/results';
 import { PageProps } from '../Interfaces/props';
 import YTPAwardsTable from '../Parts/YTPAwardsTable';
 import PNTFYouthTable from '../Parts/PNTFYouthTable';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 import { isDnfOrDns } from '../loaders/live';
 
 function YTP(props: PageProps) {

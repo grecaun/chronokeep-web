@@ -2,11 +2,11 @@ import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { useParams } from 'react-router-dom';
 import YearSelect from '../Parts/YearSelect';
-import { isNotRanked } from '../Parts/ResultType';
+import { isNotRanked } from '../helpers/resultType';
 import { NorthBendDoubleResult } from '../Interfaces/types';
 import NorthBendDoubleResultsTable from '../Parts/NorthBendDoubleResultsTable';
 import { DoubleResultsLoader } from '../loaders/double_results';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 function NorthBendDoublePage() {
     const params = useParams();

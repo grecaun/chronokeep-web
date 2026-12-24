@@ -4,8 +4,8 @@ import { ErrorResponse, GetResultsResponse } from "../Interfaces/responses";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RankingType } from "../Interfaces/types";
 import { mightBeLive, useLiveUpdates } from "./live";
-import { recentChanges } from "../Parts/recentChanges";
-import { splitFinishedEntries } from "../Parts/ResultType";
+import { recentChanges } from "../helpers/recentChanges";
+import { splitFinishedEntries } from "../helpers/resultType";
 import { useFreshResults } from "./freshResults";
 
 /** Fetches an event year's results, returning the parts of the page state they fill in. */

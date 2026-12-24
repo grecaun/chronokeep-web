@@ -1,6 +1,6 @@
 import { TimeResult } from "../Interfaces/types";
 import { isDnfOrDns, readTime } from "../loaders/live";
-import FormatTime from "./FormatTime";
+import FormatTime from "./formatTime";
 
 /** How many recent changes the live badge lists. */
 export const RECENT_CHANGES = 10;

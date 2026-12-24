@@ -1,5 +1,5 @@
 import { Component } from 'react';
-import FormatTime from './FormatTime';
+import FormatTime from '../helpers/formatTime';
 import { TimeResult } from '../Interfaces/types';
 import { PNTFTableProps } from '../Interfaces/props';
 import { Link } from 'react-router-dom';

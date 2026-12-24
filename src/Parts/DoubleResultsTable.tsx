@@ -4,9 +4,9 @@ import TableTitle from './TableTitle';
 import { DoubleResultsTableProps } from '../Interfaces/props';
 import { DoubleResult } from '../Interfaces/types';
 import { the_double } from '../Pages/Results';
-import { SimpleFormatTime } from './FormatTime';
-import { matchesSearch } from './SearchMatch';
-import { shortGender } from './genders';
+import { SimpleFormatTime } from '../helpers/formatTime';
+import { matchesSearch } from '../helpers/searchMatch';
+import { shortGender } from '../helpers/genders';
 
 class DoubleResultsTable extends Component<DoubleResultsTableProps> {
     render() {

@@ -1,6 +1,6 @@
 import { Component } from 'react';
-import FormatTime from './FormatTime';
-import { paceOver } from './pace';
+import FormatTime from '../helpers/formatTime';
+import { paceOver } from '../helpers/pace';
 import { PersonResultsProps } from '../Interfaces/props';
 import { TimeResult } from '../Interfaces/types';
 

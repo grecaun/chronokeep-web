@@ -3,7 +3,7 @@ import { DoubleResultsState } from "../Interfaces/states";
 import { ErrorResponse, GetResultsResponse } from "../Interfaces/responses";
 import { useEffect, useState } from "react";
 import { DoubleYear } from "../Interfaces/types";
-import { splitFinishedEntries } from "../Parts/ResultType";
+import { splitFinishedEntries } from "../helpers/resultType";
 
 export function DoubleResultsLoader(params: Params<string>, page: string): { state: DoubleResultsState, setState: React.Dispatch<React.SetStateAction<DoubleResultsState>> } {
     const [state, setState] = useState<DoubleResultsState>({

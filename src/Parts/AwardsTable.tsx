@@ -1,6 +1,6 @@
 import { Component } from 'react';
-import FormatTime from './FormatTime';
-import { sortedAwardGroups } from './ageGroups';
+import FormatTime from '../helpers/formatTime';
+import { sortedAwardGroups } from '../helpers/ageGroups';
 import { TimeResult } from '../Interfaces/types';
 import { AwardsProps } from '../Interfaces/props';
 import { Link } from 'react-router-dom';

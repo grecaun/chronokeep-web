@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { sortedAgeGroups } from '../Parts/ageGroups'
+import { sortedAgeGroups } from '../helpers/ageGroups'
 import ResultsTable from '../Parts/ResultsTable';
 import TimeResultsTable from '../Parts/TimeResultsTable';
 import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
-import DateString from '../Parts/DateString';
+import DateString from '../helpers/dateString';
 import { useParams } from 'react-router-dom';
 import YearSelect from '../Parts/YearSelect';
 import { EventYear, RankingType, ResultsParticipant, Segment, SmsSubscription, TimeResult } from '../Interfaces/types';
@@ -18,11 +18,11 @@ import * as Yup from 'yup';
 import { SendAddSmsSubscription, SendRemoveSmsSubscription } from '../loaders/sms_subscription';
 import BackyardResultsTable from '../Parts/BackyardResultsTable';
 import DoubleResultsTable from '../Parts/DoubleResultsTable';
-import { matchesSearch } from '../Parts/SearchMatch';
-import { isNotRanked } from '../Parts/ResultType';
-import { distanceType } from '../Parts/DistanceType';
+import { matchesSearch } from '../helpers/searchMatch';
+import { isNotRanked } from '../helpers/resultType';
+import { distanceType } from '../helpers/distanceType';
 import { isDnfOrDns } from '../loaders/live';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 export const the_double: string = "The Double";
 

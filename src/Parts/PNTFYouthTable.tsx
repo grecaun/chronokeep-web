@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { YTPTableProps } from '../Interfaces/props';
 import { YTPTimeResult } from '../Interfaces/types';
-import FormatTime from './FormatTime';
+import FormatTime from '../helpers/formatTime';
 
 function YTPScoreTable(props: YTPTableProps) {
     const results = props.results;

@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { authenticationService } from '../Auth/_services/authentication.service';
 import { PageProps } from '../Interfaces/props';
 import { useEffect, useRef, useState } from 'react';
-import { useHeaderMenuItems } from './headerMenuContext';
+import { useHeaderMenuItems } from '../helpers/headerMenuContext';
 
 // matches is whether the window matches a media query, following it as the window changes size.
 function useMatches(query: string): boolean {

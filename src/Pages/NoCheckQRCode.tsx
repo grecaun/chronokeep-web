@@ -1,5 +1,5 @@
 import { QRCode as QR } from 'react-qrcode-logo';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 function NoCheckQRCode() {
     const href = window.location.href.slice(0, window.location.href.length - 3);

@@ -1,5 +1,5 @@
 import { KeyboardEvent, PointerEvent, useMemo, useState } from 'react';
-import { Course, CourseRun, heightAt, Leg, spotAt } from './course';
+import { Course, CourseRun, heightAt, Leg, spotAt } from '../helpers/course';
 
 // A flat course isn't stretched to look like it has mountains.
 const LEAST_RANGE = 30;

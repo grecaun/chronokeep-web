@@ -2,11 +2,11 @@ import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { useParams } from 'react-router-dom';
 import YearSelect from '../Parts/YearSelect';
-import { isNotRanked } from '../Parts/ResultType';
+import { isNotRanked } from '../helpers/resultType';
 import { MultiResultsLoader } from '../loaders/multi_results';
 import { Series, SeriesDistance, SeriesResult, TimeResult } from '../Interfaces/types';
 import SeriesResultsTable from '../Parts/SeriesResultsTable';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 function SeriesPage() {
     const params = useParams();

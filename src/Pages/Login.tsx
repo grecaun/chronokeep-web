@@ -5,7 +5,7 @@ import { authenticationService } from '../Auth/_services/authentication.service'
 import { LoginState } from '../Interfaces/states';
 import { ErrorWithStatus } from '../Interfaces/responses';
 import { Navigate, useLocation } from 'react-router-dom';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 // Login logs in to the accounts API. The one login works for results and remote.
 function Login() {

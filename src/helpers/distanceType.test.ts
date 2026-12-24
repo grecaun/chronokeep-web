@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { distanceType } from './DistanceType'
+import { distanceType } from './distanceType'
 
 describe('distanceType', () => {
     it('uses the event type for every distance of an event that is not mixed', () => {

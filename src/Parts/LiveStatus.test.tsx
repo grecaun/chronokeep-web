@@ -3,8 +3,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useContext, useEffect } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { LiveProvider } from './LiveStatus'
-import { LiveContext } from './liveContext'
-import { RecentChange } from './recentChanges'
+import { LiveContext } from '../helpers/liveContext'
+import { RecentChange } from '../helpers/recentChanges'
 
 // Stands in for a page whose loader is watching for live results.
 function Watching(props: { recent?: RecentChange[] }) {

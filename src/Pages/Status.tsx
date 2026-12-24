@@ -3,7 +3,7 @@ import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { ResultsLoader } from '../loaders/results';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 // how many bibs in a row have to be missing for the rest to be put in a new table, unless the page is told otherwise
 const DEFAULT_BIB_GAP = 30;

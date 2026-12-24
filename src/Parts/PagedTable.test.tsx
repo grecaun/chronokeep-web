@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import PagedTable from './PagedTable'
 import TableTitle from './TableTitle'
-import { PAGE_SIZE, pageCount, rowsOnPage } from './paging'
+import { PAGE_SIZE, pageCount, rowsOnPage } from '../helpers/paging'
 
 const numbers = (count: number) => Array.from({ length: count }, (_, i) => i + 1)
 

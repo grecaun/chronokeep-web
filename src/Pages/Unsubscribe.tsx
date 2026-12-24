@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { UnsubscribeLoader } from '../loaders/unsubscribe';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 function Unsubscribe() {
     const params = useParams();

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Event, EventYear } from "../Interfaces/types";
-import DateString from "./DateString";
+import DateString from "../helpers/dateString";
 import Pagination from "./Pagination";
 
 const EVENTS_PER_PAGE = 15;

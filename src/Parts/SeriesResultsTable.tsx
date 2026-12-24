@@ -1,8 +1,8 @@
 import { Component } from 'react';
-import FormatTime, { FormatPace } from './FormatTime';
+import FormatTime, { FormatPace } from '../helpers/formatTime';
 import { SeriesResultsTableProps } from '../Interfaces/props';
 import { SeriesResult } from '../Interfaces/types';
-import { shortGender } from './genders';
+import { shortGender } from '../helpers/genders';
 
 class SeriesResultsTable extends Component<SeriesResultsTableProps> {
     render() {

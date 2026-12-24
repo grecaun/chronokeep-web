@@ -4,7 +4,7 @@ import ErrorMsg from '../Parts/ErrorMsg';
 import { useParams } from 'react-router-dom';
 import { PageProps } from '../Interfaces/props';
 import { ResultsLoader } from '../loaders/results';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 function QRCode(props: PageProps) {
     const params = useParams();

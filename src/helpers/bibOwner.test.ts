@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Participant } from '../Interfaces/types';
-import { bibOwner, bibTakenMessage, buildBibMap } from './BibOwner';
+import { bibOwner, bibTakenMessage, buildBibMap } from './bibOwner';
 import { mergeParticipants } from '../loaders/checkin';
 
 function part(id: string, bib: string, first: string, last: string, updated_at?: number): Participant {

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef } from "react";
-import { LiveContext } from "../Parts/liveContext";
+import { LiveContext } from "../helpers/liveContext";
 import { TimeResult } from "../Interfaces/types";
-import type { RecentChange } from "../Parts/recentChanges";
+import type { RecentChange } from "../helpers/recentChanges";
 
 /** How often to check for new results when the live stream isn't available. */
 export const LIVE_POLL_INTERVAL = 30000;

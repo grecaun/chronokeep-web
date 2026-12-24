@@ -1,9 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Segment, TimeResult } from '../Interfaces/types';
-import { climb, Course, heightAt, readCourse, runCourse, spotAt, unitMeters } from './course';
-import { CourseMarker, estimatePosition, markersOf, readsOf } from './coursePosition';
+import { climb, Course, heightAt, readCourse, runCourse, spotAt, unitMeters } from '../helpers/course';
+import { CourseMarker, estimatePosition, markersOf, readsOf } from '../helpers/coursePosition';
 import ElevationChart from './ElevationChart';
-import FormatTime from './FormatTime';
+import FormatTime from '../helpers/formatTime';
 import { readTime } from '../loaders/live';
 
 // The map is big, so it's only downloaded for people whose distance has a course.

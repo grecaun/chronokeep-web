@@ -5,12 +5,12 @@ import AwardsTable from '../Parts/AwardsTable';
 import TimeAwardsTable from '../Parts/TimeAwardsTable';
 import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
-import DateString from '../Parts/DateString';
+import DateString from '../helpers/dateString';
 import { AwardsState } from '../Interfaces/states';
 import { ResultsLoader } from '../loaders/results';
-import { distanceType } from '../Parts/DistanceType';
+import { distanceType } from '../helpers/distanceType';
 import { Segment } from '../Interfaces/types';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 function pushHistory(state: AwardsState, setSearchParams: SetURLSearchParams): void {
     setSearchParams(params => {

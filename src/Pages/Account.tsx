@@ -6,11 +6,11 @@ import Loading from '../Parts/Loading';
 import ManageAccounts from '../Parts/ManageAccounts';
 import ServiceAccount from '../Parts/ServiceAccount';
 import AccountEvents from '../Parts/AccountEvents';
-import { accessType, canUse, serviceNames, services } from '../Parts/access';
+import { accessType, canUse, serviceNames, services } from '../helpers/access';
 import { Service, UserAccount } from '../Interfaces/types';
-import { useHeaderMenu } from '../Parts/headerMenuContext';
-import { useFeature } from '../Parts/features';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useHeaderMenu } from '../helpers/headerMenuContext';
+import { useFeature } from '../helpers/features';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 // shows is true for an API the account can use and that's working. Remote is hidden when it isn't
 // working, such as on a test server where it isn't set up with the accounts API.

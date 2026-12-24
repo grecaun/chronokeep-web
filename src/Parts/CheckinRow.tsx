@@ -5,7 +5,7 @@ import { Participant } from "../Interfaces/types"
 import { userService } from "../Auth/_services/user.service"
 import { AddCheckinParticipantResponse, ErrorResponse, ErrorWithStatus } from "../Interfaces/responses"
 import CheckinCard, { CheckedInMark } from "./CheckinCard"
-import { bibOwner, bibTakenMessage } from "./BibOwner"
+import { bibOwner, bibTakenMessage } from "../helpers/bibOwner"
 
 function CheckinRow(props: CheckinRowProps) {
     // editedAt remembers which version of the participant the form was opened with

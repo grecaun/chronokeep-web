@@ -5,7 +5,7 @@ import { userService } from "../Auth/_services/user.service";
 import { ErrorResponse, ErrorWithStatus } from "../Interfaces/responses";
 import { UserAccount } from "../Interfaces/types";
 import { AccountsListLoader } from "../loaders/account";
-import { accessType, accessTypes, serviceNames, services } from "./access";
+import { accessType, accessTypes, serviceNames, services } from "../helpers/access";
 import ErrorMsg from "./ErrorMsg";
 import Loading from "./Loading";
 import Modal from "./Modal";

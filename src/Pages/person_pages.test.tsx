@@ -9,7 +9,7 @@ import { Segment, TimeResult } from '../Interfaces/types'
 
 // jsdom has no canvas to draw on
 const drawCertificate = vi.hoisted(() => vi.fn())
-vi.mock('../Parts/certificateImage', async original => ({ ...await original<object>(), drawCertificate }))
+vi.mock('../helpers/certificateImage', async original => ({ ...await original<object>(), drawCertificate }))
 const revokeObjectURL = vi.fn()
 beforeEach(() => {
     revokeObjectURL.mockReset()

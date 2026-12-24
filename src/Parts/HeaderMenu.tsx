@@ -1,5 +1,5 @@
 import { ReactNode, useState } from 'react';
-import { HeaderMenuContext, HeaderMenuItem } from './headerMenuContext';
+import { HeaderMenuContext, HeaderMenuItem } from '../helpers/headerMenuContext';
 
 // HeaderMenuProvider lets a page put its own links in the header's menu (see headerMenuContext).
 export function HeaderMenuProvider(props: { children: ReactNode }) {

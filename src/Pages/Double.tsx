@@ -2,11 +2,11 @@ import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import { useParams } from 'react-router-dom';
 import YearSelect from '../Parts/YearSelect';
-import { isNotRanked } from '../Parts/ResultType';
+import { isNotRanked } from '../helpers/resultType';
 import { TimeResult } from '../Interfaces/types';
 import { DoubleResultsLoader } from '../loaders/double_results';
 import TwoEventResultsTable from '../Parts/TwoEventResultsTable';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 function DoublePage() {
     const params = useParams();

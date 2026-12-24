@@ -1,5 +1,5 @@
 import { Component } from 'react';
-import FormatTime from './FormatTime';
+import FormatTime from '../helpers/formatTime';
 import { TwoEventResultsTableProps } from '../Interfaces/props';
 
 class TwoEventResultsTable extends Component<TwoEventResultsTableProps> {

@@ -1,7 +1,7 @@
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LiveContext } from './liveContext';
-import { RecentChange, timeAgo } from './recentChanges';
+import { LiveContext } from '../helpers/liveContext';
+import { RecentChange, timeAgo } from '../helpers/recentChanges';
 
 /** How often the "2m ago" times in the recent changes list are brought up to date. */
 const AGO_REFRESH = 15000;

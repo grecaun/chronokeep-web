@@ -1,7 +1,7 @@
 import { Component } from 'react';
-import { SimpleFormatTime } from './FormatTime';
+import { SimpleFormatTime } from '../helpers/formatTime';
 import { NorthBendDoubleResultsTableProps} from '../Interfaces/props';
-import { shortGender } from './genders';
+import { shortGender } from '../helpers/genders';
 
 class NorthBendDoubleResultsTable extends Component<NorthBendDoubleResultsTableProps> {
     render() {

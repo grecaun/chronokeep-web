@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
-import DateString from '../Parts/DateString';
+import DateString from '../helpers/dateString';
 import ErrorMsg from '../Parts/ErrorMsg';
-import FormatTime, { FormatAltPace, FormatPace } from '../Parts/FormatTime';
+import FormatTime, { FormatAltPace, FormatPace } from '../helpers/formatTime';
 import Loading from '../Parts/Loading';
 import PersonTime from '../Parts/PersonTime';
 import PersonDistance from '../Parts/PersonDistance';
@@ -10,12 +10,12 @@ import { PersonLoader } from '../loaders/person';
 import FinisherCertificate from '../Parts/FinisherCertificate';
 import PersonBackyard from '../Parts/PersonBackyard';
 import PersonCourse from '../Parts/PersonCourse';
-import { distanceType } from '../Parts/DistanceType';
-import { isFinishedEntry } from '../Parts/ResultType';
+import { distanceType } from '../helpers/distanceType';
+import { isFinishedEntry } from '../helpers/resultType';
 import { isDnfOrDns } from '../loaders/live';
-import { unitMeters } from '../Parts/course';
-import { paceOver } from '../Parts/pace';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { unitMeters } from '../helpers/course';
+import { paceOver } from '../helpers/pace';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 function Person() {
     const params = useParams();

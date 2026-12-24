@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CERTIFICATE_HEIGHT, CERTIFICATE_WIDTH, CertificateDetails, certificateText, drawCertificate } from './certificateImage'
+import { CERTIFICATE_HEIGHT, CERTIFICATE_WIDTH, CertificateDetails, certificateText, drawCertificate } from '../helpers/certificateImage'
 
 /** A finisher certificate, drawn as an image so it can be saved or shared. */
 function FinisherCertificate({ name, event, time, date, certification }: CertificateDetails) {

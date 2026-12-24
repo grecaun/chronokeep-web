@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import ErrorMsg from './ErrorMsg'
 import PersonTime from './PersonTime'
-import DateString from './DateString'
+import DateString from '../helpers/dateString'
 import { makeTimeResult } from '../test/helpers'
 import { PersonResultsProps } from '../Interfaces/props'
 

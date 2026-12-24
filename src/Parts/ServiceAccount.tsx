@@ -9,7 +9,7 @@ import { AccountPageState } from '../Interfaces/states';
 import { ErrorWithStatus } from '../Interfaces/responses';
 import { AccountLoader } from '../loaders/account';
 import { useEffect } from 'react';
-import { markFeature } from './features';
+import { markFeature } from '../helpers/features';
 
 type SetState = React.Dispatch<React.SetStateAction<AccountPageState>>;
 

@@ -1,5 +1,5 @@
 import { Component } from 'react';
-import FormatTime from './FormatTime';
+import FormatTime from '../helpers/formatTime';
 import { PersonResultsProps } from '../Interfaces/props';
 
 class PersonDistance extends Component<PersonResultsProps> {

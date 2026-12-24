@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareRankedFirst, isNotRanked, RESULT_TYPE_NOT_RANKED, splitFinishedEntries } from './ResultType'
+import { compareRankedFirst, isNotRanked, RESULT_TYPE_NOT_RANKED, splitFinishedEntries } from './resultType'
 
 describe('isNotRanked', () => {
     it('is only true for the not ranked type', () => {

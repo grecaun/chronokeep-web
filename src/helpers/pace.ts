@@ -1,5 +1,5 @@
 import { unitMeters } from "./course";
-import { FormatPace } from "./FormatTime";
+import { FormatPace } from "./formatTime";
 
 /**
  * How long someone took for each mile or kilometer, such as 8:20 / mi. The desktop app's web server shows the same, so

@@ -3,7 +3,7 @@ import { SeriesResultsState } from "../Interfaces/states";
 import { ErrorResponse, GetMultiResultsResponse } from "../Interfaces/responses";
 import { useEffect, useState } from "react";
 import { SeriesYear } from "../Interfaces/types";
-import { splitFinishedEntries } from "../Parts/ResultType";
+import { splitFinishedEntries } from "../helpers/resultType";
 
 export function MultiResultsLoader(params: Params<string>, page: string): { state: SeriesResultsState, setState: React.Dispatch<React.SetStateAction<SeriesResultsState>> } {
     const [state, setState] = useState<SeriesResultsState>({

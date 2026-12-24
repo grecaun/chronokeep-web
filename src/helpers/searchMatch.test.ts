@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchesSearch } from './SearchMatch'
+import { matchesSearch } from './searchMatch'
 
 describe('matchesSearch', () => {
     const ann = { first: 'Ann', last: 'Smith', bib: '12' }

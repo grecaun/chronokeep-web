@@ -102,7 +102,7 @@ describe('Header', () => {
             localStorage.setItem('currentUser', JSON.stringify(tokens))
             const { default: Header } = await import('../Parts/Header')
             const { HeaderMenuProvider } = await import('../Parts/HeaderMenu')
-            const { useHeaderMenu } = await import('../Parts/headerMenuContext')
+            const { useHeaderMenu } = await import('../helpers/headerMenuContext')
             function Page() {
                 useHeaderMenu(items)
                 return <div>page</div>

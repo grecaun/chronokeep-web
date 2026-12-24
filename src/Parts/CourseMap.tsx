@@ -2,8 +2,8 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 import { GeoJSONSource, LngLatBounds, Map as MapLibre, Marker, NavigationControl, Popup, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { Course, lineBetween, loopParts, placeAt, Spot } from './course';
-import { CourseMarker } from './coursePosition';
+import { Course, lineBetween, loopParts, placeAt, Spot } from '../helpers/course';
+import { CourseMarker } from '../helpers/coursePosition';
 
 setWorkerUrl(workerUrl);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import FormatTime, { FormatAltPace, FormatPace, SimpleFormatTime } from './FormatTime'
+import FormatTime, { FormatAltPace, FormatPace, SimpleFormatTime } from './formatTime'
 import { makeTimeResult } from '../test/helpers'
 
 describe('FormatTime', () => {

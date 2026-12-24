@@ -1,6 +1,6 @@
 import { TeamResultTableProps } from '../Interfaces/props';
 import { TeamResult, TimeResult } from '../Interfaces/types';
-import FormatTime from './FormatTime';
+import FormatTime from '../helpers/formatTime';
 
 // People who are anonymous are shown by their bib.
 function memberName(member: TimeResult): string {

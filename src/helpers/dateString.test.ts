@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import DateString from './DateString'
+import DateString from './dateString'
 
 describe('DateString', () => {
     it('formats an ISO date time', () => {

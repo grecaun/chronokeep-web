@@ -2,10 +2,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import Pagination from '../Parts/Pagination';
-import DateString from '../Parts/DateString';
+import DateString from '../helpers/dateString';
 import { Event } from '../Interfaces/types';
 import { EventsLoader } from '../loaders/events';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 export const EVENTS_PER_PAGE = 15;
 

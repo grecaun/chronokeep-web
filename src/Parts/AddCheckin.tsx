@@ -5,7 +5,7 @@ import { Participant } from "../Interfaces/types";
 import { userService } from "../Auth/_services/user.service";
 import { AddCheckinParticipantResponse, ErrorResponse, ErrorWithStatus } from "../Interfaces/responses";
 import CheckinCard from "./CheckinCard";
-import { bibOwner, bibTakenMessage } from "./BibOwner";
+import { bibOwner, bibTakenMessage } from "../helpers/bibOwner";
 
 function AddCheckin(props: AddCheckinProps) {
     const [state, setState] = useState({ expanded: false })

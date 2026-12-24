@@ -2,13 +2,13 @@ import { Component } from 'react';
 import PagedTable from './PagedTable';
 import TableTitle from './TableTitle';
 import { Link } from 'react-router-dom';
-import FormatTime from './FormatTime';
+import FormatTime from '../helpers/formatTime';
 import { TimeResult } from '../Interfaces/types';
 import { ResultsTableProps } from '../Interfaces/props';
-import { freshRowClass, freshRowKey } from './FreshRow';
-import { matchesSearch } from './SearchMatch';
-import { compareRankedFirst } from './ResultType';
-import { shortGender } from './genders';
+import { freshRowClass, freshRowKey } from '../helpers/freshRow';
+import { matchesSearch } from '../helpers/searchMatch';
+import { compareRankedFirst } from '../helpers/resultType';
+import { shortGender } from '../helpers/genders';
 
 class TimeResultsTable extends Component<ResultsTableProps> {
 

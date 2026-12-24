@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Chevron } from './Pagination';
-import { PAGE_SIZE, pageCount, rowsOnPage } from './paging';
+import { PAGE_SIZE, pageCount, rowsOnPage } from '../helpers/paging';
 
 /** The arrows that change a table's page from its title (see TableTitle), and which page it's on. */
 export interface Pager {

@@ -1,13 +1,13 @@
 import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
-import DateString from '../Parts/DateString';
+import DateString from '../helpers/dateString';
 import { useParams } from 'react-router-dom';
 import { ResultsLoader } from '../loaders/results';
 import { TimeResult } from '../Interfaces/types';
 import PNTFResultsTable from '../Parts/PNTFResultsTable';
 import { PageProps } from '../Interfaces/props';
 import PNTFAwardsTable from '../Parts/PNTFAwardsTable';
-import { useDocumentTitle } from '../Parts/useDocumentTitle';
+import { useDocumentTitle } from '../helpers/useDocumentTitle';
 import { isDnfOrDns } from '../loaders/live';
 
 function PNTF(props: PageProps) {
