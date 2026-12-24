@@ -62,7 +62,7 @@ function Checkin() {
         <div>
             <div className="row container-lg lg-max-width mx-auto d-flex mt-4 mb-3 align-items-stretch">
                 <div className="col-md-10 flex-fill text-center mx-auto m-1">
-                    <p className="text-important mb-2 mt-1 h1">{`${state.year!.year} ${state.event!.name} Results`}</p>
+                    <p className="text-important mb-2 mt-1 h1">{`${state.year!.year} ${state.event!.name} Check-in`}</p>
                     <p className="text-important h4">{DateString(state.year!.date_time)}</p>
                 </div>
             </div>

@@ -8,6 +8,7 @@ import { ResultsTableProps } from '../Interfaces/props';
 import { freshRowClass, freshRowKey } from './FreshRow';
 import { matchesSearch } from './SearchMatch';
 import { compareRankedFirst } from './ResultType';
+import { shortGender } from './genders';
 
 class TimeResultsTable extends Component<ResultsTableProps> {
 
@@ -128,31 +129,10 @@ class TimeResultsTable extends Component<ResultsTableProps> {
                                         if (segName === "Finish") {
                                             segName = "Lap " + result.occurence;
                                         }
-                                        // Modify the gender field. 
-                                        // Make string into the upper case string for easier checks.
-                                        result.gender = result.gender.toLocaleUpperCase();
-                                        // Check for NB or NS before consolidating down to 2 characters.
-                                        if (result.gender === "NON-BINARY" || result.gender === "NON BINARY" || result.gender === "NONBINARY") {
-                                            result.gender = "X"
-                                        }
-                                        if (result.gender === "NOT SPECIFIED") {
-                                            arankStr = grankStr = ""
-                                            result.gender = ""
-                                        }
-                                        // We only want the first two characters for display here.
-                                        result.gender = result.gender.substring(0,2)
-                                        if (result.gender === "U" || result.gender === "O" || result.gender === "UN" || result.gender === "OT" || result.gender === "NS") {
-                                            arankStr = grankStr = ""
-                                            result.gender = ""
-                                        }
-                                        if (result.gender === "WO" || result.gender === "W") {
-                                            result.gender = "W"
-                                        }
-                                        if (result.gender === "FE" || result.gender === "F") {
-                                            result.gender = "F"
-                                        }
-                                        if (result.gender === "M" || result.gender === "MA") {
-                                            result.gender = "M"
+                                        // The results are kept as they came, since the table is drawn again whenever anything changes.
+                                        const gender = shortGender(result.gender);
+                                        if (gender.length < 1) {
+                                            arankStr = grankStr = "";
                                         }
                                         return (
                                             <tr key={freshRowKey(result, this.props.fresh)} className={freshRowClass(result, this.props.fresh)}>
@@ -161,7 +141,7 @@ class TimeResultsTable extends Component<ResultsTableProps> {
                                                 <td><Link to={`/results/${info.slug}/${info.year}/${result.bib}`} className="nav-link m-0 p-0">{result.anonymous === true ? `Bib ${result.bib}` : `${result.first} ${result.last}`}</Link></td>
                                                 <td className="overflow-hidden-lg text-center">{result.age > 0 && result.age < 130 ? result.age : ""}</td>
                                                 <td className="overflow-hidden-lg text-center">{arankStr}</td>
-                                                <td className="overflow-hidden-lg text-center">{result.gender}</td>
+                                                <td className="overflow-hidden-lg text-center">{gender}</td>
                                                 <td className="overflow-hidden-lg text-center">{grankStr}</td>
                                                 <td className="text-center">{FormatTime(result.seconds, result.milliseconds, result)}</td>
                                                 <td className="text-center">{segName}</td>

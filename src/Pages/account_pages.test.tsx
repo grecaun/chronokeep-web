@@ -452,6 +452,31 @@ describe('Account page', () => {
         expect(JSON.parse(call[1]!.body as string)).toEqual({ key: 'key-1' })
     })
 
+    it.each([
+        ['results', 'https://api.test'],
+        ['remote', 'https://remote.test'],
+    ])('keeps the key and says why when %s could not delete it', async (service, url) => {
+        routeFetch({
+            'https://accounts.test/account': { account: me('user', { results: 'paid', remote: 'paid' }) },
+            'https://api.test/account': serviceResponse('paid'),
+            'https://remote.test/account': serviceResponse('paid'),
+            [`${url}/key/delete`]: () => new Response(JSON.stringify({ message: 'Key In Use' }), { status: 500 }),
+        })
+        await renderAccount(`/account/${service}`)
+
+        await userEvent.click(await screen.findByRole('img', { name: 'delete key key-1' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+        expect(await screen.findByText('Key In Use')).toBeInTheDocument()
+        expect(screen.getByRole('img', { name: 'delete key key-1' })).toBeInTheDocument()
+        expect(screen.getByRole('img', { name: 'delete key key-2' })).toBeInTheDocument()
+        expect(screen.getByText('Deletion of this key is permanent.').closest('.modal')).not.toHaveClass('show')
+
+        // the message goes away when trying again
+        await userEvent.click(screen.getByRole('img', { name: 'delete key key-1' }))
+        expect(screen.queryByText('Key In Use')).not.toBeInTheDocument()
+    })
+
     it('keeps the key when the delete is cancelled', async () => {
         const fetch = routeFetch({
             'https://accounts.test/account': { account: me('user') },
@@ -1082,7 +1107,7 @@ describe('Checkin page', () => {
             ],
         })
 
-        expect(await screen.findByText('2020 Test Race Results')).toBeInTheDocument()
+        expect(await screen.findByText('2020 Test Race Check-in')).toBeInTheDocument()
         expect(names()).toEqual(['Bob Jones', 'Amy Smith', 'Zed Smith'])
         expect(document.title).toBe('Chronokeep - 2020 Test Race Check-in')
 

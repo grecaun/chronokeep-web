@@ -1300,3 +1300,20 @@ describe('more bug fixes', () => {
     })
 })
 
+describe('someone who did not give a gender', () => {
+    it('has no gender or age group place, also after the results are searched', async () => {
+        renderResults(makeResultsResponse({ '5K': [
+            makeTimeResult({ bib: '1', first: 'Ann', gender: 'Not Specified', ranking: 1, gender_ranking: 7, age_ranking: 8, seconds: 100 }),
+            makeTimeResult({ bib: '2', first: 'Bea', gender: 'Woman', ranking: 2, gender_ranking: 1, age_ranking: 1, seconds: 105 }),
+        ] }))
+        await screen.findByText('Ann Doe')
+        const before = tableRows(screen.getByRole('table'))
+        expect(before[0]).not.toContain('7')
+        expect(before[0]).not.toContain('8')
+
+        await userEvent.type(screen.getByPlaceholderText('Search'), 'ann')
+
+        await waitFor(() => expect(tableRows(screen.getByRole('table')).length).toBe(1))
+        expect(tableRows(screen.getByRole('table'))[0]).toEqual(before[0])
+    })
+})

@@ -11,78 +11,58 @@ import { AccountLoader } from '../loaders/account';
 import { useEffect } from 'react';
 import { markFeature } from './features';
 
-function hideModal(state: AccountPageState, setState: React.Dispatch<React.SetStateAction<AccountPageState>>) {
-    setState({
-        ...state,
+type SetState = React.Dispatch<React.SetStateAction<AccountPageState>>;
+
+function hideModal(setState: SetState) {
+    setState(prev => ({
+        ...prev,
         show: false,
         deleteKey: null,
-    })
+    }))
 }
 
-function remove(key: Key, state: AccountPageState, setState: React.Dispatch<React.SetStateAction<AccountPageState>>) {
-    setState({
-        ...state,
+function remove(key: Key, setState: SetState) {
+    setState(prev => ({
+        ...prev,
         show: true,
         deleteKey: key,
-    })
+        message: null,
+    }))
 }
 
-function deleteKey(service: Service, state: AccountPageState, setState: React.Dispatch<React.SetStateAction<AccountPageState>>) {
-    const key = state.deleteKey;
-    userService.deleteAPIKey(key!.value, service)
+function deleteKey(service: Service, key: Key, setState: SetState) {
+    userService.deleteAPIKey(key.value, service)
        .then(
             // delete was successful
             () => {
-                const keys = state.keys;
-                const newKeys = []
-                let i = 0;
-                while (i < keys.length) {
-                    if (keys[i].value !== key!.value) {
-                        newKeys.push(keys[i])
-                    }
-                    i++;
-                }
-                setState({
-                    ...state,
-                    keys: newKeys,
+                setState(prev => ({
+                    ...prev,
+                    keys: prev.keys.filter(k => k.value !== key.value),
                     show: false,
                     deleteKey: null,
-                })
+                }))
             },
-            // failed
+            // failed, so the key's still there, and so is everything else on the page
             error => {
-                let msg: string | null = null
+                let msg = 'Unable to delete the key.'
                 if (Object.prototype.hasOwnProperty.call(error, 'message')) {
                     const err = error as ErrorWithStatus;
                     msg = err.message;
                 }
-                const keys = state.keys;
-                const newKeys = []
-                let i = 0;
-                while (i < keys.length) {
-                    if (keys[i].value !== key!.value) {
-                        newKeys.push(keys[i])
-                    }
-                    i++;
-                }
-                setState({
-                    ...state,
+                setState(prev => ({
+                    ...prev,
                     show: false,
-                    keys: newKeys,
                     deleteKey: null,
-                    error: true,
                     message: msg
-                })
+                }))
             });
 }
 
-function add(key: Key, state: AccountPageState, setState: React.Dispatch<React.SetStateAction<AccountPageState>>) {
-    const newKeys = [...state.keys]
-    newKeys.push(key);
-    setState({
-        ...state,
-        keys: newKeys
-    })
+function add(key: Key, setState: SetState) {
+    setState(prev => ({
+        ...prev,
+        keys: [...prev.keys, key]
+    }))
 }
 
 // ServiceAccount shows the keys results or remote keeps for the account. The account's events are
@@ -123,9 +103,12 @@ function ServiceAccount(props: { service: Service }) {
         <div className="account-container">
             { notRegistration &&
                 <>
-                    <KeysCard service={service} keys={keys} addKey={(key: Key) => add(key, state, setState)} remove={(key: Key) => remove(key, state, setState)} />
+                    { state.message !== null &&
+                        <div className="alert alert-danger chronokeep-alert text-center m-2">{state.message}</div>
+                    }
+                    <KeysCard service={service} keys={keys} addKey={(key: Key) => add(key, setState)} remove={(key: Key) => remove(key, setState)} />
                     {/* after the card, so the card starts at the top like the other sections */}
-                    <Modal id="keys-modal" show={state.show} handleClose={() => { hideModal(state, setState) }} save={() => {deleteKey(service, state, setState)}} title="Warning" text="Deletion of this key is permanent." saveText="Delete" />
+                    <Modal id="keys-modal" show={state.show} handleClose={() => { hideModal(setState) }} save={() => { if (state.deleteKey !== null) { deleteKey(service, state.deleteKey, setState) } }} title="Warning" text="Deletion of this key is permanent." saveText="Delete" />
                 </>
             }
         </div>

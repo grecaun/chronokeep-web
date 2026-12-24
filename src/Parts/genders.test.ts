@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { genderChoices } from './genders'
+import { genderChoices, shortGender } from './genders'
 import { Participant } from '../Interfaces/types'
 
 function withGenders(...genders: string[]): Participant[] {
@@ -20,5 +20,17 @@ describe('genderChoices', () => {
         expect(genderChoices(withGenders('Male', 'Female'))).toEqual(['Male', 'Female', 'Non-Binary'])
         expect(genderChoices(withGenders('', 'Non-Binary'))).toEqual(['Male', 'Female', 'Non-Binary'])
         expect(genderChoices([])).toEqual(['Male', 'Female', 'Non-Binary'])
+    })
+})
+
+describe('shortGender', () => {
+    it.each([
+        ['Woman', 'W'], ['w', 'W'], ['Female', 'F'], ['F', 'F'], ['Man', 'M'], ['male', 'M'],
+        ['Non-Binary', 'X'], ['nonbinary', 'X'], ['X', 'X'],
+        ['Not Specified', ''], ['NS', ''], ['U', ''], ['Other', ''], ['Undisclosed', ''], ['', ''],
+    ])('shows %s as "%s"', (gender, expected) => {
+        expect(shortGender(gender)).toBe(expected)
+        // drawing it again doesn't change it
+        expect(shortGender(shortGender(gender))).toBe(expected)
     })
 })

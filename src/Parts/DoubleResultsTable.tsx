@@ -6,6 +6,7 @@ import { DoubleResult } from '../Interfaces/types';
 import { the_double } from '../Pages/Results';
 import { SimpleFormatTime } from './FormatTime';
 import { matchesSearch } from './SearchMatch';
+import { shortGender } from './genders';
 
 class DoubleResultsTable extends Component<DoubleResultsTableProps> {
     render() {
@@ -216,31 +217,10 @@ class DoubleResultsTable extends Component<DoubleResultsTableProps> {
                                         if (result.ranking < 1) {
                                             rankStr = arankStr = grankStr = ""
                                         }
-                                        // Modify the gender field. 
-                                        // Make string into the upper case string for easier checks.
-                                        result.gender = result.gender.toLocaleUpperCase();
-                                        // Check for NB or NS before consolidating down to 2 characters.
-                                        if (result.gender === "NON-BINARY" || result.gender === "NON BINARY" || result.gender === "NONBINARY") {
-                                            result.gender = "X"
-                                        }
-                                        if (result.gender === "NOT SPECIFIED") {
-                                            arankStr = grankStr = ""
-                                            result.gender = ""
-                                        }
-                                        // We only want the first two characters for display here.
-                                        result.gender = result.gender.substring(0,2)
-                                        if (result.gender === "U" || result.gender === "O" || result.gender === "UN" || result.gender === "OT" || result.gender === "NS") {
-                                            arankStr = grankStr = ""
-                                            result.gender = ""
-                                        }
-                                        if (result.gender === "WO" || result.gender === "W") {
-                                            result.gender = "W"
-                                        }
-                                        if (result.gender === "FE" || result.gender === "F") {
-                                            result.gender = "F"
-                                        }
-                                        if (result.gender === "M" || result.gender === "MA") {
-                                            result.gender = "M"
+                                        // The results are kept as they came, since the table is drawn again whenever anything changes.
+                                        const gender = shortGender(result.gender);
+                                        if (gender.length < 1) {
+                                            arankStr = grankStr = "";
                                         }
                                         let seconds = 0;
                                         let milliseconds = 0;
@@ -266,7 +246,7 @@ class DoubleResultsTable extends Component<DoubleResultsTableProps> {
                                                 <td>{result.anonymous === true ? `Anon` : `${result.first} ${result.last}`}</td>
                                                 <td className="overflow-hidden-lg text-center">{result.age > 0 && result.age < 130 ? result.age : ""}</td>
                                                 <td className="overflow-hidden-lg text-center">{arankStr}</td>
-                                                <td className="overflow-hidden-sm text-center">{result.gender}</td>
+                                                <td className="overflow-hidden-sm text-center">{gender}</td>
                                                 <td className="overflow-hidden-sm text-center">{grankStr}</td>
                                                 <td className="overflow-hidden-lg text-center">{
                                                     rank_by_chip ? SimpleFormatTime(result.chip_seconds_one, result.chip_milliseconds_one) : SimpleFormatTime(result.seconds_one, result.milliseconds_one)

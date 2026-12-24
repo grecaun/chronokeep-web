@@ -12,3 +12,29 @@ export function genderChoices(participants: Participant[]): string[] {
     }
     return output;
 }
+
+// shortGender is a gender the way the results tables show it: W, F, M or X, or the first two letters of
+// any other. It's blank for someone who didn't give one, who doesn't have a gender or age group place.
+export function shortGender(gender: string): string {
+    let output = gender.trim().toLocaleUpperCase();
+    if (output === 'NON-BINARY' || output === 'NON BINARY' || output === 'NONBINARY') {
+        output = 'X';
+    }
+    if (output === 'NOT SPECIFIED') {
+        output = '';
+    }
+    output = output.substring(0, 2);
+    if (output === 'U' || output === 'O' || output === 'UN' || output === 'OT' || output === 'NS') {
+        output = '';
+    }
+    if (output === 'WO') {
+        output = 'W';
+    }
+    if (output === 'FE') {
+        output = 'F';
+    }
+    if (output === 'MA') {
+        output = 'M';
+    }
+    return output;
+}
