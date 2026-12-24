@@ -76,7 +76,8 @@ describe('live updates', () => {
 
         await screen.findByText('Test Race Results')
         expect(names()).toEqual(['Ann Early'])
-        expect(MockEventSource.open()).toHaveLength(1)
+        // the page starts watching in an effect once it has drawn
+        await waitFor(() => { expect(MockEventSource.open()).toHaveLength(1) })
         expect(new URL(MockEventSource.open()[0].url).searchParams.get('year')).toBe('2020')
 
         // a search the viewer typed should survive the refresh
@@ -99,6 +100,8 @@ describe('live updates', () => {
         // nothing is tinted on the first load
         expect(tinted()).toEqual([])
 
+        // the page starts watching in an effect once it has drawn
+        await waitFor(() => { expect(MockEventSource.open()).toHaveLength(1) })
         MockEventSource.open()[0].emit('results')
 
         await waitFor(() => { expect(names()).toEqual(['Ann Early', 'Bea Late']) })
@@ -167,6 +170,8 @@ describe('live updates', () => {
         renderAt('/results/test-race', '/results/:slug/:year?', <Results />)
 
         await screen.findByText('Test Race Results')
+        // the page starts watching in an effect once it has drawn
+        await waitFor(() => { expect(MockEventSource.open()).toHaveLength(1) })
         MockEventSource.open()[0].emit('results')
 
         await waitFor(() => { expect(fetch).toHaveBeenCalledTimes(2) })
@@ -183,7 +188,8 @@ describe('Results page', () => {
         expect(screen.getByText('June 1, 2020')).toBeInTheDocument()
         expect(placesByName()).toEqual(['1 Ann Clock', '2 Bea Chip'])
         expect(screen.getByText('*Results are ranked based upon the Clock Time and not the Chip Time.')).toBeInTheDocument()
-        expect(document.title).toBe('Chronokeep - Test Race Results')
+        // the title is set in an effect once the page has drawn
+        await waitFor(() => { expect(document.title).toBe('Chronokeep - Test Race Results') })
         // person links include the year
         expect(screen.getByRole('link', { name: 'Ann Clock' })).toHaveAttribute('href', '/results/test-race/2020/1')
     })
@@ -666,7 +672,10 @@ describe('Results page', () => {
             expect(form.getByText('Ann Clock')).toBeInTheDocument()
             await userEvent.type(form.getByLabelText('Phone'), '555-123-4567')
             await userEvent.click(form.getByRole('button', { name: 'Submit' }))
-            await userEvent.click(await screen.findByRole('button', { name: 'Subscribe' }))
+            // the button is on the page before its dialog opens, only hidden
+            const subscribe = screen.getByRole('button', { name: 'Subscribe' })
+            await waitFor(() => { expect(subscribe.closest('.modal')).toHaveClass('show') })
+            await userEvent.click(subscribe)
 
             expect(await screen.findByText("You've successfully subscribed.")).toBeInTheDocument()
             const call = fetch.mock.calls.find(c => c[0].endsWith('/sms/add'))!
@@ -674,6 +683,70 @@ describe('Results page', () => {
             // the form starts over for the next person
             expect(form.queryByText('Ann Clock')).not.toBeInTheDocument()
             expect(form.getByLabelText('Phone')).toHaveValue('')
+        })
+
+        // Shows a live race whose text alert request to `path` waits until `answer` is called, and
+        // whose results gain a second runner after the first fetch.
+        function slowTextAlerts(path: string) {
+            installMockEventSource()
+            const ann = makeTimeResult({ person_id: '1', bib: '1', first: 'Ann', last: 'Clock', ranking: 1, finish: false, local_time: new Date().toISOString() })
+            const bea = makeTimeResult({ person_id: '2', bib: '2', first: 'Bea', last: 'Late', ranking: 2, finish: false, local_time: new Date().toISOString() })
+            let calls = 0
+            let answer: (response: Response) => void = () => {}
+            routeFetch({
+                '/results': () => {
+                    calls++
+                    return new Response(JSON.stringify({ ...liveResponse(), results: { '5K': calls > 1 ? [ann, bea] : [ann] } }), { status: 200 })
+                },
+                [path]: () => new Promise<Response>(resolve => { answer = resolve }),
+            })
+            renderAt('/results/test-race', '/results/:slug/:year?', <Results />)
+            return (status: number) => { answer(new Response('', { status })) }
+        }
+
+        async function newResultsArrive() {
+            await waitFor(() => { expect(MockEventSource.open()).toHaveLength(1) })
+            MockEventSource.open()[0].emit('results')
+            await screen.findByRole('link', { name: 'Bea Late' })
+        }
+
+        it.each([
+            [200, "You've successfully subscribed."],
+            [500, 'There was an error subscribing to text alerts. Please try again.'],
+        ])('keeps results that arrive while signing up (%i)', async (status, message) => {
+            const answer = slowTextAlerts('/sms/add')
+            await screen.findByText('Sign up for text alerts')
+            const form = signUpForm()
+            await userEvent.type(form.getByLabelText('Phone'), '555-123-4567')
+            await userEvent.click(form.getByRole('button', { name: 'Submit' }))
+            const subscribe = screen.getByRole('button', { name: 'Subscribe' })
+            await waitFor(() => { expect(subscribe.closest('.modal')).toHaveClass('show') })
+            await userEvent.click(subscribe)
+
+            await newResultsArrive()
+            answer(status)
+
+            // the dialog closes once the answer is in
+            await waitFor(() => { expect(subscribe.closest('.modal')).not.toHaveClass('show') })
+            expect(screen.getByText(message)).toBeInTheDocument()
+            expect(screen.getByRole('link', { name: 'Bea Late' })).toBeInTheDocument()
+        })
+
+        it.each([
+            [200, "You've successfully unsubscribed."],
+            [500, 'Error unsubscribing.'],
+        ])('keeps results that arrive while unsubscribing (%i)', async (status, message) => {
+            const answer = slowTextAlerts('/sms/remove')
+            await screen.findByText('Unsubscribe to text alerts')
+            const form = unsubscribeForm()
+            await userEvent.type(form.getByLabelText('Phone'), '555-123-4567')
+            await userEvent.click(form.getByRole('button', { name: 'Submit' }))
+
+            await newResultsArrive()
+            answer(status)
+
+            expect(await screen.findByText(message)).toBeInTheDocument()
+            expect(screen.getByRole('link', { name: 'Bea Late' })).toBeInTheDocument()
         })
 
         it('searches names, not bibs, when signing up', async () => {
@@ -732,7 +805,8 @@ describe('Status page', () => {
         // someone who didn't start isn't a finisher, even though their result is for the finish
         expect(statusOf(105)).toBe('status-0')
         expect(statusOf(115)).toBe('status-2')
-        expect(document.title).toBe('Chronokeep - 2020 Test Race Status')
+        // the title is set in an effect once the page has drawn
+        await waitFor(() => { expect(document.title).toBe('Chronokeep - 2020 Test Race Status') })
     })
 
     it('shows the highest bib when the range is a multiple of ten', async () => {

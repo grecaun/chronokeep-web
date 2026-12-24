@@ -26,22 +26,22 @@ import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 export const the_double: string = "The Double";
 
-function hideModal(state: ResultsState, setState: React.Dispatch<React.SetStateAction<ResultsState>>, show_success: boolean) {
-    setState({
-        ...state,
+function hideModal(setState: React.Dispatch<React.SetStateAction<ResultsState>>, show_success: boolean) {
+    setState(prev => ({
+        ...prev,
         show_sms_modal: false,
         subscription: null,
         subscription_success: show_success,
-    })
+    }))
 }
 
-function showModal(state: ResultsState, setState: React.Dispatch<React.SetStateAction<ResultsState>>, sub: SmsSubscription) {
-    setState({
-        ...state,
+function showModal(setState: React.Dispatch<React.SetStateAction<ResultsState>>, sub: SmsSubscription) {
+    setState(prev => ({
+        ...prev,
         show_sms_modal: true,
         subscription: sub,
         subscription_success: false,
-    })
+    }))
 }
 
 async function addSubscription(state: ResultsState, setState: React.Dispatch<React.SetStateAction<ResultsState>>, resetForm: () => void) {
@@ -55,13 +55,13 @@ async function addSubscription(state: ResultsState, setState: React.Dispatch<Rea
             state.subscription!.phone
         ).catch().then()
         if (success === true) {
-            hideModal(state, setState, true)
+            hideModal(setState, true)
             resetForm()
         } else {
-            showErrorModal(state, setState)
+            showErrorModal(setState)
         }
     } catch {
-        showErrorModal(state, setState)
+        showErrorModal(setState)
     }
 }
 
@@ -73,44 +73,44 @@ async function removeSubscriptions(state: ResultsState, setState: React.Dispatch
             phone,
         )
         if (success === true) {
-            setState({
-                ...state,
+            setState(prev => ({
+                ...prev,
                 unsubscribe_error: false,
                 unsubscribe_success: true
-            })
+            }))
             resetForm()
         } else {
-            setState({
-                ...state,
+            setState(prev => ({
+                ...prev,
                 unsubscribe_error: true,
                 unsubscribe_success: false
-            })
+            }))
         }
     } catch {
-        setState({
-            ...state,
+        setState(prev => ({
+            ...prev,
             unsubscribe_error: true,
             unsubscribe_success: false
-        })
+        }))
     }
 }
 
-function showErrorModal(state: ResultsState, setState: React.Dispatch<React.SetStateAction<ResultsState>>) {
-    setState({
-        ...state,
+function showErrorModal(setState: React.Dispatch<React.SetStateAction<ResultsState>>) {
+    setState(prev => ({
+        ...prev,
         show_sms_modal: false,
         subscription: null,
         show_sms_error_modal: true,
-    })
+    }))
 }
 
-function hideErrorModal(state: ResultsState, setState: React.Dispatch<React.SetStateAction<ResultsState>>) {
-    setState({
-        ...state,
+function hideErrorModal(setState: React.Dispatch<React.SetStateAction<ResultsState>>) {
+    setState(prev => ({
+        ...prev,
         show_sms_modal: false,
         subscription: null,
         show_sms_error_modal: false,
-    })
+    }))
 }
 
 const initialValues = {
@@ -631,7 +631,7 @@ function Results() {
                     enableReinitialize={true}
                     initialValues={initialValues}
                     onSubmit={({ part_id, phone }) => {
-                        showModal(state, setState, {bib: part_id.bib, first: part_id.first, last: part_id.last, phone: phone})
+                        showModal(setState, {bib: part_id.bib, first: part_id.first, last: part_id.last, phone: phone})
                     }}
                     validationSchema={Yup.object().shape({
                         phone: Yup.string().matches(phoneRegex, 'Phone number not valid. 10 digits expected. Ex: 123-555-1234 1235551234 etc.').required('Phone number is required.')
@@ -646,7 +646,7 @@ function Results() {
                                 <Modal
                                     id="sms-modal"
                                     show={state.show_sms_modal}
-                                    handleClose={() => { hideModal(state, setState, false) }}
+                                    handleClose={() => { hideModal(setState, false) }}
                                     save={() => { void addSubscription(state, setState, resetForm) } }
                                     title="Warning"
                                     text="By subscribing to text alerts for this participant you acknowledge that you are the owner of this phone number or authorized on their behalf to consent to receive sms messages. Standard messaging rates apply."
@@ -655,8 +655,8 @@ function Results() {
                                 <Modal
                                     id="sms-error-modal"
                                     show={state.show_sms_error_modal}
-                                    handleClose={() => { hideErrorModal(state, setState) }}
-                                    save={() => { hideErrorModal(state, setState)} }
+                                    handleClose={() => { hideErrorModal(setState) }}
+                                    save={() => { hideErrorModal(setState)} }
                                     title="Error"
                                     text="There was an error subscribing to text alerts. Please try again."
                                     saveText=""
@@ -860,11 +860,11 @@ function Results() {
                     enableReinitialize={true}
                     initialValues={initialValues}
                     onSubmit={({ phone }, { resetForm }) => {
-                        setState({
-                            ...state,
+                        setState(prev => ({
+                            ...prev,
                             unsubscribe_success: false,
                             unsubscribe_error: false,
-                        })
+                        }))
                         void removeSubscriptions(state, setState, phone, resetForm)
                     }}
                     validationSchema={Yup.object().shape({

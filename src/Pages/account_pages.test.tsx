@@ -627,7 +627,10 @@ describe('Account page', () => {
             expect(await screen.findByText('Changing your email will log you out. Please confirm this action.')).toBeInTheDocument()
             expect(fetch.mock.calls.some(c => c[0] === 'https://accounts.test/account/email')).toBe(false)
 
-            await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+            // the button is on the page before its dialog opens, only hidden
+            const confirm = screen.getByRole('button', { name: 'Confirm' })
+            await waitFor(() => { expect(confirm.closest('.modal')).toHaveClass('show') })
+            await userEvent.click(confirm)
             expect(await within(card).findByText('Email In Use')).toBeInTheDocument()
             const call = fetch.mock.calls.find(c => c[0] === 'https://accounts.test/account/email')
             expect(JSON.parse(call![1]!.body as string)).toEqual({ old_email: 'me@example.com', new_email: 'new@example.com' })
@@ -1109,7 +1112,8 @@ describe('Checkin page', () => {
 
         expect(await screen.findByText('2020 Test Race Check-in')).toBeInTheDocument()
         expect(names()).toEqual(['Bob Jones', 'Amy Smith', 'Zed Smith'])
-        expect(document.title).toBe('Chronokeep - 2020 Test Race Check-in')
+        // the title is set in an effect once the page has drawn
+        await waitFor(() => { expect(document.title).toBe('Chronokeep - 2020 Test Race Check-in') })
 
         await userEvent.type(screen.getByPlaceholderText('Search by name or bib'), 'SMITH ')
         expect(names()).toEqual(['Amy Smith', 'Zed Smith'])
@@ -1252,6 +1256,8 @@ describe('Checkin page', () => {
 
         await screen.findByText('Person000 Smith')
         expect(names()).toHaveLength(50)
+        // the page starts watching the bottom of the list in an effect once it has drawn
+        await waitFor(() => { expect(seen).not.toBeNull() })
         act(() => seen!([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver))
         expect(names()).toHaveLength(60)
         vi.unstubAllGlobals()

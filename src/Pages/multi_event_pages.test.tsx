@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { makeTimeResult } from '../test/helpers'
 import { makeEvent, pickYear, renderAt, routeFetch, tableRows, yearOptions } from '../test/pages'
 import SeriesPage from './Series'
@@ -48,7 +48,8 @@ describe('Series page', () => {
             ['1', '2', '5:06/mi', 'Bea Runner'],
             ['2', '3', '5:38/mi', 'Ann Runner'],
         ])
-        expect(document.title).toBe('Chronokeep - Trail Series Events - Series Results')
+        // the title is set in an effect once the page has drawn
+        await waitFor(() => { expect(document.title).toBe('Chronokeep - Trail Series Events - Series Results') })
     })
 
     it('orders each event by the event ranking before time', async () => {

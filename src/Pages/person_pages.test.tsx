@@ -73,7 +73,8 @@ describe('Person page', () => {
         expect(valueUnder('Female')).toBe('2')
         expect(valueUnder('Female 30-39')).toBe('1')
         expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/results/test-race/2020')
-        expect(document.title).toBe('Chronokeep - 2020 Test Race Results - Jane Doe')
+        // the title is set in an effect once the page has drawn
+        await waitFor(() => { expect(document.title).toBe('Chronokeep - 2020 Test Race Results - Jane Doe') })
         // distance events get a certificate
         expect(screen.getByAltText(/finished the/)).toBeInTheDocument()
     })
@@ -265,7 +266,8 @@ describe('Person page live updates', () => {
 
         await screen.findByText('Female - 33')
         expect(screen.queryByText('25:50.0')).not.toBeInTheDocument()
-        expect(MockEventSource.open()).toHaveLength(1)
+        // the page starts watching in an effect once it has drawn
+        await waitFor(() => { expect(MockEventSource.open()).toHaveLength(1) })
 
         MockEventSource.open()[0].emit('results')
 

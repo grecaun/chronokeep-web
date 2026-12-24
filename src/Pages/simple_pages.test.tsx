@@ -179,7 +179,8 @@ describe('Events page', () => {
         mockFetch(jsonResponse(500, { message: 'Database down' }))
         renderAt('/', '/', <Events />)
         expect(await screen.findByText('Database down')).toBeInTheDocument()
-        expect(document.title).toBe('Chronokeep - 500')
+        // the title is set in an effect once the page has drawn
+        await waitFor(() => { expect(document.title).toBe('Chronokeep - 500') })
     })
 })
 
@@ -253,7 +254,8 @@ describe('QRCode page', () => {
         renderAt('/results/test-race/2019/qr', '/results/:slug/:year?/qr', <QRCode page="results" />)
 
         expect(await screen.findByText('2019 Test Race')).toBeInTheDocument()
-        expect(document.title).toBe('Chronokeep - 2019 Test Race QRCode')
+        // the title is set in an effect once the page has drawn
+        await waitFor(() => { expect(document.title).toBe('Chronokeep - 2019 Test Race QRCode') })
     })
 
     it('points the code at the page without the /qr suffix', async () => {
