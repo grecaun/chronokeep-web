@@ -19,6 +19,10 @@ describe('matchesSearch', () => {
         expect(matchesSearch(ann, '1')).toBe(false)
     })
 
+    it('matches a bib with letters', () => {
+        expect(matchesSearch({ first: 'Ann', last: 'Smith', bib: 'A12' }, 'a12')).toBe(true)
+    })
+
     it('matches by name only when there is no bib', () => {
         expect(matchesSearch({ first: 'Ann', last: 'Smith' }, 'ann')).toBe(true)
         expect(matchesSearch({ first: 'Ann', last: 'Smith' }, '12')).toBe(false)

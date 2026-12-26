@@ -7,6 +7,8 @@ import { ResultsTableProps } from '../Interfaces/props';
 import { freshRowClass, freshRowKey } from '../helpers/freshRow';
 import { TimeResult } from '../Interfaces/types';
 import { matchesSearch } from '../helpers/searchMatch';
+import { compareAgeGroups } from '../helpers/ageGroups';
+import { comparePlaceOrder } from '../helpers/placeOrder';
 import { compareRankedFirst, isNotRanked } from '../helpers/resultType';
 import { shortGender } from '../helpers/genders';
 
@@ -72,15 +74,18 @@ class ResultsTable extends Component<ResultsTableProps> {
                         return a.gender.localeCompare(b.gender)
                     }
                     if (a.age_group !== b.age_group) {
-                        const a_start = Number(a.age_group.split('-')[0]) || 0
-                        const b_start = Number(b.age_group.split('-')[0]) || 1
-                        return a_start - b_start;
+                        return compareAgeGroups(a.age_group, b.age_group);
                     }
                     break;
             }
             // sort all DNF and DNS to the bottom
             if (a.type === 3 || a.type >= 30 || b.type === 3 || b.type >= 30) {
                 return a.type - b.type;
+            }
+            // with places hidden there's nothing to go by but their times
+            const placed = comparePlaceOrder(this.props.place_order, a, b);
+            if (placed !== 0) {
+                return placed;
             }
             // propogate finish times to the top of the list
             if (a.finish && !b.finish) {

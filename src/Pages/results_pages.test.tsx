@@ -584,6 +584,97 @@ describe('Results page', () => {
         expect(screen.queryByLabelText('Rank by Chip Time')).not.toBeInTheDocument()
     })
 
+    describe("when places aren't displayed", () => {
+        const hidden = { ranking: 0, age_ranking: 0, gender_ranking: 0 }
+        const runner = (bib: string, seconds: number, chip_seconds: number, overrides: Partial<TimeResult> = {}) =>
+            makeTimeResult({ person_id: bib, bib, seconds, chip_seconds, ...hidden, ...overrides })
+        const dnf = runner('8', 0, 0, { type: 30, ranking: -1 })
+        const dns = runner('9', 0, 0, { type: 31, ranking: -1 })
+        const finishers = [runner('5', 104, 50), dns, runner('2', 101, 98), runner('4', 103, 60), dnf, runner('1', 100, 99), runner('3', 102, 97)]
+
+        /** The bibs in the table, checking that no places are shown. */
+        function bibs() {
+            const rows = tableRows(screen.getByRole('table'))
+            rows.forEach(row => expect([row[1], row[4], row[6]]).toEqual(['', '', '']))
+            return rows.map(row => row[0])
+        }
+
+        it.each([
+            ['gun', ['1', '2', '3', '4', '5', '8', '9'], 'Rank by Chip Time', ['5', '4', '3', '2', '1', '8', '9']],
+            ['chip', ['5', '4', '3', '2', '1', '8', '9'], 'Rank by Clock Time', ['1', '2', '3', '4', '5', '8', '9']],
+            ['mixed', ['1', '2', '3', '5', '4', '8', '9'], 'Rank by Chip Time', ['5', '4', '3', '2', '1', '8', '9']],
+        ])('puts finishers in order for %s ranking', async (ranking_type, order, box, switched) => {
+            renderResults(makeResultsResponse({ '5K': finishers }, { event_year: makeYear({ ranking_type }) }))
+            await screen.findByText('Test Race Results')
+            expect(bibs()).toEqual(order)
+
+            await userEvent.click(screen.getByLabelText(box))
+
+            expect(bibs()).toEqual(switched)
+        })
+
+        it('keeps people still on the course below everyone who finished', async () => {
+            const aid = runner('6', 90, 90, { finish: false, segment: 'Aid' })
+            renderResults(makeResultsResponse({ '5K': [aid, ...finishers] }))
+            await screen.findByText('Test Race Results')
+            expect(bibs()).toEqual(['1', '2', '3', '4', '5', '6', '8', '9'])
+        })
+
+        it('goes by laps in a time based event', async () => {
+            const lap = (bib: string, occurence: number, seconds: number, chip: number) => runner(bib, seconds, chip, { occurence })
+            renderResults(makeResultsResponse({ '6 Hour': [lap('2', 1, 500, 500), lap('1', 1, 600, 600), lap('1', 2, 1200, 1190), lap('3', 1, 700, 600), lap('3', 2, 1250, 1150)] },
+                { event: makeEvent({ type: 'time' }), event_year: makeYear({ ranking_type: 'chip' }) }))
+            await screen.findByText('Test Race Results')
+            expect(bibs()).toEqual(['3', '1', '2'])
+        })
+
+        it('goes by hours in a backyard ultra, even when someone has started the next one', async () => {
+            const lap = (bib: string, occurence: number, seconds: number, chip: number) => runner(bib, seconds, chip, { occurence })
+            renderResults(makeResultsResponse({ 'Backyard': [
+                lap('1', 1, 2900, 2900), lap('1', 2, 3600, 2900), lap('2', 1, 3000, 2800), lap('3', 1, 3100, 3100), lap('3', 2, 3600, 3100), lap('3', 3, 6500, 6000),
+            ] }, { event: makeEvent({ type: 'backyardultra' }), event_year: makeYear({ ranking_type: 'chip' }) }))
+            await screen.findByText('Test Race Results')
+            expect(bibs()).toEqual(['3', '2', '1'])
+        })
+    })
+
+    it.each(['distance', 'time', 'backyardultra'])('sorts age groups youngest first in a %s event', async type => {
+        const groups = ['Over 70', '30-39', 'Clydesdale', 'Under 20', '20-29']
+        renderResults(makeResultsResponse({ '5K': groups.map((age_group, index) =>
+            makeTimeResult({ bib: age_group, age_group, ranking: index + 1, seconds: 100 + index, chip_seconds: 100 + index })) }, { event: makeEvent({ type }) }))
+        await screen.findByText('Test Race Results')
+
+        await userEvent.click(screen.getByRole('combobox'))
+        await userEvent.click(screen.getByRole('option', { name: 'Sort by Age Group' }))
+
+        expect(tableRows(screen.getByRole('table')).map(row => row[0])).toEqual(['Under 20', '20-29', '30-39', 'Over 70', 'Clydesdale'])
+    })
+
+    it.each(['distance', 'time', 'backyardultra'])('shows only the picked age group in a %s event', async type => {
+        const runners = [['1', '30-39', 'M'], ['2', '20-29', 'F'], ['3', '30-39', 'F'], ['4', '', 'F'], ['5', '30-39', 'M']]
+        renderResults(makeResultsResponse({ '5K': runners.map(([bib, age_group, gender], index) =>
+            makeTimeResult({ bib, age_group, gender, ranking: index + 1, seconds: 100 + index, chip_seconds: 100 + index })) }, { event: makeEvent({ type }) }))
+        await screen.findByText('Test Race Results')
+
+        await userEvent.click(screen.getByRole('combobox'))
+        await userEvent.click(screen.getByRole('option', { name: 'Show Only: 30-39' }))
+
+        expect(tableRows(screen.getByRole('table')).map(row => row[0])).toEqual(['3', '1', '5'])
+    })
+
+    it('sorts age groups youngest first in The Double', async () => {
+        const groups = ['Over 70', '30-39', 'Under 20']
+        const entrants = (seconds: number) => groups.map((age_group, index) =>
+            makeTimeResult({ bib: `${index}`, first: age_group, last: '', age_group, division: 'The Double', seconds: seconds + index, chip_seconds: seconds + index }))
+        renderResults(makeResultsResponse({ 'Half': entrants(100), 'Full': entrants(200) }))
+        await userEvent.click(await screen.findByRole('button', { name: 'The Double' }))
+
+        await userEvent.click(screen.getByRole('combobox'))
+        await userEvent.click(screen.getByRole('option', { name: 'Sort by Age Group' }))
+
+        expect(tableRows(screen.getByRole('table')).map(row => row[1].trim())).toEqual(['Under 20', '30-39', 'Over 70'])
+    })
+
     it('has no text alert forms during the event', async () => {
         vi.stubEnv('VITE_TEXT_ALERTS', 'on')
         renderResults(makeResultsResponse({ '5K': clockVsChip() }, {

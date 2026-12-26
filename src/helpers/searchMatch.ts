@@ -8,5 +8,5 @@ export function matchesSearch(res: { first: string, last: string, bib?: string }
         return true;
     }
     const name = `${res.first.toLocaleLowerCase()} ${res.last.toLocaleLowerCase()}`;
-    return name.indexOf(search) >= 0 || (res.bib !== undefined && res.bib === search);
+    return name.indexOf(search) >= 0 || (res.bib !== undefined && res.bib.toLocaleLowerCase() === search);
 }

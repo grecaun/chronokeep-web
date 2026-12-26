@@ -6,6 +6,7 @@ import { DoubleResult } from '../Interfaces/types';
 import { the_double } from '../Pages/Results';
 import { SimpleFormatTime } from '../helpers/formatTime';
 import { matchesSearch } from '../helpers/searchMatch';
+import { compareAgeGroups } from '../helpers/ageGroups';
 import { shortGender } from '../helpers/genders';
 
 class DoubleResultsTable extends Component<DoubleResultsTableProps> {
@@ -154,9 +155,7 @@ class DoubleResultsTable extends Component<DoubleResultsTableProps> {
                         return a.gender.localeCompare(b.gender)
                     }
                     if (a.age_group !== b.age_group) {
-                        const a_start = Number(a.age_group.split('-')[0]) || 0
-                        const b_start = Number(b.age_group.split('-')[0]) || 1
-                        return a_start - b_start;
+                        return compareAgeGroups(a.age_group, b.age_group);
                     }
                     break;
             }

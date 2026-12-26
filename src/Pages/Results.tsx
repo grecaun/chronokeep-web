@@ -18,6 +18,7 @@ import { matchesSearch } from '../helpers/searchMatch';
 import { isNotRanked } from '../helpers/resultType';
 import { distanceType } from '../helpers/distanceType';
 import { isDnfOrDns } from '../loaders/live';
+import { placeOrder, placesHidden, rankedBy } from '../helpers/placeOrder';
 import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 export const the_double: string = "The Double";
@@ -47,6 +48,14 @@ function Results() {
     const years = state.years.sort((a: EventYear, b: EventYear) => {
         return Date.parse(a.date_time) - Date.parse(b.date_time)
     })
+    // The order people go in for each distance whose places are hidden. These keep the results as they came, since ranking
+    // them again would give everyone a place to show.
+    const hiddenOrder = new Map<string, Map<string, number>>()
+    for (const distance of distances.filter(name => placesHidden(state.results[name]))) {
+        // Time based distances aren't changed by the ranking box.
+        const switched = state.rank_by_selected === true && typeOf(distance) !== "time"
+        hiddenOrder.set(distance, placeOrder(state.results[distance], typeOf(distance), rankedBy(state.default_ranking_type, switched)))
+    }
     const info = {
         slug: params.slug,
         year: state.year?.year
@@ -582,7 +591,7 @@ function Results() {
                                         return (
                                             <TimeResultsTable
                                                 distance={distance}
-                                                results={current_results[distance]}
+                                                results={hiddenOrder.has(distance) ? state.results[distance] : current_results[distance]}
                                                 info={info}
                                                 key={distance}
                                                 show_title={distances.length > 1}
@@ -593,6 +602,7 @@ function Results() {
                                                 age_group_map={age_group_map}
                                                 certification={certifications.get(distance)}
                                                 segment_map={segment_map}
+                                                place_order={hiddenOrder.get(distance)}
                                                 fresh={fresh}
                                                 />
                                         )
@@ -600,7 +610,7 @@ function Results() {
                                         return (
                                             <BackyardResultsTable
                                                 distance={distance}
-                                                results={current_results[distance]}
+                                                results={hiddenOrder.has(distance) ? state.results[distance] : current_results[distance]}
                                                 info={info}
                                                 key={distance}
                                                 show_title={distances.length > 1}
@@ -611,6 +621,7 @@ function Results() {
                                                 age_group_map={age_group_map}
                                                 certification={certifications.get(distance)}
                                                 segment_map={segment_map}
+                                                place_order={hiddenOrder.get(distance)}
                                                 fresh={fresh}
                                                 />
                                         )
@@ -618,7 +629,7 @@ function Results() {
                                         return (
                                             <ResultsTable
                                                 distance={distance}
-                                                results={current_results[distance]}
+                                                results={hiddenOrder.has(distance) ? state.results[distance] : current_results[distance]}
                                                 info={info}
                                                 key={distance}
                                                 show_title={distances.length > 1}
@@ -629,6 +640,7 @@ function Results() {
                                                 age_group_map={age_group_map}
                                                 certification={certifications.get(distance)}
                                                 segment_map={segment_map}
+                                                place_order={hiddenOrder.get(distance)}
                                                 fresh={fresh}
                                                 />
                                         )

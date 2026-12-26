@@ -7,6 +7,8 @@ import { TimeResult } from '../Interfaces/types';
 import { ResultsTableProps } from '../Interfaces/props';
 import { freshRowClass, freshRowKey } from '../helpers/freshRow';
 import { matchesSearch } from '../helpers/searchMatch';
+import { compareAgeGroups } from '../helpers/ageGroups';
+import { comparePlaceOrder } from '../helpers/placeOrder';
 import { compareRankedFirst } from '../helpers/resultType';
 import { shortGender } from '../helpers/genders';
 
@@ -18,8 +20,16 @@ class TimeResultsTable extends Component<ResultsTableProps> {
         const info = this.props.info;
         const showTitle = this.props.show_title;
         const search = this.props.search;
-        const sort_by = this.props.sort_by;
+        let sort_by = this.props.sort_by;
         const resMap = new Map<string, TimeResult>()
+        let only_age_group = ""
+        if (sort_by > 2) {
+            sort_by = 1;
+            const tmp = this.props.age_group_map.get(this.props.sort_by)
+            if (tmp !== undefined) {
+                only_age_group = tmp
+            }
+        }
         results.forEach(res => {
             if (resMap.has(res.bib)) {
                 if (res.occurence > resMap.get(res.bib)!.occurence) {
@@ -32,7 +42,7 @@ class TimeResultsTable extends Component<ResultsTableProps> {
         results = Array.from(resMap.values())
         const dispResults = new Array<TimeResult>()
         results.forEach(res => {
-            if (matchesSearch(res, search)) {
+            if (matchesSearch(res, search) && (only_age_group.length < 1 || res.age_group === only_age_group)) {
                 dispResults.push(res);
             }
         })
@@ -48,15 +58,18 @@ class TimeResultsTable extends Component<ResultsTableProps> {
                         return a.gender.localeCompare(b.gender)
                     }
                     if (a.age_group !== b.age_group) {
-                        const a_start = Number(a.age_group.split('-')[0]) || 0
-                        const b_start = Number(b.age_group.split('-')[0]) || 1
-                        return a_start - b_start;
+                        return compareAgeGroups(a.age_group, b.age_group);
                     }
                     break;
             }
             // sort all DNF and DNS to the bottom
             if (a.type === 3 || a.type >= 30 || b.type === 3 || b.type >= 30) {
                 return a.type - b.type;
+            }
+            // with places hidden there's nothing to go by but their times
+            const placed = comparePlaceOrder(this.props.place_order, a, b);
+            if (placed !== 0) {
+                return placed;
             }
             // propogate finish times to the top of the list
             if (a.finish && !b.finish) {
