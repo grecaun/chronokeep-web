@@ -1177,7 +1177,7 @@ describe('Checkin page', () => {
         expect(screen.getAllByLabelText('First Name').map(input => (input as HTMLInputElement).value)).toEqual(expect.arrayContaining(['Amy', 'Zed']))
     })
 
-    it('edits a participant one field to a line, with switches and a cancel button', async () => {
+    it('edits a participant one field to a line, with a switch and a cancel button', async () => {
         await renderCheckin({
             event: makeEvent(),
             year: makeYear(),
@@ -1196,7 +1196,7 @@ describe('Checkin page', () => {
         expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' })
         expect(scrollIntoView.mock.contexts[0]).toHaveClass('ck-checkin-card')
         expect(within(form).getByRole('switch', { name: 'Anonymous' })).toBeChecked()
-        expect(within(form).getByRole('switch', { name: 'Send Texts' })).not.toBeChecked()
+        expect(within(form).getAllByRole('switch')).toHaveLength(1)
         // gender suggests what the others are given but takes anything
         const gender = within(form).getByRole('combobox', { name: 'Gender' })
         expect(Array.from(document.getElementById(gender.getAttribute('list')!)!.querySelectorAll('option')).map(o => o.value)).toEqual(['Man', 'Woman', 'Non-Binary'])
@@ -1274,7 +1274,7 @@ describe('Checkin page', () => {
                 year: makeYear(),
                 participants: [
                     makeParticipant({ id: '1', bib: '12', first: 'Zed', last: 'Smith', checked_in: true }),
-                    makeParticipant({ id: '2', bib: '14', first: 'Amy', last: 'Smith' }),
+                    makeParticipant({ id: '2', bib: '14', first: 'Amy', last: 'Smith', sms_enabled: true }),
                 ],
             },
         })
@@ -1291,6 +1291,7 @@ describe('Checkin page', () => {
         await waitFor(() => expect(document.getElementById('part-form-2')).toBeNull())
         const sent = JSON.parse(fetch.mock.calls.find(c => String(c[0]).endsWith('/r/participants/update'))![1]!.body as string) as { participant: Participant }
         expect(sent.participant.checked_in).toBe(true)
+        expect(sent.participant.sms_enabled).toBe(false)
         expect(within(screen.getByRole('button', { name: /Amy Smith/ })).getByRole('img', { name: 'checked in' })).toBeInTheDocument()
     })
 

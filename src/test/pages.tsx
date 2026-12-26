@@ -75,7 +75,7 @@ export function makeYear(overrides: Partial<EventYear> = {}): EventYear {
     }
 }
 
-/** A /results API response. Defaults to an old event so the SMS forms stay hidden. */
+/** A /results API response. Defaults to an old event, which isn't watched for live results. */
 export function makeResultsResponse(results: { [distance: string]: TimeResult[] }, overrides: Record<string, unknown> = {}) {
     return {
         count: Object.values(results).reduce((total, list) => total + list.length, 0),

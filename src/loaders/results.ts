@@ -38,7 +38,6 @@ async function fetchResults(slug: string | undefined, year: string | undefined):
                 update.results = shown
                 update.finished = finished
                 update.year = dta.event_year
-                update.participants = dta.participants.filter(i => i.first.length + i.last.length > 0)
                 update.default_ranking_type = RankingType.Gun
                 if (dta.event_year.ranking_type === "chip") {
                     update.default_ranking_type = RankingType.Chip
@@ -85,13 +84,6 @@ export function ResultsLoader(params: Params<string>, page: string, watchLive = 
         search: "",
         sort_by: 0,
         selected: { value: 0, label: "Sort by Ranking" },
-        show_sms_modal: false,
-        participants: [],
-        subscription: null,
-        show_sms_error_modal: false,
-        subscription_success: false,
-        unsubscribe_success: false,
-        unsubscribe_error: false,
         rank_by_selected: false,
         default_ranking_type: RankingType.Gun,
         distances: null,

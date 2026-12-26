@@ -7,15 +7,11 @@ import ErrorMsg from '../Parts/ErrorMsg';
 import DateString from '../helpers/dateString';
 import { useParams } from 'react-router-dom';
 import YearSelect from '../Parts/YearSelect';
-import { EventYear, RankingType, ResultsParticipant, Segment, SmsSubscription, TimeResult } from '../Interfaces/types';
+import { EventYear, RankingType, Segment, TimeResult } from '../Interfaces/types';
 import { ResultsLoader } from '../loaders/results';
-import Select, { createFilter } from 'react-select';
-import { ResultsState, SortByItem } from '../Interfaces/states';
-import { Formik, Form, ErrorMessage, Field } from 'formik';
+import Select from 'react-select';
+import { SortByItem } from '../Interfaces/states';
 import LabeledCheckbox from '../Parts/LabeledCheckbox';
-import Modal from '../Parts/Modal';
-import * as Yup from 'yup';
-import { SendAddSmsSubscription, SendRemoveSmsSubscription } from '../loaders/sms_subscription';
 import BackyardResultsTable from '../Parts/BackyardResultsTable';
 import DoubleResultsTable from '../Parts/DoubleResultsTable';
 import { matchesSearch } from '../helpers/searchMatch';
@@ -25,103 +21,6 @@ import { isDnfOrDns } from '../loaders/live';
 import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 export const the_double: string = "The Double";
-
-function hideModal(setState: React.Dispatch<React.SetStateAction<ResultsState>>, show_success: boolean) {
-    setState(prev => ({
-        ...prev,
-        show_sms_modal: false,
-        subscription: null,
-        subscription_success: show_success,
-    }))
-}
-
-function showModal(setState: React.Dispatch<React.SetStateAction<ResultsState>>, sub: SmsSubscription) {
-    setState(prev => ({
-        ...prev,
-        show_sms_modal: true,
-        subscription: sub,
-        subscription_success: false,
-    }))
-}
-
-async function addSubscription(state: ResultsState, setState: React.Dispatch<React.SetStateAction<ResultsState>>, resetForm: () => void) {
-    try {
-        const success = await SendAddSmsSubscription(
-            state.event!.slug,
-            state.year!.year,
-            state.subscription!.bib,
-            state.subscription!.first,
-            state.subscription!.last,
-            state.subscription!.phone
-        ).catch().then()
-        if (success === true) {
-            hideModal(setState, true)
-            resetForm()
-        } else {
-            showErrorModal(setState)
-        }
-    } catch {
-        showErrorModal(setState)
-    }
-}
-
-async function removeSubscriptions(state: ResultsState, setState: React.Dispatch<React.SetStateAction<ResultsState>>, phone: string, resetForm: () => void) {
-    try {
-        const success = await SendRemoveSmsSubscription(
-            state.event!.slug,
-            state.year!.year,
-            phone,
-        )
-        if (success === true) {
-            setState(prev => ({
-                ...prev,
-                unsubscribe_error: false,
-                unsubscribe_success: true
-            }))
-            resetForm()
-        } else {
-            setState(prev => ({
-                ...prev,
-                unsubscribe_error: true,
-                unsubscribe_success: false
-            }))
-        }
-    } catch {
-        setState(prev => ({
-            ...prev,
-            unsubscribe_error: true,
-            unsubscribe_success: false
-        }))
-    }
-}
-
-function showErrorModal(setState: React.Dispatch<React.SetStateAction<ResultsState>>) {
-    setState(prev => ({
-        ...prev,
-        show_sms_modal: false,
-        subscription: null,
-        show_sms_error_modal: true,
-    }))
-}
-
-function hideErrorModal(setState: React.Dispatch<React.SetStateAction<ResultsState>>) {
-    setState(prev => ({
-        ...prev,
-        show_sms_modal: false,
-        subscription: null,
-        show_sms_error_modal: false,
-    }))
-}
-
-const initialValues = {
-    part_id: { bib: "", first: "", last: "", age_group: "", gender: "", distance: "" },
-    phone: ''
-}
-
-// the name search matches on names only, not bibs
-const filterName = createFilter<ResultsParticipant>({
-    stringify: option => `${option.data.first} ${option.data.last}`
-})
 
 function Results() {
     const params = useParams();
@@ -153,8 +52,6 @@ function Results() {
         year: state.year?.year
     }
 
-    const phoneRegex = new RegExp("^(\\+?1)?\\s?\\(?\\d{3}[\\s\\-]?\\d{3}[\\s\\-]?\\d{4}$");
-
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
         setState({
             ...state,
@@ -176,11 +73,6 @@ function Results() {
     ]
 
     const defaultSort = { value: 0, label: "Sort by Ranking" }
-    const textAllowedTime = new Date(Date.parse(state.year!.date_time) + (1000 * 60 * 60 * 24 * state.year!.days_allowed))
-    const nowDate = new Date(Date.now())
-    const days_allowed = state.year?.days_allowed ?? 0;
-    // Text alerts are off until signing up checks that the phone's owner wants them.
-    const showTextAlerts = import.meta.env.VITE_TEXT_ALERTS === 'on' && textAllowedTime > nowDate && state.participants.length > 0 && days_allowed > 0;
     let current_results = state.results;
     const sorted_age_groups = sortedAgeGroups(distances.flatMap(distance => state.results[distance]))
     let cur_value = 3;
@@ -626,87 +518,6 @@ function Results() {
                     }
                 </div>
             </div>
-            { showTextAlerts &&
-                <Formik
-                    enableReinitialize={true}
-                    initialValues={initialValues}
-                    onSubmit={({ part_id, phone }) => {
-                        showModal(setState, {bib: part_id.bib, first: part_id.first, last: part_id.last, phone: phone})
-                    }}
-                    validationSchema={Yup.object().shape({
-                        phone: Yup.string().matches(phoneRegex, 'Phone number not valid. 10 digits expected. Ex: 123-555-1234 1235551234 etc.').required('Phone number is required.')
-                    })}
-                    >
-                    {({ errors, touched, setFieldValue, values, resetForm }) => (
-                        <Form>
-                            <div className='row container-lg lg-max-width mx-auto d-flex shadow-sm p-2 mb-3 border border-light align-items-stretch justify-content-center'>
-                                <div className='text-important h5 px-2 mt-2 text-center'>
-                                    Sign up for text alerts
-                                </div>
-                                <Modal
-                                    id="sms-modal"
-                                    show={state.show_sms_modal}
-                                    handleClose={() => { hideModal(setState, false) }}
-                                    save={() => { void addSubscription(state, setState, resetForm) } }
-                                    title="Warning"
-                                    text="By subscribing to text alerts for this participant you acknowledge that you are the owner of this phone number or authorized on their behalf to consent to receive sms messages. Standard messaging rates apply."
-                                    saveText="Subscribe"
-                                    />
-                                <Modal
-                                    id="sms-error-modal"
-                                    show={state.show_sms_error_modal}
-                                    handleClose={() => { hideErrorModal(setState) }}
-                                    save={() => { hideErrorModal(setState)} }
-                                    title="Error"
-                                    text="There was an error subscribing to text alerts. Please try again."
-                                    saveText=""
-                                    />
-                                <div className='row container-lg md-max-width mx-auto justify-content-center align-items-center'>
-                                    <div className='col-md-5 px-2 mt-2'>
-                                        <Select
-                                            aria-label='Name'
-                                            inputId='subscribe-name'
-                                            placeholder='Name'
-                                            isClearable={true}
-                                            options={state.participants}
-                                            filterOption={filterName}
-                                            value={values.part_id.bib !== '' ? values.part_id : null}
-                                            getOptionLabel={(option: ResultsParticipant) => `${option.first} ${option.last}`}
-                                            getOptionValue={(option: ResultsParticipant) => option.bib}
-                                            formatOptionLabel={(option: ResultsParticipant, { context }) => context === 'menu'
-                                                ? `${option.first} ${option.last} - ${option.gender} ${option.age_group}`
-                                                : `${option.first} ${option.last}`}
-                                            onChange={(option: ResultsParticipant | null) => {
-                                                void setFieldValue("part_id", option ?? initialValues.part_id);
-                                            }}
-                                            />
-                                    </div>
-                                    <div className='col-md-5 px-2 mt-2'>
-                                        <Field
-                                            name='phone'
-                                            type='tel'
-                                            aria-label='Phone'
-                                            placeholder='Phone'
-                                            className={'form-control' + (errors.phone && touched.phone ? ' is-invalid' : '')}
-                                            />
-                                    </div>
-                                    <div className='mt-2 col-md-2 px-2 align-items-center d-flex justify-content-center'>
-                                        <button className='btn btn-primary btn-chronokeep' type="submit">Submit</button>
-                                    </div>
-                                </div>
-                                <div className='mt-2 mx-3 text-center'>
-                                    <ErrorMessage name='phone' />
-                                </div>
-                                { state.subscription_success &&
-                                    <div className='col-md-4 text-important h5 p-2 m-2 text-center bg-success text-white rounded'>
-                                        You've successfully subscribed.
-                                    </div>
-                                }
-                            </div>
-                        </Form>
-                    )}
-                </Formik>
-            }
             { distances.length > 0 &&
             <div>
                 <div className="row container-lg lg-max-width mx-auto d-flex align-items-stretch shadow-sm p-0 mb-3 border border-light">
@@ -849,60 +660,6 @@ function Results() {
                 <div className="text-center">
                     <h2>No results to display.</h2>
                 </div>
-            </div>
-            }
-            { showTextAlerts &&
-            <div className="row container-lg lg-max-width mx-auto d-flex shadow-sm p-2 mb-3 border border-light align-items-stretch justify-content-center">
-                <div className='col text-important h5 px-2 mt-2 text-center'>
-                    Unsubscribe to text alerts
-                </div>
-                <Formik
-                    enableReinitialize={true}
-                    initialValues={initialValues}
-                    onSubmit={({ phone }, { resetForm }) => {
-                        setState(prev => ({
-                            ...prev,
-                            unsubscribe_success: false,
-                            unsubscribe_error: false,
-                        }))
-                        void removeSubscriptions(state, setState, phone, resetForm)
-                    }}
-                    validationSchema={Yup.object().shape({
-                        phone: Yup.string().matches(phoneRegex, 'Phone number not valid. 10 digits expected. Ex: 123-555-1234 1235551234 etc.').required('Phone number is required.')
-                    })}
-                    >
-                    {({ errors, touched }) => (
-                        <Form>
-                            <div className='row container-lg md-max-width mx-auto justify-content-center align-items-center'>
-                                <div className='col-md-5 px-2 mt-2'>
-                                    <Field
-                                        name='phone'
-                                        type='tel'
-                                        aria-label='Phone'
-                                        placeholder='Phone'
-                                        className={'form-control' + (errors.phone && touched.phone ? ' is-invalid' : '')}
-                                        />
-                                </div>
-                                <div className='mt-2 col-md-2 px-2 align-items-center d-flex justify-content-center'>
-                                    <button className='btn btn-primary btn-chronokeep' type="submit">Submit</button>
-                                </div>
-                            </div>
-                            <div className='mt-2 mx-3 text-center'>
-                                <ErrorMessage name='phone' />
-                            </div>
-                        </Form>
-                    )}
-                </Formik>
-                { state.unsubscribe_success &&
-                    <div className='col-md-4 text-important h5 p-2 m-2 text-center bg-success text-white rounded'>
-                        You've successfully unsubscribed.
-                    </div>
-                }
-                { state.unsubscribe_error &&
-                    <div className='col-md-4 text-important h5 p-2 m-2 text-center bg-danger text-white rounded'>
-                        Error unsubscribing.
-                    </div>
-                }
             </div>
             }
         </div>

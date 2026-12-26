@@ -32,11 +32,10 @@ function AddCheckin(props: AddCheckinProps) {
                         gender: "",
                         distance: "",
                         anonymous: false,
-                        sms_enabled: false,
                         mobile: "",
                         apparel: ""
                     }}
-                    onSubmit={({ bib, first, last, birthdate, gender, distance, anonymous, sms_enabled, mobile, apparel}, { setStatus, setSubmitting }) => {
+                    onSubmit={({ bib, first, last, birthdate, gender, distance, anonymous, mobile, apparel}, { setStatus, setSubmitting }) => {
                         setStatus();
                         // someone else may have taken this bib since the form was opened
                         const other = bibOwner(props.bibs, bib, "")
@@ -55,7 +54,8 @@ function AddCheckin(props: AddCheckinProps) {
                             gender: gender,
                             distance: distance,
                             anonymous: anonymous,
-                            sms_enabled: sms_enabled,
+                            // the API expects this, but nobody is texted
+                            sms_enabled: false,
                             mobile: mobile,
                             apparel: apparel,
                             // adding someone here checks them in

@@ -6,7 +6,6 @@ import { ResultsLoader } from './results'
 import { PersonLoader } from './person'
 import { SubscribeLoader } from './subscribe'
 import { UnsubscribeLoader } from './unsubscribe'
-import { SendAddSmsSubscription, SendRemoveSmsSubscription } from './sms_subscription'
 import { RankingType } from '../Interfaces/types'
 
 const apiHeaders = { 'Content-Type': 'application/json', 'Authorization': 'Bearer test-access-token' }
@@ -53,15 +52,12 @@ describe('ResultsLoader', () => {
             years: [{ year: '2024' }],
             event_year: { year: '2024', ranking_type: rankingType },
             results: { '5K': [makeTimeResult()] },
-            participants: [
-                { first: 'Jane', last: 'Doe' },
-                { first: '', last: '' },
-            ],
+            participants: [{ first: 'Jane', last: 'Doe' }],
             distances: [{ name: '5K' }],
         }
     }
 
-    it('loads results and drops nameless participants', async () => {
+    it('loads results', async () => {
         const fetch = mockFetch(jsonResponse(200, resultsResponse('gun')))
         const { result } = renderHook(() => ResultsLoader({ slug: 'race', year: '2024' }, 'results'))
 
@@ -72,7 +68,6 @@ describe('ResultsLoader', () => {
         expect(state.count).toBe(2)
         expect(state.year).toEqual({ year: '2024', ranking_type: 'gun' })
         expect(state.results['5K']).toHaveLength(1)
-        expect(state.participants).toEqual([{ first: 'Jane', last: 'Doe' }])
         expect(state.default_ranking_type).toBe(RankingType.Gun)
         expect(fetch.mock.calls[0][0]).toBe('https://api.test/results')
         expect(fetchBody(fetch)).toEqual({ slug: 'race', year: '2024' })
@@ -201,38 +196,5 @@ describe('subscribe tokens', () => {
 
         await waitFor(() => expect(result.current.loading).toBe(false))
         expect(result.current).toMatchObject({ status: 401, error: true, message: 'Resubscribe Link Expired' })
-    })
-})
-
-describe('sms subscriptions', () => {
-    it('adds a subscription', async () => {
-        const fetch = mockFetch(jsonResponse(200))
-
-        const out = await SendAddSmsSubscription('race', '2024', '100', 'Jane', 'Doe', '5551234567')
-
-        expect(out).toBe(true)
-        expect(fetch.mock.calls[0][0]).toBe('https://api.test/sms/add')
-        expect((fetch.mock.calls[0][1] as RequestInit).headers).toEqual(apiHeaders)
-        expect(fetchBody(fetch)).toEqual({ slug: 'race', year: '2024', bib: '100', first: 'Jane', last: 'Doe', phone: '5551234567' })
-    })
-
-    it('removes a subscription without an auth header', async () => {
-        const fetch = mockFetch(jsonResponse(200))
-
-        const out = await SendRemoveSmsSubscription('race', '2024', '5551234567')
-
-        expect(out).toBe(true)
-        expect(fetch.mock.calls[0][0]).toBe('https://api.test/sms/remove')
-        expect((fetch.mock.calls[0][1] as RequestInit).headers).toEqual({ 'Content-Type': 'application/json' })
-        expect(fetchBody(fetch)).toEqual({ slug: 'race', year: '2024', phone: '5551234567' })
-    })
-
-    it.each([
-        ['a non-200 status', jsonResponse(400)],
-        ['a network error', new Error('offline')],
-    ])('returns false on %s', async (_name, response) => {
-        mockFetch(response, response)
-        expect(await SendAddSmsSubscription('race', '2024', '1', 'a', 'b', 'c')).toBe(false)
-        expect(await SendRemoveSmsSubscription('race', '2024', 'c')).toBe(false)
     })
 })

@@ -48,9 +48,9 @@ export function CheckedInMark(props: { participant: { checked_in?: boolean } }) 
 }
 
 // CheckinCard is the form for a participant on the check-in page, used both to add one and to change
-// one: a header with whose it is and the save and cancel buttons, a field to a line, then the switches
+// one: a header with whose it is and the save and cancel buttons, a field to a line, then the switch
 // centered at the bottom. suffix keeps each card's ids apart, since several can be open at once.
-// children are the messages between the fields and the switches.
+// children are the messages between the fields and the switch.
 function CheckinCard(props: { id: string, title: string, checkedIn: boolean, suffix: string, distances: string[], genders: string[], newParticipant: boolean, bibTaken: boolean, isSubmitting: boolean, saveText: string, cancelText: string, close: () => void, children: React.ReactNode }) {
     const card = useRef<HTMLDivElement>(null);
     // when it opens, scroll so all of it shows, or as much as fits from its top on a small screen
@@ -101,7 +101,6 @@ function CheckinCard(props: { id: string, title: string, checkedIn: boolean, suf
                     {props.children}
                     <div className="ck-switches">
                         <CheckinSwitch name="anonymous" label="Anonymous" suffix={props.suffix} />
-                        <CheckinSwitch name="sms_enabled" label="Send Texts" suffix={props.suffix} />
                     </div>
                 </div>
             </div>

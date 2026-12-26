@@ -53,7 +53,6 @@ Settings are read at build time from environment variables (or a `.env` file):
 | `VITE_CHRONOKEEP_REMOTE_URL` | The Chronokeep Remote server |
 | `VITE_CHRONOKEEP_ACCOUNTS_URL` | The Chronokeep Accounts API, where everyone logs in. Its logins work on both results and remote. |
 | `VITE_MAP_STYLE_URL` | The [MapLibre](https://maplibre.org/) style for course maps. It's [OpenFreeMap](https://openfreemap.org/)'s when this isn't set. |
-| `VITE_TEXT_ALERTS` | `on` to show the text alert sign-up on results pages. It's off for now, since the server has it turned off. |
 
 The access token is built into the site, so it should be a read-only key.
 

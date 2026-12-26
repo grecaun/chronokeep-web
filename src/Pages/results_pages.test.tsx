@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useNavigate } from 'react-router-dom'
@@ -584,194 +584,16 @@ describe('Results page', () => {
         expect(screen.queryByLabelText('Rank by Chip Time')).not.toBeInTheDocument()
     })
 
-    describe('text alerts', () => {
-        beforeEach(() => {
-            vi.stubEnv('VITE_TEXT_ALERTS', 'on')
-        })
-
-        afterEach(() => {
-            vi.unstubAllEnvs()
-        })
-
-        function liveResponse() {
-            return makeResultsResponse({ '5K': clockVsChip() }, {
-                event_year: makeYear({ date_time: new Date().toISOString(), days_allowed: 1 }),
-                participants: [{ bib: '1', first: 'Ann', last: 'Clock', gender: 'F', distance: '5K', age_group: '30-39' }],
-            })
-        }
-
-        it('hides the sign up forms for old events', async () => {
-            renderResults(makeResultsResponse({ '5K': clockVsChip() }))
-            await screen.findByText('Test Race Results')
-            expect(screen.queryByText('Sign up for text alerts')).not.toBeInTheDocument()
-        })
-
-        it('hides the sign up forms while text alerts are off', async () => {
-            vi.stubEnv('VITE_TEXT_ALERTS', '')
-            renderResults(liveResponse())
-            await screen.findByText('Test Race Results')
-            expect(screen.queryByText('Sign up for text alerts')).not.toBeInTheDocument()
-            expect(screen.queryByText('Unsubscribe to text alerts')).not.toBeInTheDocument()
-        })
-
-        it('shows the sign up forms during the event', async () => {
-            renderResults(liveResponse())
-            expect(await screen.findByText('Sign up for text alerts')).toBeInTheDocument()
-            expect(screen.getByText('Unsubscribe to text alerts')).toBeInTheDocument()
-        })
-
-        function unsubscribeForm() {
-            const heading = screen.getByText('Unsubscribe to text alerts')
-            return within(heading.parentElement!)
-        }
-
-        it('validates the phone number when unsubscribing', async () => {
-            renderResults(liveResponse())
-            await screen.findByText('Unsubscribe to text alerts')
-            const form = unsubscribeForm()
-
-            await userEvent.type(form.getByLabelText('Phone'), '12345')
-            await userEvent.click(form.getByRole('button', { name: 'Submit' }))
-
-            expect(await form.findByText(/Phone number not valid/)).toBeInTheDocument()
-        })
-
-        it('unsubscribes a phone number', async () => {
-            const fetch = routeFetch({
-                '/results': liveResponse(),
-                '/sms/remove': () => new Response('', { status: 200 }),
-            })
-            renderAt('/results/test-race', '/results/:slug/:year?', <Results />)
-            await screen.findByText('Unsubscribe to text alerts')
-            const form = unsubscribeForm()
-
-            await userEvent.type(form.getByLabelText('Phone'), '555-123-4567')
-            await userEvent.click(form.getByRole('button', { name: 'Submit' }))
-
-            expect(await screen.findByText("You've successfully unsubscribed.")).toBeInTheDocument()
-            const call = fetch.mock.calls.find(c => c[0].endsWith('/sms/remove'))!
-            expect(JSON.parse(call[1]!.body as string)).toEqual({ slug: 'test-race', year: '2020', phone: '555-123-4567' })
-        })
-
-        function signUpForm() {
-            const heading = screen.getByText('Sign up for text alerts')
-            return within(heading.parentElement!)
-        }
-
-        it('subscribes the person picked by name', async () => {
-            const fetch = routeFetch({
-                '/results': liveResponse(),
-                '/sms/add': () => new Response('', { status: 200 }),
-            })
-            renderAt('/results/test-race', '/results/:slug/:year?', <Results />)
-            await screen.findByText('Sign up for text alerts')
-            const form = signUpForm()
-
-            await userEvent.type(form.getByLabelText('Name'), 'ann')
-            await userEvent.click(await form.findByText('Ann Clock - F 30-39'))
-            expect(form.getByText('Ann Clock')).toBeInTheDocument()
-            await userEvent.type(form.getByLabelText('Phone'), '555-123-4567')
-            await userEvent.click(form.getByRole('button', { name: 'Submit' }))
-            // the button is on the page before its dialog opens, only hidden
-            const subscribe = screen.getByRole('button', { name: 'Subscribe' })
-            await waitFor(() => { expect(subscribe.closest('.modal')).toHaveClass('show') })
-            await userEvent.click(subscribe)
-
-            expect(await screen.findByText("You've successfully subscribed.")).toBeInTheDocument()
-            const call = fetch.mock.calls.find(c => c[0].endsWith('/sms/add'))!
-            expect(JSON.parse(call[1]!.body as string)).toEqual({ slug: 'test-race', year: '2020', bib: '1', first: 'Ann', last: 'Clock', phone: '555-123-4567' })
-            // the form starts over for the next person
-            expect(form.queryByText('Ann Clock')).not.toBeInTheDocument()
-            expect(form.getByLabelText('Phone')).toHaveValue('')
-        })
-
-        // Shows a live race whose text alert request to `path` waits until `answer` is called, and
-        // whose results gain a second runner after the first fetch.
-        function slowTextAlerts(path: string) {
-            installMockEventSource()
-            const ann = makeTimeResult({ person_id: '1', bib: '1', first: 'Ann', last: 'Clock', ranking: 1, finish: false, local_time: new Date().toISOString() })
-            const bea = makeTimeResult({ person_id: '2', bib: '2', first: 'Bea', last: 'Late', ranking: 2, finish: false, local_time: new Date().toISOString() })
-            let calls = 0
-            let answer: (response: Response) => void = () => {}
-            routeFetch({
-                '/results': () => {
-                    calls++
-                    return new Response(JSON.stringify({ ...liveResponse(), results: { '5K': calls > 1 ? [ann, bea] : [ann] } }), { status: 200 })
-                },
-                [path]: () => new Promise<Response>(resolve => { answer = resolve }),
-            })
-            renderAt('/results/test-race', '/results/:slug/:year?', <Results />)
-            return (status: number) => { answer(new Response('', { status })) }
-        }
-
-        async function newResultsArrive() {
-            await waitFor(() => { expect(MockEventSource.open()).toHaveLength(1) })
-            MockEventSource.open()[0].emit('results')
-            await screen.findByRole('link', { name: 'Bea Late' })
-        }
-
-        it.each([
-            [200, "You've successfully subscribed."],
-            [500, 'There was an error subscribing to text alerts. Please try again.'],
-        ])('keeps results that arrive while signing up (%i)', async (status, message) => {
-            const answer = slowTextAlerts('/sms/add')
-            await screen.findByText('Sign up for text alerts')
-            const form = signUpForm()
-            await userEvent.type(form.getByLabelText('Phone'), '555-123-4567')
-            await userEvent.click(form.getByRole('button', { name: 'Submit' }))
-            const subscribe = screen.getByRole('button', { name: 'Subscribe' })
-            await waitFor(() => { expect(subscribe.closest('.modal')).toHaveClass('show') })
-            await userEvent.click(subscribe)
-
-            await newResultsArrive()
-            answer(status)
-
-            // the dialog closes once the answer is in
-            await waitFor(() => { expect(subscribe.closest('.modal')).not.toHaveClass('show') })
-            expect(screen.getByText(message)).toBeInTheDocument()
-            expect(screen.getByRole('link', { name: 'Bea Late' })).toBeInTheDocument()
-        })
-
-        it.each([
-            [200, "You've successfully unsubscribed."],
-            [500, 'Error unsubscribing.'],
-        ])('keeps results that arrive while unsubscribing (%i)', async (status, message) => {
-            const answer = slowTextAlerts('/sms/remove')
-            await screen.findByText('Unsubscribe to text alerts')
-            const form = unsubscribeForm()
-            await userEvent.type(form.getByLabelText('Phone'), '555-123-4567')
-            await userEvent.click(form.getByRole('button', { name: 'Submit' }))
-
-            await newResultsArrive()
-            answer(status)
-
-            expect(await screen.findByText(message)).toBeInTheDocument()
-            expect(screen.getByRole('link', { name: 'Bea Late' })).toBeInTheDocument()
-        })
-
-        it('searches names, not bibs, when signing up', async () => {
-            renderResults(liveResponse())
-            await screen.findByText('Sign up for text alerts')
-            const form = signUpForm()
-
-            await userEvent.type(form.getByLabelText('Name'), '1')
-            expect(form.queryByText('Ann Clock - F 30-39')).not.toBeInTheDocument()
-        })
-
-        it('shows an error when unsubscribing fails', async () => {
-            routeFetch({
-                '/results': liveResponse(),
-                '/sms/remove': () => new Response('', { status: 500 }),
-            })
-            renderAt('/results/test-race', '/results/:slug/:year?', <Results />)
-            await screen.findByText('Unsubscribe to text alerts')
-            const form = unsubscribeForm()
-
-            await userEvent.type(form.getByLabelText('Phone'), '5551234567')
-            await userEvent.click(form.getByRole('button', { name: 'Submit' }))
-
-            expect(await screen.findByText('Error unsubscribing.')).toBeInTheDocument()
-        })
+    it('has no text alert forms during the event', async () => {
+        vi.stubEnv('VITE_TEXT_ALERTS', 'on')
+        renderResults(makeResultsResponse({ '5K': clockVsChip() }, {
+            event_year: makeYear({ date_time: new Date().toISOString(), days_allowed: 1 }),
+            participants: [{ bib: '1', first: 'Ann', last: 'Clock', gender: 'F', distance: '5K', age_group: '30-39' }],
+        }))
+        await screen.findByText('Test Race Results')
+        expect(screen.queryByText(/text alerts/)).not.toBeInTheDocument()
+        expect(screen.queryByLabelText('Phone')).not.toBeInTheDocument()
+        vi.unstubAllEnvs()
     })
 })
 

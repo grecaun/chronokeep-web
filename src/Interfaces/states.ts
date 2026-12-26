@@ -1,4 +1,4 @@
-import { Account, CertDistance, Distance, DoubleYear, Event, EventYear, Key, Participant, Person, RankingType, ResultsParticipant, Segment, SeriesYear, SmsSubscription, TimeResult, UserAccount } from "./types"
+import { Account, CertDistance, Distance, DoubleYear, Event, EventYear, Key, Participant, Person, RankingType, Segment, SeriesYear, TimeResult, UserAccount } from "./types"
 
 export interface CheckinPageState extends BaseState {
     event: Event | null
@@ -92,13 +92,6 @@ export interface ResultsState extends BaseState {
     search: string
     sort_by: number
     selected: SortByItem
-    show_sms_modal: boolean
-    participants: ResultsParticipant[]
-    subscription: SmsSubscription | null
-    show_sms_error_modal: boolean
-    subscription_success: boolean
-    unsubscribe_success: boolean
-    unsubscribe_error: boolean
     rank_by_selected: boolean
     default_ranking_type: RankingType
     distances: CertDistance[] | null
