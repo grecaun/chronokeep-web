@@ -22,6 +22,7 @@ export interface CoursePlace {
 // The ones that matter most are first. The desktop app has the same list, in PointOfInterest.cs.
 export const KINDS: PlaceKind[] = [
     { key: "aid", name: "Aid Station", color: "#b45309", icon: "M12 3L22 9V12H2V9ZM4 13H6V21H4ZM18 13H20V21H18ZM7 15H17V17H7Z" },
+    { key: "checkin", name: "Check-In", color: "#15803d", icon: "M5 4H8.5V2H15.5V4H19V22H5ZM7.2 13.2L11 17L17 11L15.3 9.3L11 13.6L8.9 11.5Z" },
     { key: "medical", name: "Medical", color: "#c01c28", icon: "M9 3H15V9H21V15H15V21H9V15H3V9H9Z" },
     { key: "water", name: "Water", color: "#0369a1", icon: "M12 2C12 2 5 10 5 15A7 7 0 0 0 19 15C19 10 12 2 12 2Z" },
     { key: "restroom", name: "Restroom", color: "#4338ca", icon: "M7 2A2 2 0 1 0 7 6A2 2 0 1 0 7 2ZM4 7.5H10V14H8.8V22H5.2V14H4ZM17 2A2 2 0 1 0 17 6A2 2 0 1 0 17 2ZM15.3 7.5H18.7L21 15H19V22H15V15H13Z" },

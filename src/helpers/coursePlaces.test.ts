@@ -11,8 +11,8 @@ describe('readPlaces', () => {
     })
 
     it('is other when the type is new and named for what is there without a name', () => {
-        const places = readPlaces(makeCourse(5000, place('Slide', 'fun') + place('', 'water medical') + place('Narrow Bridge', 'nospectators')))
-        expect(places.map(x => [x.name, x.also, x.kind.key])).toEqual([['Slide', '', 'other'], ['Medical', 'Water', 'medical'], ['Narrow Bridge', 'No Spectators', 'nospectators']])
+        const places = readPlaces(makeCourse(5000, place('Slide', 'fun') + place('', 'water medical') + place('Narrow Bridge', 'nospectators') + place('', 'parking checkin')))
+        expect(places.map(x => [x.name, x.also, x.kind.key])).toEqual([['Slide', '', 'other'], ['Medical', 'Water', 'medical'], ['Narrow Bridge', 'No Spectators', 'nospectators'], ['Check-In', 'Parking', 'checkin']])
     })
 
     it('leaves out segments and places that are not anywhere', () => {
