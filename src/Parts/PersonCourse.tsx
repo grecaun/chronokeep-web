@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Segment, TimeResult } from '../Interfaces/types';
 import { climb, Course, heightAt, readCourse, runCourse, spotAt, unitMeters } from '../helpers/course';
+import { readPlaces } from '../helpers/coursePlaces';
 import { CourseMarker, estimatePosition, markersOf, readsOf } from '../helpers/coursePosition';
 import ElevationChart from './ElevationChart';
 import FormatTime from '../helpers/formatTime';
@@ -41,7 +42,7 @@ function PersonCourse(props: PersonCourseProps) {
 }
 
 function CourseCard(props: PersonCourseProps & { course: Course }) {
-    const { course, results, segments, eventType, name } = props;
+    const { course, gpx, results, segments, eventType, name } = props;
     const [now, setNow] = useState(() => Date.now());
     const [pointed, setPointed] = useState<number | null>(null);
     // distances from before their lengths were sent only have the finish's
@@ -54,6 +55,7 @@ function CourseCard(props: PersonCourseProps & { course: Course }) {
     const run = useMemo(() => runCourse(course, official, laps), [course, official, laps]);
     const reads = useMemo(() => readsOf(results, segments, run, eventType), [results, segments, run, eventType]);
     const markers = useMemo(() => markersOf(course, run, segments, reads, eventType), [course, run, segments, reads, eventType]);
+    const places = useMemo(() => readPlaces(gpx), [gpx]);
     const estimate = estimatePosition(results, reads, segments, run, eventType, now);
 
     useEffect(() => {
@@ -88,7 +90,7 @@ function CourseCard(props: PersonCourseProps & { course: Course }) {
         <div className="container-lg lg-max-width m-4 mx-auto shadow p-4">
             <div className="h2 text-center text-important">Course</div>
             <Suspense fallback={<div className="course-map" />}>
-                <CourseMap course={course} markers={markers} runner={estimate?.along ?? null} pointed={pointed} describe={describeMarker} />
+                <CourseMap course={course} markers={markers} places={places} runner={estimate?.along ?? null} pointed={pointed} describe={describeMarker} />
             </Suspense>
             { null !== estimate && null !== last &&
                 <div className="text-center mt-3">

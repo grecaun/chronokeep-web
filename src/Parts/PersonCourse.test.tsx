@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import Person from '../Pages/Person'
 import { TimeResult } from '../Interfaces/types'
 import { installMockEventSource, MockEventSource } from '../test/eventSource'
-import { makeCourse, makeSegment, wpt } from '../test/course'
+import { makeCourse, makeSegment, place, wpt } from '../test/course'
 import { fetchBody, makeTimeResult } from '../test/helpers'
 import { makeEvent, makeYear, renderAt, routeFetch } from '../test/pages'
 
@@ -98,6 +98,16 @@ describe("a person's course", () => {
         expect(runner()).toBeUndefined()
         expect(screen.queryByText(/^Estimate/)).not.toBeInTheDocument()
         expect([0, 1].map(call => (fetchBody(fetch, call) as { course: boolean }).course)).toEqual([true, false])
+    })
+
+    it('shows points of interest without making them timing points', async () => {
+        show(response(null, { course: { distance_name: '5K', gpx: makeCourse(5000, wpt('Aid 1', { along: 1000, distance: 1000 }) + place('Big Tent', 'water aid', 1, 2)) } }))
+        await waitFor(() => expect(pins()).toHaveLength(3))
+        const [tent, ...others] = maps.markers.filter(x => x.element.classList.contains('course-place'))
+        expect(others).toEqual([])
+        expect([tent.at, tent.popup]).toEqual([[2, 1], 'Big Tent\nAid Station, Water'])
+        expect(tent.element).toHaveAccessibleName('Big Tent, Aid Station, Water')
+        expect(maps.markers.indexOf(tent)).toBe(0)
     })
 
     it('shows the course before the race', async () => {

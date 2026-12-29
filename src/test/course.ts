@@ -9,6 +9,11 @@ export function wpt(name: string, values: Record<string, number>): string {
     return `<wpt lat="0" lon="0"><name>${name}</name><type>segment</type><extensions>${saved}</extensions></wpt>`
 }
 
+/** A point of interest, the way the desktop app saves it. */
+export function place(name: string, types: string, lat = 0, lon = 0): string {
+    return `<wpt lat="${lat}" lon="${lon}"><name>${name}</name><extensions><ck:types>${types}</ck:types></extensions></wpt>`
+}
+
 /** A GPX of a straight course going east from 0, 0. */
 export function makeCourse(meters: number, pins = '', heights = ''): string {
     const points = [0, 0.25, 0.5, 1].map(part => `<trkpt lat="0" lon="${part * meters / METERS_EAST}"/>`).join('')

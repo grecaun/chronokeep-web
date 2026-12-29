@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GeoJSONSource, LngLatBounds, Map as MapLibre, Marker, NavigationControl, Popup, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Course, lineBetween, loopParts, placeAt, Spot } from '../helpers/course';
+import { CoursePlace } from '../helpers/coursePlaces';
 import { CourseMarker } from '../helpers/coursePosition';
 
 setWorkerUrl(workerUrl);
@@ -14,6 +15,8 @@ const LOOP_COLOR = "#8a3cc4";
 interface CourseMapProps {
     course: Course
     markers: CourseMarker[]
+    // points of interest, such as aid stations
+    places: CoursePlace[]
     // where the runner might be, or null if they aren't on the course
     runner: number | null
     // the spot on the elevation chart that's being pointed at
@@ -74,9 +77,26 @@ function dot(className: string): HTMLDivElement {
     return output;
 }
 
+// Puts a button on the map that opens a list of what's there.
+function addButton(map: MapLibre, button: HTMLButtonElement, place: Spot, lines: string[]): Marker {
+    button.type = "button";
+    button.setAttribute("aria-label", lines.join(", "));
+    const list = document.createElement("div");
+    list.className = "course-popup";
+    for (const line of lines) {
+        const row = document.createElement("div");
+        row.textContent = line;
+        list.appendChild(row);
+    }
+    return new Marker({ element: button })
+        .setLngLat(place)
+        .setPopup(new Popup({ offset: 12 }).setDOMContent(list))
+        .addTo(map);
+}
+
 /** Shows a course on a map with its segments, and where the runner might be. */
 function CourseMap(props: CourseMapProps) {
-    const { course, markers, runner, pointed, describe } = props;
+    const { course, markers, places, runner, pointed, describe } = props;
     const box = useRef<HTMLDivElement>(null);
     const map = useRef<MapLibre | null>(null);
     const runnerMarker = useRef<Marker | null>(null);
@@ -119,6 +139,24 @@ function CourseMap(props: CourseMapProps) {
         };
     }, [course]);
 
+    // these go on first, so they're under the segments
+    useEffect(() => {
+        const current = map.current;
+        if (null === current) {
+            return;
+        }
+        const shown = places.map(place => {
+            const button = document.createElement("button");
+            button.className = "course-place";
+            button.style.background = place.kind.color;
+            button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${place.kind.icon}"/></svg>`;
+            return addButton(current, button, place.place, [place.name, place.also].filter(x => x.length > 0));
+        });
+        return () => {
+            shown.forEach(marker => marker.remove());
+        };
+    }, [course, places]);
+
     // the segments, which change when the runner gets to another one
     useEffect(() => {
         const current = map.current;
@@ -126,22 +164,9 @@ function CourseMap(props: CourseMapProps) {
             return;
         }
         const shown = markers.map(marker => {
-            const lines = describe(marker);
             const button = document.createElement("button");
-            button.type = "button";
             button.className = `course-pin ${marker.items.some(item => null !== item.result) ? "course-pin-passed" : ""}`;
-            button.setAttribute("aria-label", lines.join(", "));
-            const list = document.createElement("div");
-            list.className = "course-popup";
-            for (const line of lines) {
-                const row = document.createElement("div");
-                row.textContent = line;
-                list.appendChild(row);
-            }
-            return new Marker({ element: button })
-                .setLngLat(marker.place)
-                .setPopup(new Popup({ offset: 12 }).setDOMContent(list))
-                .addTo(current);
+            return addButton(current, button, marker.place, describe(marker));
         });
         void current.getSource<GeoJSONSource>("labels")?.setData(labelFeatures(markers));
         return () => {

@@ -1231,6 +1231,22 @@ a.chronokeep-pagination-active:hover {
   background: #1f5fbf;
   border: 2px solid #ffffff;
 }
+/* A point of interest, such as an aid station */
+.course-place {
+  width: 26px;
+  height: 26px;
+  padding: 3px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+  cursor: pointer;
+}
+.course-place svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #ffffff;
+}
 .course-popup {
   max-height: 180px;
   overflow-y: auto;
