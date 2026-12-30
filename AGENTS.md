@@ -9,14 +9,23 @@ gets its results from the Chronokeep Results API. Most people open it on a phone
 
 ## Before you change anything
 
-- Only change what was asked for. If you find something else that's wrong, say so instead of fixing it, unless you were
-  asked to look for bugs.
+- Only change what was asked for. If you find something else that's wrong, say so instead of fixing it.
 - Treat a reported bug as one example. Fix the one you were asked about, then look for the same mistake elsewhere and
   say where it is.
 - A question isn't a request for a change. Answer it, and leave the code alone.
 - Ask before choosing how something should work for the user when the request doesn't say. Decide small details
   yourself, and mention them at the end.
 - Look for an existing helper, page or test that does something close, and follow it.
+
+## When you're asked to find bugs
+
+However it's worded, being asked to look for bugs means: go through the codebase again looking for bugs, find them but go
+over them with the person who asked and propose fixes, and write tests as necessary to verify bugs.
+
+- Don't fix anything until they say which ones to fix.
+- Write those tests in a copy of the project, so this one isn't changed.
+- For each bug, say what happens, when, and how you'd fix it. Say which ones a test showed and which are only from reading
+  the code.
 
 ## Needs a plan and permission first
 
@@ -85,8 +94,9 @@ npm test
 
 ## Rules for this project
 
-- **Branches:** only commit on `main`. Never commit or push to `deploy` or `test`, since pushing those to GitHub puts
-  the site live.
+- **Branches:** only commit on `main`. Never commit or push to `deploy` or `test` without direct permission for that
+  branch, since pushing those to GitHub puts the site live. Being asked to push means `main`, so name the branch when
+  pushing, and don't use `--all` or `--mirror`.
 - **Everything here is public:** anything in the code or in a `VITE_` setting can be read by anyone who opens the site.
   Never put in a key that can write or delete.
 - **Results tables:** there's a table each for distance, time and backyard events, series, and doubles. A change to one
