@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Loading from '../Parts/Loading';
 import ErrorMsg from '../Parts/ErrorMsg';
 import Pagination from '../Parts/Pagination';
-import DateString from '../helpers/dateString';
+import DateString, { eventDay, todayString } from '../helpers/dateString';
 import { Event } from '../Interfaces/types';
 import { EventsLoader } from '../loaders/events';
 import { useDocumentTitle } from '../helpers/useDocumentTitle';
@@ -11,18 +11,12 @@ export const EVENTS_PER_PAGE = 15;
 
 type EventTiming = 'today' | 'upcoming' | 'past';
 
-/** Today's date as YYYY-MM-DD in the viewer's time zone. */
-function todayString(): string {
-    const now = new Date();
-    return `${now.getFullYear()}-${`${now.getMonth() + 1}`.padStart(2, '0')}-${`${now.getDate()}`.padStart(2, '0')}`;
-}
-
-/** Whether an event is today, upcoming, or past, going by the date part of its most recent time. */
+/** Whether an event is today, upcoming, or past, going by the day of its most recent time. */
 function timingOf(ev: Event, today: string): EventTiming {
     if (ev.recent_time === null) {
         return 'past';
     }
-    const date = ev.recent_time.substring(0, 10);
+    const date = eventDay(ev.recent_time);
     if (date === today) {
         return 'today';
     }

@@ -10,7 +10,7 @@ import Awards from './Awards'
 import TeamResults from './TeamResults'
 import PNTF from './PNTF'
 import YTP from './YTP'
-import { TimeResult } from '../Interfaces/types'
+import { EventYear, TimeResult } from '../Interfaces/types'
 import { installMockEventSource, MockEventSource } from '../test/eventSource'
 import { LiveProvider } from '../Parts/LiveStatus'
 
@@ -469,6 +469,61 @@ describe('Results page', () => {
 
         await screen.findByText('Test Race Results')
         expect(await yearOptions()).toEqual(['2025-October*', '2025-June', '2025-May', '2024-October'])
+    })
+
+    describe('a link without a year', () => {
+        const nextYear = new Date().getFullYear() + 1
+        const future = makeYear({ year: `${nextYear}`, date_time: `${nextYear}-06-01T15:00:00Z` })
+        const past = ['2019', '2020'].map(year => makeYear({ year, date_time: `${year}-06-01T15:00:00Z` }))
+
+        // The API picks the newest year when it isn't given one. Only the years in `withEntries` have results.
+        function newestFirst(years: EventYear[], withEntries: string[], url = '/results/test-race') {
+            const asked: (string | undefined)[] = []
+            routeFetch({
+                '/results': (_url: string, init?: RequestInit) => {
+                    const { year } = JSON.parse(init!.body as string) as { year?: string }
+                    asked.push(year)
+                    const event_year = years.find(y => y.year === year) ?? years[years.length - 1]
+                    return new Response(JSON.stringify(makeResultsResponse(
+                        withEntries.includes(event_year.year) ? { '5K': clockVsChip() } : {},
+                        { event: makeEvent({ name: `Race ${event_year.year}` }), years, event_year },
+                    )), { status: 200 })
+                },
+            })
+            renderAt(url, '/results/:slug/:year?', <Results />)
+            return asked
+        }
+
+        it('skips a year that is still to come and has no entries', async () => {
+            const asked = newestFirst([...past, future], ['2019', '2020'])
+            expect(await screen.findByText('Race 2020 Results')).toBeInTheDocument()
+            expect(asked).toEqual([undefined, '2020'])
+            // it can still be picked
+            expect(await yearOptions()).toEqual([`${nextYear}`, '2020*', '2019'])
+        })
+
+        it('opens a year that is still to come once it has entries', async () => {
+            newestFirst([...past, future], ['2020', `${nextYear}`])
+            expect(await screen.findByText(`Race ${nextYear} Results`)).toBeInTheDocument()
+        })
+
+        it('opens a race on its day, before it has entries', async () => {
+            const noon = new Date()
+            noon.setHours(12, 0, 0, 0)
+            newestFirst([...past, makeYear({ year: 'today', date_time: noon.toISOString() })], ['2020'])
+            expect(await screen.findByText('Race today Results')).toBeInTheDocument()
+        })
+
+        it('opens the only year there is', async () => {
+            newestFirst([future], [])
+            expect(await screen.findByText(`Race ${nextYear} Results`)).toBeInTheDocument()
+        })
+
+        it('opens the year a link asks for', async () => {
+            const asked = newestFirst([...past, future], ['2020'], `/results/test-race/${nextYear}`)
+            expect(await screen.findByText(`Race ${nextYear} Results`)).toBeInTheDocument()
+            expect(asked).toEqual([`${nextYear}`])
+        })
     })
 
     describe('switching years', () => {

@@ -7,6 +7,7 @@ import { mightBeLive, useLiveUpdates } from "./live";
 import { recentChanges } from "../helpers/recentChanges";
 import { splitFinishedEntries } from "../helpers/resultType";
 import { useFreshResults } from "./freshResults";
+import { eventDay, todayString } from "../helpers/dateString";
 
 /** Fetches an event year's results, returning the parts of the page state they fill in. */
 async function fetchResults(slug: string | undefined, year: string | undefined): Promise<Partial<ResultsState>> {
@@ -60,10 +61,36 @@ async function fetchResults(slug: string | undefined, year: string | undefined):
 }
 
 /**
+ * Fetches the results to show when a link doesn't say which year. That's the newest one, unless it hasn't happened yet
+ * and doesn't have any entries. Then it's the newest that has happened, if there is one.
+ */
+async function fetchNewestResults(slug: string | undefined): Promise<Partial<ResultsState>> {
+    const newest = await fetchResults(slug, undefined);
+    const today = todayString();
+    if (newest.error || !newest.year || newest.count !== 0 || eventDay(newest.year.date_time) <= today) {
+        return newest;
+    }
+    const happened = (newest.years ?? [])
+        .filter(year => eventDay(year.date_time) <= today)
+        .sort((a, b) => Date.parse(b.date_time) - Date.parse(a.date_time));
+    if (happened.length < 1) {
+        return newest;
+    }
+    const output = await fetchResults(slug, happened[0].year);
+    return output.error ? newest : output;
+}
+
+/** Fetches the results a page shows, for the year in its link if there is one. */
+function fetchPage(slug: string | undefined, year: string | undefined, skipEmptyYear: boolean): Promise<Partial<ResultsState>> {
+    return skipEmptyYear && year === undefined ? fetchNewestResults(slug) : fetchResults(slug, year);
+}
+
+/**
  * Loads an event year's results. While the race might be live (see mightBeLive), the
  * results are fetched again whenever the API says they changed, unless `watchLive` is false.
+ * With `skipEmptyYear`, a link without a year skips one that's still to come and empty (see fetchNewestResults).
  */
-export function ResultsLoader(params: Params<string>, page: string, watchLive = true): {
+export function ResultsLoader(params: Params<string>, page: string, watchLive = true, skipEmptyYear = false): {
     state: ResultsState,
     setState: React.Dispatch<React.SetStateAction<ResultsState>>,
     /** Results that just changed in a live refresh, for the tables to tint (see useFreshResults). */
@@ -99,7 +126,7 @@ export function ResultsLoader(params: Params<string>, page: string, watchLive = 
         // also makes any background refresh still running for the old slug or year stale
         const fetchId = ++latestFetch.current;
         setState(prev => ({ ...prev, loading: true, error: false, message: null }));
-        fetchResults(params.slug, params.year).then(update => {
+        fetchPage(params.slug, params.year, skipEmptyYear).then(update => {
             if (!cancelled && fetchId === latestFetch.current) {
                 setState(prev => ({ ...prev, ...update }));
             }
@@ -107,14 +134,14 @@ export function ResultsLoader(params: Params<string>, page: string, watchLive = 
         return () => {
             cancelled = true;
         };
-    }, [params.slug, params.year]);
+    }, [params.slug, params.year, skipEmptyYear]);
 
     // Fetch again in the background when the results change. Only the results are
     // replaced, so the page keeps its search, sort, and other choices, and a failed
     // fetch leaves the results already on screen.
     const refresh = () => {
         const fetchId = ++latestFetch.current;
-        fetchResults(params.slug, params.year).then(update => {
+        fetchPage(params.slug, params.year, skipEmptyYear).then(update => {
             if (fetchId === latestFetch.current && !update.error) {
                 if (update.results) {
                     mark(Object.values(shownResults.current).flat(), Object.values(update.results).flat());

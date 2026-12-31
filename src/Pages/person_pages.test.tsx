@@ -100,6 +100,7 @@ describe('Person page', () => {
         }))
         await screen.findByText('Female - 33')
         expect(nameHeading()).toBe('Bib 100')
+        await waitFor(() => { expect(document.title).toBe('Chronokeep - 2020 Test Race Results - Bib 100') })
     })
 
     it('hides gender places for unspecified genders', async () => {

@@ -15,7 +15,13 @@ import { isFinishedEntry } from '../helpers/resultType';
 import { isDnfOrDns } from '../loaders/live';
 import { unitMeters } from '../helpers/course';
 import { paceOver } from '../helpers/pace';
+import { PersonState } from '../Interfaces/states';
 import { useDocumentTitle } from '../helpers/useDocumentTitle';
+
+/** What to call someone, which is their bib if they're anonymous. */
+function shownName(person: PersonState['person']): string {
+    return person.anonymous === false ? `${person.first} ${person.last}` : `Bib ${person.bib}`;
+}
 
 function Person() {
     const params = useParams();
@@ -23,7 +29,7 @@ function Person() {
     useDocumentTitle(
         state.error === true ? null
         : state.loading === true ? `Chronokeep - Individual Results`
-        : `Chronokeep - ${state.year.year.replace(/\D/g, "")} ${state.event.name} Results - ${state.person.first} ${state.person.last}`
+        : `Chronokeep - ${state.year.year.replace(/\D/g, "")} ${state.event.name} Results - ${shownName(state.person)}`
     );
     if (state.error === true) {
         return (
@@ -206,7 +212,7 @@ function Person() {
             </div>
             <div className="container-sm sm-max-width m-5 mt-0 p-4 mx-auto shadow">
                 <div className="p-2">
-                    <div className="text-center text-important display-4 m-0">{`${state.person.anonymous === false ? state.person.first : "Bib"} ${state.person.anonymous === false ? state.person.last : state.person.bib}`}</div>
+                    <div className="text-center text-important display-4 m-0">{shownName(state.person)}</div>
                     <div className="text-center text-important text-secondary m-0">{`${state.person.gender === "" ? "" : state.person.gender + (state.person.age > 0 && state.person.age < 130 ? " - " : "")}${state.person.age > 0 && state.person.age < 130 ? state.person.age : ""}`}</div>
                 </div>
                 { state.single_distance === false &&

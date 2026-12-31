@@ -25,7 +25,7 @@ export const the_double: string = "The Double";
 
 function Results() {
     const params = useParams();
-    const { state, setState, fresh } = ResultsLoader(params, 'results');
+    const { state, setState, fresh } = ResultsLoader(params, 'results', true, true);
     // The distance tab the viewer has picked. None picked shows every distance.
     const [selectedDistance, setSelectedDistance] = useState<string | null>(null);
     useDocumentTitle(
