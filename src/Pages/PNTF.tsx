@@ -9,6 +9,7 @@ import { PageProps } from '../Interfaces/props';
 import PNTFAwardsTable from '../Parts/PNTFAwardsTable';
 import { useDocumentTitle } from '../helpers/useDocumentTitle';
 import { isDnfOrDns } from '../loaders/live';
+import { isNotRanked } from '../helpers/resultType';
 
 function PNTF(props: PageProps) {
     const params = useParams();
@@ -37,6 +38,10 @@ function PNTF(props: PageProps) {
     const results: { [index: string]: TimeResult[] } = {}
     distances.map(distance => {
         state.results[distance].map(result => {
+            // not ranked people aren't part of the championship
+            if (isNotRanked(result)) {
+                return;
+            }
             // someone who dropped out isn't given an award, even with fewer finishers than awards
             if (props.page === 'pntf-awards' && isDnfOrDns(result)) {
                 return;

@@ -73,9 +73,12 @@ class AwardsTable extends Component<AwardsProps> {
                 groupings["Grand Masters"][gender] = [];
             })
         }
+        // Every hour of a backyard ultra is a finish, and the furthest one is first.
+        const awarded = new Set<string>()
         results.forEach(result => {
             // DNF - DNF - DNS
-            if (result.ranking > 0 && result.occurence > 0 && result.type !== 3 && result.type !== 30 && result.type !== 31 && result.finish === true) {
+            if (!awarded.has(result.person_id) && result.ranking > 0 && result.occurence > 0 && result.type !== 3 && result.type !== 30 && result.type !== 31 && result.finish === true) {
+                awarded.add(result.person_id)
                 // People without an age group can still get overall awards, but aren't a group of their own.
                 const hasAgeGroup = result.age_group.trim().length > 0
                 if (groupings["Overall"][result.gender].length < this.props.numberOV) {

@@ -4,6 +4,7 @@ import DateString from '../helpers/dateString';
 import { useParams } from 'react-router-dom';
 import { ResultsLoader } from '../loaders/results';
 import { TeamResult, TimeResult } from '../Interfaces/types';
+import { isNotRanked } from '../helpers/resultType';
 import TeamResultsTable from '../Parts/TeamResultsTable';
 import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
@@ -35,8 +36,9 @@ function TeamResults() {
     const teamResults: { [index: string]: { [index: string]: TimeResult[] } } = {}
     const teamCount: {  [index: string]: { [index:string]: { members: number, women: number } } } = {}
     distances.map(distance => {
-        state.results[distance].map(result => {                             // Types 30+ are DNF or DNS and 3 is the old DNF
-            if (result.division.trim().length > 0 && result.finish === true && result.type < 30 && result.type !== 3) {
+        state.results[distance].map(result => {
+            // Types 30+ are DNF or DNS and 3 is the old DNF. Not ranked people don't take a place.
+            if (result.division.trim().length > 0 && result.finish === true && result.type < 30 && result.type !== 3 && !isNotRanked(result)) {
                 if (teamCount[result.distance] === undefined) {
                     teamCount[result.distance] = {}
                 }

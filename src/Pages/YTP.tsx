@@ -10,6 +10,7 @@ import YTPAwardsTable from '../Parts/YTPAwardsTable';
 import PNTFYouthTable from '../Parts/PNTFYouthTable';
 import { useDocumentTitle } from '../helpers/useDocumentTitle';
 import { isDnfOrDns } from '../loaders/live';
+import { isNotRanked } from '../helpers/resultType';
 
 function YTP(props: PageProps) {
     const params = useParams();
@@ -38,6 +39,10 @@ function YTP(props: PageProps) {
     const results: { [index: string]: YTPTimeResult[] } = {}
     distances.map(distance => {
         state.results[distance].map(result => {
+            // not ranked people aren't part of the championship
+            if (isNotRanked(result)) {
+                return;
+            }
             // someone who dropped out isn't given an award, even with fewer finishers than awards, or scored in the series
             if (props.page !== 'pntf-youth' && isDnfOrDns(result)) {
                 return;

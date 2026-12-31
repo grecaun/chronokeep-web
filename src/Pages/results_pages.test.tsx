@@ -844,9 +844,9 @@ describe('Awards page', () => {
         routeFetch({
             '/results': makeResultsResponse({
                 '5K': [
-                    makeTimeResult({ bib: '1', first: 'Ann', last: 'None', age_group: '', ranking: 1 }),
-                    makeTimeResult({ bib: '2', first: 'Bea', last: 'None', age_group: '', ranking: 2 }),
-                    makeTimeResult({ bib: '3', first: 'Cat', last: 'Grouped', age_group: '30-39', ranking: 3 }),
+                    makeTimeResult({ person_id: '1', bib: '1', first: 'Ann', last: 'None', age_group: '', ranking: 1 }),
+                    makeTimeResult({ person_id: '2', bib: '2', first: 'Bea', last: 'None', age_group: '', ranking: 2 }),
+                    makeTimeResult({ person_id: '3', bib: '3', first: 'Cat', last: 'Grouped', age_group: '30-39', ranking: 3 }),
                 ],
             }),
         })
@@ -886,7 +886,39 @@ describe('Awards page', () => {
     })
 })
 
+describe('Awards page for a backyard ultra', () => {
+    it('lists each person once, with the last hour they finished', async () => {
+        const hour = (person: string, name: string, num: number, ranking: number) => makeTimeResult({
+            person_id: person, bib: person, first: name, last: 'Loop', occurence: num * 2, ranking, seconds: num * 3600, distance_type: 'backyardultra',
+        })
+        routeFetch({
+            '/results': makeResultsResponse({
+                'Backyard': [hour('1', 'Ann', 1, 1), hour('2', 'Bea', 1, 2), hour('1', 'Ann', 2, 1), hour('2', 'Bea', 2, 2), hour('1', 'Ann', 3, 1)],
+            }, { event: makeEvent({ type: 'backyardultra' }) }),
+        })
+        renderAt('/awards/test-race?ov=3&ag=3&inc=false', '/awards/:slug/:year?', <Awards />)
+
+        const table = await screen.findByRole('table')
+        expect(within(table).getAllByRole('link').map(link => link.textContent)).toEqual(['Ann Loop', 'Bea Loop'])
+        expect(table).toHaveTextContent('3:00:00')
+        expect(table).not.toHaveTextContent('1:00:00')
+    })
+})
+
 describe('TeamResults page', () => {
+    it('leaves out not ranked people', async () => {
+        renderTeams([
+            member('1', 'F', 1),
+            member('2', 'F', 2),
+            member('3', 'M', 3),
+            member('4', 'M', 4),
+            { ...member('9', 'F', 0), type: 15 },
+        ])
+
+        expect(await screen.findByText(/Runner1/)).toBeInTheDocument()
+        expect(screen.queryByText(/Runner9/)).not.toBeInTheDocument()
+    })
+
     function member(bib: string, gender: string, ranking: number, division = 'Team A') {
         return makeTimeResult({ bib, first: `Runner${bib}`, last: division, gender, ranking, division, seconds: ranking * 100 })
     }
@@ -954,6 +986,29 @@ describe('TeamResults page', () => {
         expect(screen.queryByTestId('crashed')).not.toBeInTheDocument()
         expect(screen.getByText('Team Rankings')).toBeInTheDocument()
         expect(screen.getByText('No results to display.')).toBeInTheDocument()
+    })
+})
+
+describe('championship pages with not ranked people', () => {
+    it.each(['pntf', 'pntf-awards'])('leaves them out of %s', async (page) => {
+        const adult = (bib: string, first: string, seconds: number, type: number) => makeTimeResult({ person_id: bib, bib, first, last: 'Runner', seconds, type, division: 'pntf' })
+        routeFetch({ '/results': makeResultsResponse({ '10K': [adult('1', 'Unranked', 100, 15), adult('2', 'Ranked', 200, 0)] }) })
+        renderAt(`/${page}/test-race`, `/${page}/:slug/:year?`, <PNTF page={page} />)
+
+        expect((await screen.findAllByText('Ranked Runner')).length).toBeGreaterThan(0)
+        expect(screen.queryByText('Unranked Runner')).not.toBeInTheDocument()
+    })
+
+    it.each(['ytp-awards', 'pntf-youth', 'ytp-series'])('leaves them out of %s', async (page) => {
+        const youth = (bib: string, first: string, seconds: number, type: number) => makeTimeResult({ person_id: bib, bib, first, last: 'Runner', age: 12, seconds, type, division: 'ytp' })
+        routeFetch({
+            '/results': makeResultsResponse({ '3K': [youth('1', 'Unranked', 100, 15), youth('2', 'Ranked', 200, 0)] }),
+            'ytp-standings.csv': () => new Response('', { status: 200 }),
+        })
+        renderAt(`/${page}/test-race`, `/${page}/:slug/:year?`, <YTP page={page} />)
+
+        expect((await screen.findAllByText('Ranked Runner')).length).toBeGreaterThan(0)
+        expect(screen.queryByText('Unranked Runner')).not.toBeInTheDocument()
     })
 })
 
