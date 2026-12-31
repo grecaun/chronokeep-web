@@ -38,4 +38,14 @@ describe('DateString', () => {
             expect(eventDay('2024-07-04'), zone).toBe('2024-07-04')
         }
     })
+
+    it('keeps the day of an old event that was saved without a time zone', () => {
+        for (const zone of ['Pacific/Honolulu', 'America/Los_Angeles', 'America/New_York', 'Europe/London']) {
+            vi.stubEnv('TZ', zone)
+            expect(DateString('2022-06-04T00:00:00Z'), zone).toBe('June 4, 2022')
+        }
+        // newer ones have one, so this is 5 PM the day before
+        vi.stubEnv('TZ', 'America/Los_Angeles')
+        expect(DateString('2026-06-05T00:00:00Z')).toBe('June 4, 2026')
+    })
 })

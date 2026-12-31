@@ -25,13 +25,23 @@ export function todayString(): string {
     return localDay(new Date());
 }
 
+const HOUR = 60 * 60 * 1000;
+/** Every event before this was sent by the desktop program, some without a time zone. */
+const ALWAYS_HAS_ZONE = Date.UTC(2025, 0, 1);
+
 /**
  * Whether a time is only there for its date. Chronokeep's desktop program sends the day of a race as midnight where
- * the race is, which in the US is on the hour from 04:00 to 10:00 UTC. A race that starts on the hour late in the evening looks the
- * same, and there's no telling them apart.
+ * the race is, which in the US is on the hour from 04:00 to 10:00 UTC. A race that starts on the hour late in the
+ * evening looks the same, and there's no telling them apart. Versions before 1.4.0 didn't send a time zone, so theirs
+ * are midnight UTC.
  */
 function isOnlyADate(date: Date): boolean {
-    return date.getUTCHours() >= 4 && date.getUTCHours() <= 10 && date.getTime() % (60 * 60 * 1000) === 0;
+    const time = date.getTime();
+    const hour = date.getUTCHours();
+    if (time % HOUR !== 0) {
+        return false;
+    }
+    return (hour >= 4 && hour <= 10) || (hour === 0 && time < ALWAYS_HAS_ZONE);
 }
 
 /**
