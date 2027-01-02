@@ -56,6 +56,8 @@ const EARTH_RADIUS = 6371008.8;
 const FIT_LIMIT = 0.1;
 // Closer than this is the same spot on the line.
 const SAME_SPOT = 1;
+// A line whose ends are closer than this is a loop.
+const CLOSED = 100;
 const NAMESPACE = "urn:chronokeep:course:1";
 
 /** Gets how many meters are in a unit of distance, or 0 if it isn't a known one. */
@@ -177,6 +179,17 @@ function pass(from: number, to: number, start: number, length: number, points: C
 }
 
 /**
+ * Finds how many times a course without any loops marked on it is run. It's more than once when it ends where it starts and
+ * the official distance is that many times as long.
+ */
+function repeats(course: Course, official: number): number {
+    const { line, length, pins } = course;
+    const times = Math.round(official / length);
+    const loops = pins.some(pin => pin.loop > 0) || metersBetween(line[0], line[line.length - 1]) > CLOSED;
+    return loops === false && times > 1 && Math.abs(times * length - official) <= length * FIT_LIMIT ? times : 1;
+}
+
+/**
  * Works out the race from its course: which part of the line is run when, with every time through each loop.
  * @param official How long the distance is, or 0 if that isn't known.
  * @param laps Whether the race is laps of the course. Then this is one lap of it.
@@ -186,6 +199,12 @@ export function runCourse(course: Course, official: number, laps: boolean): Cour
     if (null !== lap) {
         const meters = official > 0 ? official : lap.meters;
         return { legs: pass(lap.start, lap.along, 0, meters, course.pins.filter(pin => pin.inLoop === lap.loop), 0, 0), meters };
+    }
+    const times = repeats(course, official);
+    if (times > 1) {
+        const meters = official / times;
+        const legs = Array.from({ length: times }, (_, i) => pass(0, course.length, i * meters, meters, course.pins, i + 1, times));
+        return { legs: legs.flat(), meters: official };
     }
     const loops = course.pins.filter(pin => pin.loop > 0 && pin.along > pin.start).sort((a, b) => a.start - b.start);
     const inLoop = (along: number) => loops.some(loop => along > loop.start + SAME_SPOT && along < loop.along - SAME_SPOT);
@@ -234,7 +253,7 @@ export function spotAt(run: CourseRun, meters: number): { along: number, lap: nu
     if (0 === run.legs.length) {
         return null;
     }
-    const leg = run.legs.find(x => meters <= x.end) ?? run.legs[run.legs.length - 1];
+    const leg = run.legs.find(x => meters <= x.end + SAME_SPOT) ?? run.legs[run.legs.length - 1];
     const fraction = Math.min(1, Math.max(0, (meters - leg.start) / (leg.end - leg.start)));
     return { along: leg.from + (leg.to - leg.from) * fraction, lap: leg.lap, laps: leg.laps };
 }

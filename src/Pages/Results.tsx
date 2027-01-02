@@ -7,8 +7,9 @@ import ErrorMsg from '../Parts/ErrorMsg';
 import DateString from '../helpers/dateString';
 import { useParams } from 'react-router-dom';
 import YearSelect from '../Parts/YearSelect';
-import { EventYear, RankingType, Segment, TimeResult } from '../Interfaces/types';
+import { EventYear, RankingType, TimeResult } from '../Interfaces/types';
 import { ResultsLoader } from '../loaders/results';
+import { useSegments } from '../loaders/segments';
 import Select from 'react-select';
 import { SortByItem } from '../Interfaces/states';
 import LabeledCheckbox from '../Parts/LabeledCheckbox';
@@ -19,6 +20,7 @@ import { isNotRanked } from '../helpers/resultType';
 import { distanceType } from '../helpers/distanceType';
 import { isDnfOrDns } from '../loaders/live';
 import { placeOrder, placesHidden, rankedBy } from '../helpers/placeOrder';
+import { segmentsOf } from '../helpers/segmentOrder';
 import { useDocumentTitle } from '../helpers/useDocumentTitle';
 
 export const the_double: string = "The Double";
@@ -26,6 +28,7 @@ export const the_double: string = "The Double";
 function Results() {
     const params = useParams();
     const { state, setState, fresh } = ResultsLoader(params, 'results', true, true);
+    const segments = useSegments(params.slug, state.year?.year, Object.values(state.results).flat());
     // The distance tab the viewer has picked. None picked shows every distance.
     const [selectedDistance, setSelectedDistance] = useState<string | null>(null);
     useDocumentTitle(
@@ -92,8 +95,6 @@ function Results() {
         cur_value++
         options.push(new_option)
     })
-    const segment_map: Map<string, Segment> = new Map<string, Segment>();
-    // Get segments and insert into map
     let ranking_checkbox_text = "Rank by Chip Time"
     if (state.default_ranking_type === RankingType.Chip) {
         ranking_checkbox_text = "Rank by Clock Time"
@@ -520,7 +521,7 @@ function Results() {
             <div className="row container-lg lg-max-width mx-auto d-flex mt-4 mb-3 align-items-stretch">
                 <div className="col-md-9 flex-fill text-center mx-auto m-1">
                     <p className="text-important mb-2 mt-3 h1">{`${state.event!.name} Results`}</p>
-                    <p className="text-important h4">{DateString(state.year!.date_time)}</p>
+                    <p className="text-important h4">{DateString(state.year!.date_time, state.year!.time_zone)}</p>
                     { years.length > 1 && <YearSelect years={[...years].reverse().map(year => year.year)} selected={state.year!.year} linkTo={year => `/results/${params.slug}/${year}`} /> }
                     { distances.length === 1 && certifications.has(distances[0]) &&
                         <div className='chronokeep-certification'>Course Certification: {certifications.get(distances[0])}</div>
@@ -601,7 +602,7 @@ function Results() {
                                                                 || (state.rank_by_selected === false && state.default_ranking_type === RankingType.Chip) }
                                                 age_group_map={age_group_map}
                                                 certification={certifications.get(distance)}
-                                                segment_map={segment_map}
+                                                segment_map={segmentsOf(segments, distance)}
                                                 place_order={hiddenOrder.get(distance)}
                                                 fresh={fresh}
                                                 />
@@ -620,7 +621,7 @@ function Results() {
                                                                 || (state.rank_by_selected === false && state.default_ranking_type === RankingType.Chip) }
                                                 age_group_map={age_group_map}
                                                 certification={certifications.get(distance)}
-                                                segment_map={segment_map}
+                                                segment_map={segmentsOf(segments, distance)}
                                                 place_order={hiddenOrder.get(distance)}
                                                 fresh={fresh}
                                                 />
@@ -639,7 +640,7 @@ function Results() {
                                                                 || (state.rank_by_selected === false && state.default_ranking_type === RankingType.Chip) }
                                                 age_group_map={age_group_map}
                                                 certification={certifications.get(distance)}
-                                                segment_map={segment_map}
+                                                segment_map={segmentsOf(segments, distance)}
                                                 place_order={hiddenOrder.get(distance)}
                                                 fresh={fresh}
                                                 />

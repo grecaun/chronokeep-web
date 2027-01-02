@@ -132,7 +132,7 @@ export default function Awards() {
             <div className="row container-lg lg-max-width mx-auto d-flex mt-4 mb-3 align-items-stretch">
                 <div className="col-md-10 flex-fill text-center mx-auto m-1">
                     <p className="text-important mb-2 mt-1 h1">{`${state.year?.year} ${state.event?.name} Awards`}</p>
-                    <p className="text-important h4">{DateString(state.year!.date_time)}</p>
+                    <p className="text-important h4">{DateString(state.year!.date_time, state.year!.time_zone)}</p>
                     { years.length > 1 && <YearSelect years={[...years].reverse().map(year => year.year)} selected={state.year?.year} linkTo={year => `/awards/${params.slug}/${year}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`} /> }
                 </div>
             </div>

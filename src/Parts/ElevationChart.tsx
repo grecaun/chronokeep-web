@@ -15,6 +15,8 @@ interface ElevationChartProps {
     run: CourseRun
     // how far into the race the runner might be, or null if they aren't on the course
     runner: number | null
+    // how far into the race they've been
+    done: number
     describe: (meters: number) => string
     height: (meters: number) => string
     // told how far along the line is being pointed at, or null when nothing is
@@ -26,7 +28,7 @@ interface ElevationChartProps {
  * into the race that is.
  */
 function ElevationChart(props: ElevationChartProps) {
-    const { course, run, runner } = props;
+    const { course, run, runner, done } = props;
     const [pointed, setPointed] = useState<number | null>(null);
     const heights = course.heights ?? [];
     const high = Math.max(...heights);
@@ -55,6 +57,15 @@ function ElevationChart(props: ElevationChartProps) {
     }, [course, run]); // eslint-disable-line react-hooks/exhaustive-deps -- everything else comes from these
     // whether another time through a loop starts here
     const again = (leg: Leg, index: number) => index > 0 && leg.lap > 1 && leg.lap !== run.legs[index - 1].lap;
+    const lines = useMemo(() => parts.map(({ leg, path }, index) =>
+        <g key={index} className={leg.lap > 0 ? "course-chart-loop" : "course-chart-course"}>
+            <path className="course-chart-area" d={`M${path} L${x(leg.end)},${HEIGHT} L${x(leg.start)},${HEIGHT} Z`} />
+            <path className="course-chart-line" d={`M${path}`} vectorEffect="non-scaling-stroke" />
+            { again(leg, index) &&
+                <path className="course-chart-again" d={`M${x(leg.start)},${HEIGHT} L${x(leg.start)},${y(leg.from)}`} vectorEffect="non-scaling-stroke" />
+            }
+        </g>
+    ), [parts]); // eslint-disable-line react-hooks/exhaustive-deps -- everything else comes from these
     const point = (meters: number | null) => {
         setPointed(meters);
         props.onPoint(null === meters ? null : spotAt(run, meters)?.along ?? null);
@@ -82,16 +93,12 @@ function ElevationChart(props: ElevationChartProps) {
                 aria-valuemin={0} aria-valuemax={Math.round(run.meters)} aria-valuenow={Math.round(pointed ?? 0)}
                 aria-valuetext={props.describe(pointed ?? 0)}
                 onPointerMove={move} onPointerDown={move} onPointerLeave={() => point(null)} onKeyDown={key} onBlur={() => point(null)}>
-                <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
-                    { parts.map(({ leg, path }, index) =>
-                        <g key={index} className={leg.lap > 0 ? "course-chart-loop" : "course-chart-course"}>
-                            <path className="course-chart-area" d={`M${path} L${x(leg.end)},${HEIGHT} L${x(leg.start)},${HEIGHT} Z`} />
-                            <path className="course-chart-line" d={`M${path}`} vectorEffect="non-scaling-stroke" />
-                            { again(leg, index) &&
-                                <path className="course-chart-again" d={`M${x(leg.start)},${HEIGHT} L${x(leg.start)},${y(leg.from)}`} vectorEffect="non-scaling-stroke" />
-                            }
-                        </g>
-                    )}
+                {/* drawn twice, with what they've done showing from one and the rest from the other */}
+                <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true" style={{ clipPath: `inset(0 0 0 ${percent(done, run.meters)})` }}>
+                    {lines}
+                </svg>
+                <svg className="course-chart-done" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true" style={{ clipPath: `inset(0 ${percent(run.meters - done, run.meters)} 0 0)` }}>
+                    {lines}
                 </svg>
                 { null !== runner &&
                     <span className="course-chart-dot course-chart-runner" style={{ left: percent(runner, run.meters), top: top(runner) }} />

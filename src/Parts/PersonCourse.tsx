@@ -1,8 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Segment, TimeResult } from '../Interfaces/types';
 import { climb, Course, heightAt, readCourse, runCourse, spotAt, unitMeters } from '../helpers/course';
-import { readPlaces } from '../helpers/coursePlaces';
-import { CourseMarker, estimatePosition, markersOf, readsOf } from '../helpers/coursePosition';
+import { CourseMarker, doneAlong, doneMeters, estimatePosition, markersOf, readsOf } from '../helpers/coursePosition';
 import ElevationChart from './ElevationChart';
 import FormatTime from '../helpers/formatTime';
 import { readTime } from '../loaders/live';
@@ -42,7 +41,7 @@ function PersonCourse(props: PersonCourseProps) {
 }
 
 function CourseCard(props: PersonCourseProps & { course: Course }) {
-    const { course, gpx, results, segments, eventType, name } = props;
+    const { course, results, segments, eventType, name } = props;
     const [now, setNow] = useState(() => Date.now());
     const [pointed, setPointed] = useState<number | null>(null);
     // distances from before their lengths were sent only have the finish's
@@ -55,7 +54,6 @@ function CourseCard(props: PersonCourseProps & { course: Course }) {
     const run = useMemo(() => runCourse(course, official, laps), [course, official, laps]);
     const reads = useMemo(() => readsOf(results, segments, run, eventType), [results, segments, run, eventType]);
     const markers = useMemo(() => markersOf(course, run, segments, reads, eventType), [course, run, segments, reads, eventType]);
-    const places = useMemo(() => readPlaces(gpx), [gpx]);
     const estimate = estimatePosition(results, reads, segments, run, eventType, now);
 
     useEffect(() => {
@@ -90,7 +88,7 @@ function CourseCard(props: PersonCourseProps & { course: Course }) {
         <div className="container-lg lg-max-width m-4 mx-auto shadow p-4">
             <div className="h2 text-center text-important">Course</div>
             <Suspense fallback={<div className="course-map" />}>
-                <CourseMap course={course} markers={markers} places={places} runner={estimate?.along ?? null} pointed={pointed} describe={describeMarker} />
+                <CourseMap course={course} markers={markers} done={doneAlong(run, reads, estimate)} runner={estimate?.along ?? null} pointed={pointed} describe={describeMarker} />
             </Suspense>
             { null !== estimate && null !== last &&
                 <div className="text-center mt-3">
@@ -116,7 +114,7 @@ function CourseCard(props: PersonCourseProps & { course: Course }) {
                         <span className="h5 m-0">Elevation</span>
                         <span>{`${height(climbed.up)} up, ${height(climbed.down)} down${laps === true ? " each lap" : ""}`}</span>
                     </div>
-                    <ElevationChart course={course} run={run} runner={estimate?.meters ?? null} describe={describeSpot} height={height} onPoint={setPointed} />
+                    <ElevationChart course={course} run={run} runner={estimate?.meters ?? null} done={doneMeters(reads, estimate)} describe={describeSpot} height={height} onPoint={setPointed} />
                     <div className="text-end small">
                         <a className="text-secondary" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Elevation: Terrain Tiles</a>
                     </div>

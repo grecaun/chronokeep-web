@@ -206,7 +206,7 @@ function Person() {
             <div className="container-sm m-2 p-4 mx-auto">
                 <div className="p-2">
                     <div className="text-center text-important display-4 m-0">{`${pretty_year} ${state.event.name}`}</div>
-                    <div className="text-center text-important text-secondary m-0 mt-2">{DateString(state.year.date_time)}</div>
+                    <div className="text-center text-important text-secondary m-0 mt-2">{DateString(state.year.date_time, state.year.time_zone)}</div>
                 </div>
                 <div className="mx-auto fit-width mt-3"><Link to={`/${state.page}/${state.event.slug}/${state.year.year}`} className="btn btn-danger btn-chronokeep">Back</Link></div>
             </div>
@@ -372,7 +372,7 @@ function Person() {
                         name={`${state.person.first} ${state.person.last}`}
                         event={event}
                         time={FormatTime(finish.chip_seconds, 0, finish, true, true)}
-                        date={DateString(state.year.date_time)}
+                        date={DateString(state.year.date_time, state.year.time_zone)}
                         certification={state.cert_distance !== null ? state.cert_distance.certification : ''}
                     />
                 </div>

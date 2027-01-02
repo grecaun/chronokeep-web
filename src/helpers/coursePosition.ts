@@ -32,7 +32,7 @@ export interface CourseMarker {
     place: Spot
     label: string
     // what's there, in order, with the time if there is one yet
-    items: { name: string, meters: number, result: TimeResult | null }[]
+    items: { name: string, along: number, meters: number, result: TimeResult | null }[]
 }
 
 const isLaps = (eventType: string) => "time" === eventType || "backyardultra" === eventType;
@@ -155,6 +155,24 @@ export function estimatePosition(results: TimeResult[], reads: Read[], segments:
     };
 }
 
+/**
+ * Finds how far into the race, or the lap, someone's been. It's where they might be, or where they were last read when that
+ * isn't known.
+ */
+export function doneMeters(reads: Read[], estimate: Estimate | null): number {
+    return estimate?.meters ?? (0 === reads.length ? 0 : reads[reads.length - 1].meters);
+}
+
+/** Finds how far along the line that is, this time through when they're in a loop. */
+export function doneAlong(run: CourseRun, reads: Read[], estimate: Estimate | null): number {
+    return estimate?.along ?? spotAt(run, doneMeters(reads, estimate))?.along ?? 0;
+}
+
+/** Whether someone's been to a marker, this time through when they're in a loop. */
+export function isPassed(marker: CourseMarker, done: number): boolean {
+    return marker.items.some(item => null !== item.result && item.along <= done + SAME_PLACE);
+}
+
 /** Shortens names that only have different numbers, such as "Loop 1", "Loop 2" and "Loop 3" to "Loop 1-3". */
 export function shortNames(names: string[]): string {
     const groups: { base: string, first: number, last: number }[] = [];
@@ -209,11 +227,10 @@ export function markersOf(course: Course, run: CourseRun, segments: Segment[], r
     for (const item of items) {
         const place = placeAt(course, item.along);
         const shared = output.find(marker => metersBetween(marker.place, place) < SAME_PLACE);
-        const added = { name: item.name, meters: item.meters, result: item.result };
         if (undefined !== shared) {
-            shared.items.push(added);
+            shared.items.push(item);
         } else {
-            output.push({ place, label: "", items: [added] });
+            output.push({ place, label: "", items: [item] });
         }
     }
     for (const marker of output) {

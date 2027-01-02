@@ -14,9 +14,9 @@ export function place(name: string, types: string, lat = 0, lon = 0): string {
     return `<wpt lat="${lat}" lon="${lon}"><name>${name}</name><extensions><ck:types>${types}</ck:types></extensions></wpt>`
 }
 
-/** A GPX of a straight course going east from 0, 0. */
-export function makeCourse(meters: number, pins = '', heights = ''): string {
-    const points = [0, 0.25, 0.5, 1].map(part => `<trkpt lat="0" lon="${part * meters / METERS_EAST}"/>`).join('')
+/** A GPX of a course going east from 0, 0, in a straight line unless it's an out and back. */
+export function makeCourse(meters: number, pins = '', heights = '', outAndBack = false): string {
+    const points = (outAndBack ? [0, 0.25, 0.5, 0.25, 0] : [0, 0.25, 0.5, 1]).map(part => `<trkpt lat="0" lon="${part * meters / METERS_EAST}"/>`).join('')
     const saved = heights === '' ? '' : `<extensions><ck:heights spacing="1">${heights}</ck:heights></extensions>`
     return `<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:ck="urn:chronokeep:course:1">${pins}<trk><name>Test</name>${saved}<trkseg>${points}</trkseg></trk></gpx>`
 }

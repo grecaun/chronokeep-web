@@ -53,7 +53,7 @@ function EventList(props: { title: string, rows: EventRow[], onSelect?: (row: Ev
                             <>
                                 <span>{rowName(row)}</span>
                                 { row.year !== null &&
-                                    <small className="text-secondary text-nowrap">{DateString(row.year.date_time)}</small>
+                                    <small className="text-secondary text-nowrap">{DateString(row.year.date_time, row.year.time_zone)}</small>
                                 }
                             </>
                         );

@@ -3,20 +3,22 @@ import { useEffect, useRef, useState } from 'react';
 import { GeoJSONSource, LngLatBounds, Map as MapLibre, Marker, NavigationControl, Popup, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Course, lineBetween, loopParts, placeAt, Spot } from '../helpers/course';
-import { CoursePlace } from '../helpers/coursePlaces';
-import { CourseMarker } from '../helpers/coursePosition';
+import { CourseMarker, isPassed } from '../helpers/coursePosition';
 
 setWorkerUrl(workerUrl);
 
 const STYLE = import.meta.env.VITE_MAP_STYLE_URL || "https://tiles.openfreemap.org/styles/liberty";
 const COURSE_COLOR = "#dc2828";
 const LOOP_COLOR = "#8a3cc4";
+const DONE_COLOR = "#1f5fbf";
+// The line is drawn this far to the right of the way it's run, so the two ways of an out and back are side by side.
+const LINE_OFFSET = 2.5;
 
 interface CourseMapProps {
     course: Course
     markers: CourseMarker[]
-    // points of interest, such as aid stations
-    places: CoursePlace[]
+    // how far along the line the runner's been, this time through when they're in a loop
+    done: number
     // where the runner might be, or null if they aren't on the course
     runner: number | null
     // the spot on the elevation chart that's being pointed at
@@ -25,10 +27,20 @@ interface CourseMapProps {
     describe: (marker: CourseMarker) => string[]
 }
 
-const lineFeature = (coordinates: Spot[], loop: boolean) => ({
+const lineFeature = (coordinates: Spot[], color: string) => ({
     type: "Feature" as const,
-    properties: { loop },
+    properties: { color },
     geometry: { type: "LineString" as const, coordinates },
+});
+
+// The course, with its loops and then the part that's been run on top.
+const courseFeatures = (course: Course, done: number) => ({
+    type: "FeatureCollection" as const,
+    features: [
+        lineFeature(course.line, COURSE_COLOR),
+        ...loopParts(course).map(part => lineFeature(lineBetween(course, part.from, part.to), LOOP_COLOR)),
+        ...(done > 0 ? [lineFeature(lineBetween(course, 0, done), DONE_COLOR)] : []),
+    ],
 });
 
 const labelFeatures = (markers: CourseMarker[]) => ({
@@ -40,31 +52,25 @@ const labelFeatures = (markers: CourseMarker[]) => ({
     })),
 });
 
-function addCourse(map: MapLibre, course: Course, markers: CourseMarker[]) {
-    map.addSource("course", {
-        type: "geojson",
-        data: {
-            type: "FeatureCollection",
-            features: [lineFeature(course.line, false), ...loopParts(course).map(part => lineFeature(lineBetween(course, part.from, part.to), true))],
-        },
-    });
+function addCourse(map: MapLibre, course: Course, markers: CourseMarker[], done: number) {
+    map.addSource("course", { type: "geojson", data: courseFeatures(course, done) });
     map.addSource("labels", { type: "geojson", data: labelFeatures(markers) });
     map.addLayer({
         id: "course-edge", type: "line", source: "course",
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": "#ffffff", "line-width": 8 },
+        paint: { "line-color": "#ffffff", "line-width": 8, "line-offset": LINE_OFFSET },
     });
     map.addLayer({
         id: "course-line", type: "line", source: "course",
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": ["case", ["get", "loop"], LOOP_COLOR, COURSE_COLOR], "line-width": 4 },
+        paint: { "line-color": ["get", "color"], "line-width": 4, "line-offset": LINE_OFFSET },
     });
     // the map leaves out names that would run into each other, and shows them once there's room
     map.addLayer({
         id: "course-labels", type: "symbol", source: "labels",
         layout: {
             "text-field": ["get", "label"], "text-font": ["Noto Sans Bold"], "text-size": 13,
-            "text-variable-anchor": ["bottom", "left", "right", "top"], "text-radial-offset": 1.1,
+            "text-variable-anchor": ["bottom", "left", "right", "top"], "text-radial-offset": 0.8,
         },
         paint: { "text-color": "#1a1a1a", "text-halo-color": "#ffffff", "text-halo-width": 2 },
     });
@@ -96,13 +102,14 @@ function addButton(map: MapLibre, button: HTMLButtonElement, place: Spot, lines:
 
 /** Shows a course on a map with its segments, and where the runner might be. */
 function CourseMap(props: CourseMapProps) {
-    const { course, markers, places, runner, pointed, describe } = props;
+    const { course, markers, done, runner, pointed, describe } = props;
     const box = useRef<HTMLDivElement>(null);
     const map = useRef<MapLibre | null>(null);
     const runnerMarker = useRef<Marker | null>(null);
     const pointedMarker = useRef<Marker | null>(null);
-    const latest = useRef(markers);
-    latest.current = markers;
+    const pins = useRef<HTMLButtonElement[]>([]);
+    const latest = useRef({ markers, done });
+    latest.current = { markers, done };
     const [failed, setFailed] = useState(false);
 
     useEffect(() => {
@@ -129,7 +136,7 @@ function CourseMap(props: CourseMapProps) {
         }
         created.addControl(new NavigationControl({ showCompass: false }));
         // the course shows without waiting for the map under it
-        created.on("style.load", () => addCourse(created, course, latest.current));
+        created.on("style.load", () => addCourse(created, course, latest.current.markers, latest.current.done));
         map.current = created;
         return () => {
             map.current = null;
@@ -139,23 +146,9 @@ function CourseMap(props: CourseMapProps) {
         };
     }, [course]);
 
-    // these go on first, so they're under the segments
     useEffect(() => {
-        const current = map.current;
-        if (null === current) {
-            return;
-        }
-        const shown = places.map(place => {
-            const button = document.createElement("button");
-            button.className = "course-place";
-            button.style.background = place.kind.color;
-            button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${place.kind.icon}"/></svg>`;
-            return addButton(current, button, place.place, [place.name, place.also].filter(x => x.length > 0));
-        });
-        return () => {
-            shown.forEach(marker => marker.remove());
-        };
-    }, [course, places]);
+        void map.current?.getSource<GeoJSONSource>("course")?.setData(courseFeatures(course, done));
+    }, [course, done]);
 
     // the segments, which change when the runner gets to another one
     useEffect(() => {
@@ -163,9 +156,11 @@ function CourseMap(props: CourseMapProps) {
         if (null === current) {
             return;
         }
+        pins.current = [];
         const shown = markers.map(marker => {
             const button = document.createElement("button");
-            button.className = `course-pin ${marker.items.some(item => null !== item.result) ? "course-pin-passed" : ""}`;
+            button.className = "course-pin";
+            pins.current.push(button);
             return addButton(current, button, marker.place, describe(marker));
         });
         void current.getSource<GeoJSONSource>("labels")?.setData(labelFeatures(markers));
@@ -173,6 +168,11 @@ function CourseMap(props: CourseMapProps) {
             shown.forEach(marker => marker.remove());
         };
     }, [course, markers, describe]);
+
+    // on its own, so a list that's open stays open as the runner moves
+    useEffect(() => {
+        markers.forEach((marker, index) => pins.current[index]?.classList.toggle("course-pin-passed", isPassed(marker, done)));
+    }, [course, markers, describe, done]);
 
     useEffect(() => {
         if (null === map.current || null === runner) {

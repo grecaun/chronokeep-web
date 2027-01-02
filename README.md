@@ -15,7 +15,7 @@ runners finish.
   badge, new results tinted, and a list of the latest finishers. A page whose updates stop reconnects.
 - **Runner pages:** each runner's time and places for every segment and, for distance races, a finisher
   certificate drawn as an image they can save. When the distance has a course, a map shows it with each segment and
-  their times, its elevation, and an estimate of where they are while they're running.
+  their times, the part they've finished, its elevation, and an estimate of where they are while they're running.
 - **Awards:** award winners for each distance.
 - **Status:** a grid of bibs for each distance showing who hasn't been seen, who is on the course, who has
   finished and who dropped.

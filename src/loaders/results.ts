@@ -2,8 +2,8 @@ import { Params } from "react-router-dom";
 import { ResultsState } from "../Interfaces/states";
 import { ErrorResponse, GetResultsResponse } from "../Interfaces/responses";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RankingType } from "../Interfaces/types";
-import { mightBeLive, useLiveUpdates } from "./live";
+import { EventYear, RankingType } from "../Interfaces/types";
+import { useLiveUpdates, useWatchResults } from "./live";
 import { recentChanges } from "../helpers/recentChanges";
 import { splitFinishedEntries } from "../helpers/resultType";
 import { useFreshResults } from "./freshResults";
@@ -66,12 +66,12 @@ async function fetchResults(slug: string | undefined, year: string | undefined):
  */
 async function fetchNewestResults(slug: string | undefined): Promise<Partial<ResultsState>> {
     const newest = await fetchResults(slug, undefined);
-    const today = todayString();
-    if (newest.error || !newest.year || newest.count !== 0 || eventDay(newest.year.date_time) <= today) {
+    const hasHappened = (year: EventYear) => eventDay(year.date_time, year.time_zone) <= todayString(year.time_zone);
+    if (newest.error || !newest.year || newest.count !== 0 || hasHappened(newest.year)) {
         return newest;
     }
     const happened = (newest.years ?? [])
-        .filter(year => eventDay(year.date_time) <= today)
+        .filter(hasHappened)
         .sort((a, b) => Date.parse(b.date_time) - Date.parse(a.date_time));
     if (happened.length < 1) {
         return newest;
@@ -150,8 +150,8 @@ export function ResultsLoader(params: Params<string>, page: string, watchLive = 
             }
         }).catch(() => {});
     };
-    const live = watchLive && !state.loading && !state.error && state.year !== null
-        && mightBeLive([...Object.values(state.results).flat(), ...state.finished]);
+    const watching = useWatchResults([...Object.values(state.results).flat(), ...state.finished], state.year, `${params.slug ?? ''}/${state.year?.year ?? ''}`);
+    const live = watchLive && !state.loading && !state.error && state.year !== null && watching;
     // the latest reads, listed under the live badge
     const slug = state.event?.slug ?? params.slug ?? '';
     const year = state.year?.year ?? params.year ?? '';

@@ -16,6 +16,8 @@ export interface EventYear {
     date_time: string
     days_allowed: number
     ranking_type: string
+    // where the race is, such as America/New_York; blank or missing when that isn't known
+    time_zone?: string
 }
 
 export interface TimeResult {

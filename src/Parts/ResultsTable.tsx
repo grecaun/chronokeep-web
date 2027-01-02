@@ -9,6 +9,7 @@ import { TimeResult } from '../Interfaces/types';
 import { matchesSearch } from '../helpers/searchMatch';
 import { compareAgeGroups } from '../helpers/ageGroups';
 import { comparePlaceOrder } from '../helpers/placeOrder';
+import { compareProgress } from '../helpers/segmentOrder';
 import { compareRankedFirst, isNotRanked } from '../helpers/resultType';
 import { shortGender } from '../helpers/genders';
 
@@ -117,13 +118,10 @@ class ResultsTable extends Component<ResultsTableProps> {
             if (aSeg !== "Start" && bSeg === "Start") {
                 return -1;
             }
-            // if segments are defined and they have numeric values then sort by that distance value
-            if (segMap.has(aSeg) && segMap.has(bSeg)) {
-                const aSegDist = segMap.get(aSeg)!.distance_value;
-                const bSegDist = segMap.get(bSeg)!.distance_value;
-                if (aSegDist > 0 || bSegDist > 0) {
-                    return bSegDist - aSegDist;
-                }
+            // whoever has gotten the farthest is first, when it's known how far everyone's gotten
+            const progress = a.finish === false && b.finish === false ? compareProgress(segMap, a, b) : 0;
+            if (progress !== 0) {
+                return progress;
             }
             // If segments are not defined, try to find distance values by parsing the segment name provided.
             if (aSeg !== bSeg) {

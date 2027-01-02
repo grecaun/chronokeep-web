@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { climb, heightAt, lineBetween, placeAt, readCourse, runCourse, spotAt } from './course'
-import { estimatePosition, markersOf, readsOf, shortNames } from './coursePosition'
+import { doneAlong, estimatePosition, isPassed, markersOf, readsOf, shortNames } from './coursePosition'
 import { makeCourse, makeSegment, METERS_EAST, wpt } from '../test/course'
 import { makeTimeResult } from '../test/helpers'
 
@@ -62,6 +62,22 @@ describe('runCourse', () => {
         expect(spotAt(run, 2000)!.along).toBeCloseTo(1500, 0)
         expect(spotAt(run, 2750)!.along).toBeCloseTo(1750, 0)
         expect(spotAt(run, 9999)!.along).toBeCloseTo(2000, 0)
+    })
+
+    it('runs a loop that is not marked as many times as the distance needs', () => {
+        const course = readCourse(makeCourse(2000, wpt('Turnaround', { along: 1000, distance: 1100 }), '', true))!
+        const loop = (meters: number) => runCourse(course, meters, false)
+        const run = loop(4040)
+        expect(run.meters).toBe(4040)
+        expect(spotAt(run, 1100)).toMatchObject({ lap: 1, laps: 2 })
+        expect(spotAt(run, 1100)!.along).toBeCloseTo(1000, 0)
+        expect(spotAt(run, 2020)!.along).toBeCloseTo(2000, 0)
+        expect(spotAt(run, 3120)).toMatchObject({ lap: 2, laps: 2 })
+        expect(spotAt(run, 3120)!.along).toBeCloseTo(1000, 0)
+        expect(loop(6000).meters).toBe(6000)
+        // one and a half times isn't a loop, so it's as drawn, and neither is a line that ends somewhere else
+        expect(loop(3000).meters).toBeCloseTo(2100, 0)
+        expect(runCourse(readCourse(makeCourse(2000))!, 4000, false).meters).toBeCloseTo(2000, 0)
     })
 
     it('uses the loop at the finish as the lap of a time based race', () => {
@@ -137,6 +153,42 @@ describe('estimatePosition', () => {
         const found = position([...hour, at('Start 2', 3600, false)], NOW, 'backyardultra')!
         expect(found.lap).toBe(2)
         expect(found.meters).toBeCloseTo(400 / 0.6, 0)
+    })
+})
+
+describe('the second time through a loop that is not marked', () => {
+    // the half marathon's course, which the marathon runs twice
+    const course = readCourse(makeCourse(2000, wpt('Turn', { along: 1000, distance: 1000 }), '', true))!
+    const run = runCourse(course, 4000, false)
+    const segments = [makeSegment('Turn 1', 1000), makeSegment('Half', 2000), makeSegment('Turn 2', 3000), makeSegment('Finish', 4000)]
+    const read = (segment: string, seconds: number, finish = false) =>
+        makeTimeResult({ segment, finish, seconds, chip_seconds: seconds, local_time: new Date(NOW - 700_000 + seconds * 1000).toISOString() })
+    const look = (results: ReturnType<typeof read>[]) => {
+        const reads = readsOf(results, segments, run, 'distance')
+        const estimate = estimatePosition(results, reads, segments, run, 'distance', NOW)
+        return { reads, estimate, done: doneAlong(run, reads, estimate) }
+    }
+    const firstLoop = [read('Start', 0), read('Turn 1', 300), read('Half', 600)]
+
+    it('keeps moving them, and starts over on what they have done', () => {
+        const { estimate, done } = look(firstLoop)
+        expect(estimate).toMatchObject({ lap: 2, laps: 2, due: false })
+        expect(estimate!.meters).toBeCloseTo(2000 + 100 / 0.3, 0)
+        expect(done).toBeCloseTo(100 / 0.3, 0)
+    })
+
+    it('has everything done at the finish, and nothing before the start', () => {
+        expect(look([...firstLoop, read('Turn 2', 900), read('Finish', 1200, true)])).toMatchObject({ estimate: null, done: course.length })
+        expect(look([]).done).toBe(0)
+        expect(look([read('Start', 0)]).done).toBe(0)
+    })
+
+    it('shares pins between the times through', () => {
+        const markers = markersOf(course, run, segments, look(firstLoop).reads, 'distance')
+        expect(markers.map(x => x.label)).toEqual(['Start, Half, Finish', 'Turn 1-2'])
+        // they've been to the turn, but not this time through
+        expect(markers.map(x => isPassed(x, 300))).toEqual([false, false])
+        expect(markers.map(x => isPassed(x, 1200))).toEqual([false, true])
     })
 })
 

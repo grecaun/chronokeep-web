@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef } from "react";
 import { LiveContext } from "../helpers/liveContext";
-import { TimeResult } from "../Interfaces/types";
+import { raceDays, todayString } from "../helpers/dateString";
+import { EventYear, TimeResult } from "../Interfaces/types";
 import type { RecentChange } from "../helpers/recentChanges";
 
 /** How often to check for new results when the live stream isn't available. */
@@ -62,6 +63,37 @@ export function mightBeLive(results: TimeResult[], now: number = Date.now()): bo
         }
     }
     return recentRead && done.size < seen.size;
+}
+
+/** Whether it's a day the race is on. */
+function isRaceDay(year: EventYear): boolean {
+    const { first, last } = raceDays(year.date_time, year.days_allowed, year.time_zone);
+    const today = todayString(year.time_zone);
+    return first !== '' && first <= today && today <= last;
+}
+
+/**
+ * Whether a page should watch for new results. That's while the race might be live (see mightBeLive), and while there
+ * aren't any results on race day. Results are cleared and sent again when something's fixed in Chronokeep, so a page that
+ * was watching when they were cleared keeps watching.
+ * @param race Which results these are, so nothing is remembered from another race or year.
+ */
+export function useWatchResults(results: TimeResult[], year: EventYear | null, race: string): boolean {
+    const watched = useRef('');
+    const cleared = useRef('');
+    const empty = results.length === 0;
+    const output = mightBeLive(results) || cleared.current === race
+        || (empty === true && year !== null && (watched.current === race || isRaceDay(year)));
+    useEffect(() => {
+        if (output === false) {
+            return;
+        }
+        watched.current = race;
+        if (empty === true) {
+            cleared.current = race;
+        }
+    }, [output, empty, race]);
+    return output;
 }
 
 /**

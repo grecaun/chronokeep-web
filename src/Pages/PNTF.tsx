@@ -255,7 +255,7 @@ function PNTF(props: PageProps) {
                 <div className="col-md-10 flex-fill text-center mx-auto m-1">
                     <p className="text-important mb-0 mt-1 h1">{`${state.event!.name}`}</p>
                     <p className="text-important mb-2 mt-0 h2">{pageSubTitle}</p>
-                    <p className="text-important h5">{DateString(state.year!.date_time)}</p>
+                    <p className="text-important h5">{DateString(state.year!.date_time, state.year!.time_zone)}</p>
                 </div>
             </div>
             { distances.length > 0 &&

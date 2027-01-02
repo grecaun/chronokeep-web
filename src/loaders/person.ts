@@ -2,7 +2,7 @@ import { Params } from "react-router-dom";
 import { ErrorResponse, GetBibResultsResponse } from "../Interfaces/responses";
 import { PersonState } from "../Interfaces/states";
 import { useEffect, useRef, useState } from "react";
-import { mightBeLive, useLiveUpdates } from "./live";
+import { useLiveUpdates, useWatchResults } from "./live";
 
 /**
  * Fetches one person's results, returning the parts of the page state they fill in.
@@ -125,7 +125,8 @@ export function PersonLoader(params: Params<string>, with_course: boolean = fals
             }
         }).catch(() => {});
     };
-    const live = !state.loading && !state.error && mightBeLive(state.results);
+    const watching = useWatchResults(state.results, state.year, `${params.slug ?? ''}/${state.year.year}/${params.bib ?? ''}`);
+    const live = !state.loading && !state.error && watching;
     useLiveUpdates(params.slug, state.year.year || params.year, live, refresh);
     return state;
 }

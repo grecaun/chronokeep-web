@@ -8,7 +8,7 @@ import { fetchBody, makeTimeResult } from '../test/helpers'
 import { makeEvent, makeYear, renderAt, routeFetch } from '../test/pages'
 
 // jsdom can't draw maps, so this keeps track of what's put on one.
-const maps = vi.hoisted(() => ({ broken: false, made: 0, removed: 0, layers: [] as string[], markers: [] as { element: HTMLElement, at: [number, number], popup: string }[] }))
+const maps = vi.hoisted(() => ({ broken: false, made: 0, removed: 0, layers: [] as string[], lines: [] as { properties: { color: string }, geometry: { coordinates: [number, number][] } }[], markers: [] as { element: HTMLElement, at: [number, number], popup: string }[] }))
 vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url', () => ({ default: 'worker.js' }))
 vi.mock('maplibre-gl', () => {
     class Map {
@@ -20,9 +20,10 @@ vi.mock('maplibre-gl', () => {
         }
         on(_: string, loaded: () => void) { loaded() }
         addControl() { }
-        addSource() { }
+        addSource(id: string, source: { data: { features: typeof maps.lines } }) { this.show(id, source.data) }
+        show(id: string, data: { features: typeof maps.lines }) { if (id === 'course') maps.lines = data.features }
         addLayer(layer: { id: string }) { maps.layers.push(layer.id) }
-        getSource() { return { setData: () => Promise.resolve() } }
+        getSource(id: string) { return { setData: (data: { features: typeof maps.lines }) => { this.show(id, data); return Promise.resolve() } } }
         remove() { maps.removed++ }
     }
     class Marker {
@@ -70,6 +71,10 @@ function show(body: unknown) {
 const pins = () => maps.markers.filter(x => x.element.classList.contains('course-pin'))
 const runner = () => maps.markers.find(x => x.element.classList.contains('course-runner'))
 
+// how much is hidden of the chart that's ahead of them, from the left, and of what they've done, from the right
+const chartParts = () => Array.from(document.querySelectorAll<SVGElement>('.course-chart svg')).map(x =>
+    Math.max(...x.style.clipPath.match(/[\d.]+/g)!.map(Number)))
+
 describe("a person's course", () => {
     it('shows where they might be while they are on it', async () => {
         installMockEventSource()
@@ -82,6 +87,15 @@ describe("a person's course", () => {
         expect(maps.layers).toEqual(['course-edge', 'course-line', 'course-labels'])
         expect(pins().map(x => x.popup)).toEqual(['Start', 'Aid 1 - 1.00 km - 05:00.0', 'Finish - 5.00 km'])
         expect(pins().map(x => x.element.classList.contains('course-pin-passed'))).toEqual([false, true, false])
+        // the part they've been on is drawn over the course, up to where they are
+        expect(maps.lines.map(x => x.properties.color)).toEqual(['#dc2828', '#1f5fbf'])
+        expect(maps.lines[1].geometry.coordinates.pop()).toEqual(runner()!.at)
+        // and so is the elevation
+        const [ahead, done] = chartParts()
+        const at = parseFloat(document.querySelector<HTMLElement>('.course-chart-runner')!.style.left)
+        expect(at).toBeCloseTo(40, 0)
+        expect(ahead).toBeCloseTo(at)
+        expect(done).toBeCloseTo(100 - at)
     })
 
     it('has only the times once they finish, and gets the course once', async () => {
@@ -100,14 +114,10 @@ describe("a person's course", () => {
         expect([0, 1].map(call => (fetchBody(fetch, call) as { course: boolean }).course)).toEqual([true, false])
     })
 
-    it('shows points of interest without making them timing points', async () => {
+    it('leaves out points of interest', async () => {
         show(response(null, { course: { distance_name: '5K', gpx: makeCourse(5000, wpt('Aid 1', { along: 1000, distance: 1000 }) + place('Big Tent', 'water aid', 1, 2)) } }))
         await waitFor(() => expect(pins()).toHaveLength(3))
-        const [tent, ...others] = maps.markers.filter(x => x.element.classList.contains('course-place'))
-        expect(others).toEqual([])
-        expect([tent.at, tent.popup]).toEqual([[2, 1], 'Big Tent\nAid Station, Water'])
-        expect(tent.element).toHaveAccessibleName('Big Tent, Aid Station, Water')
-        expect(maps.markers.indexOf(tent)).toBe(0)
+        expect(maps.markers).toHaveLength(3)
     })
 
     it('shows the course before the race', async () => {
@@ -115,6 +125,8 @@ describe("a person's course", () => {
         expect(await screen.findByText('Course')).toBeInTheDocument()
         await waitFor(() => expect(pins()).toHaveLength(3))
         expect(runner()).toBeUndefined()
+        expect(maps.lines).toHaveLength(1)
+        expect(chartParts()).toEqual([0, 100])
         expect(screen.queryByText(/^Estimate/)).not.toBeInTheDocument()
     })
 
@@ -163,12 +175,14 @@ describe("a person's course", () => {
 
     it('draws the elevation for every time through a loop', async () => {
         const loop = makeCourse(5000, wpt('Loop', { along: 3000, distance: 1000, loop: 1, start: 2000, times: 3 }), '0 100 50 50 20 10')
-        show(response([start, aid, finish], { course: { distance_name: '5K', gpx: loop }, distance: { name: '5K', certification: '', distance_value: 7, distance_unit: 'km' } }))
+        show(response([start, aid, finish], { course: { distance_name: '5K', gpx: loop }, distance: { name: '5K', certification: '', distance_value: 7, distance_unit: 'km' }, segments: [makeSegment('Aid 1', 1000), makeSegment('Finish', 7000)] }))
         const chart = await screen.findByRole('slider', { name: 'Elevation along the course' })
         expect(chart).toHaveAttribute('aria-valuemax', '7000')
-        expect(chart.querySelectorAll('.course-chart-loop')).toHaveLength(3)
-        expect(chart.querySelectorAll('.course-chart-course')).toHaveLength(2)
-        const paths = Array.from(chart.querySelectorAll('.course-chart-line')).map(x => x.getAttribute('d')!)
+        // they've finished
+        expect(chartParts()).toEqual([100, 0])
+        expect(chart.querySelectorAll('.course-chart-done .course-chart-loop')).toHaveLength(3)
+        expect(chart.querySelectorAll('.course-chart-done .course-chart-course')).toHaveLength(2)
+        const paths = Array.from(chart.querySelectorAll('.course-chart-done .course-chart-line')).map(x => x.getAttribute('d')!)
         // they follow each other all the way across
         for (let i = 1; i < paths.length; i++) {
             expect(paths[i].slice(1).split(' L')[0]).toBe(paths[i - 1].split(' L').pop())

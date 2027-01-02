@@ -20,9 +20,23 @@ function localDay(date: Date): string {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Today's date as YYYY-MM-DD in the viewer's time zone. */
-export function todayString(): string {
-    return localDay(new Date());
+/** A date as YYYY-MM-DD in a time zone, or an empty string if it isn't one this browser knows. */
+function dayIn(date: Date, timeZone: string | undefined): string {
+    if (timeZone === undefined || timeZone === '') {
+        return '';
+    }
+    try {
+        // this language writes dates as YYYY-MM-DD
+        return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+    } catch {
+        return '';
+    }
+}
+
+/** Today's date as YYYY-MM-DD in a race's time zone, or the viewer's when it isn't known. */
+export function todayString(timeZone?: string): string {
+    const now = new Date();
+    return dayIn(now, timeZone) || localDay(now);
 }
 
 const HOUR = 60 * 60 * 1000;
@@ -45,10 +59,10 @@ function isOnlyADate(date: Date): boolean {
 }
 
 /**
- * The day an event is on as YYYY-MM-DD, or an empty string if it isn't a date. Times are in the viewer's time zone,
- * but one that's only a date stays on that date, or it'd be the day before for anyone west of the race.
+ * The day an event is on as YYYY-MM-DD, or an empty string if it isn't a date. That's the day where the race is, if its
+ * time zone is known. Otherwise times are in the viewer's time zone, but one that's only a date stays on that date, or it'd be the day before for anyone west of the race.
  */
-export function eventDay(dateTime: string): string {
+export function eventDay(dateTime: string, timeZone?: string): string {
     if (/^\d{4}-\d{2}-\d{2}$/.test(dateTime)) {
         return dateTime;
     }
@@ -56,12 +70,23 @@ export function eventDay(dateTime: string): string {
     if (!/^\d{4}-\d{2}-\d{2}T/.test(dateTime) || isNaN(date.getTime())) {
         return '';
     }
-    return isOnlyADate(date) ? date.toISOString().substring(0, 10) : localDay(date);
+    return dayIn(date, timeZone) || (isOnlyADate(date) ? date.toISOString().substring(0, 10) : localDay(date));
+}
+
+/** The first and last days of an event as YYYY-MM-DD, or empty strings if it doesn't have a date. */
+export function raceDays(dateTime: string, days: number, timeZone?: string): { first: string, last: string } {
+    const first = eventDay(dateTime, timeZone);
+    if (first === '') {
+        return { first, last: '' };
+    }
+    const last = new Date(`${first}T00:00:00Z`);
+    last.setUTCDate(last.getUTCDate() + Math.max(1, days) - 1);
+    return { first, last: last.toISOString().substring(0, 10) };
 }
 
 /** The day an event is on, such as June 5, 2021. */
-const DateString = (dateTime: string) => {
-    const day = eventDay(dateTime);
+const DateString = (dateTime: string, timeZone?: string) => {
+    const day = eventDay(dateTime, timeZone);
     if (day === '') {
         return '';
     }

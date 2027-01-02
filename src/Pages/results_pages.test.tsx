@@ -108,6 +108,48 @@ describe('live updates', () => {
         expect(tinted()).toEqual(['Bea Late'])
     })
 
+    // Clearing results in Chronokeep and sending them again empties the page for a while.
+    it('keeps watching when the results are cleared and sent again', async () => {
+        installMockEventSource()
+        const read = new Date().toISOString()
+        const ann = (finish: boolean) => makeTimeResult({ bib: '1', first: 'Ann', last: 'Early', finish, local_time: read })
+        const bea = makeTimeResult({ person_id: '2', bib: '2', first: 'Bea', last: 'Late', ranking: 2, finish: false, local_time: read })
+        // the first ones sent again can all be people who've finished
+        const sent: TimeResult[][] = [[ann(false)], [], [ann(true)], [ann(true), bea]]
+        let calls = 0
+        routeFetch({ '/results': () => {
+            const results = sent[Math.min(calls++, sent.length - 1)]
+            return new Response(JSON.stringify(makeResultsResponse(results.length > 0 ? { '5K': results } : {})), { status: 200 })
+        } })
+        renderAt('/results/test-race', '/results/:slug/:year?', <Results />)
+        await screen.findByText('Ann Early')
+        await waitFor(() => { expect(MockEventSource.open()).toHaveLength(1) })
+
+        MockEventSource.open()[0].emit('results')
+        await waitFor(() => { expect(screen.queryByText('Ann Early')).not.toBeInTheDocument() })
+        expect(MockEventSource.open()).toHaveLength(1)
+        MockEventSource.open()[0].emit('results')
+        await screen.findByText('Ann Early')
+        expect(MockEventSource.open()).toHaveLength(1)
+        MockEventSource.open()[0].emit('results')
+
+        await screen.findByText('Bea Late')
+        expect(MockEventSource.instances).toHaveLength(1)
+    })
+
+    it.each([[0, 1, 1], [-1, 1, 0], [-1, 2, 1], [1, 1, 0]])('watches without any results on race day (%i days from today, for %i)', async (from, days, streams) => {
+        installMockEventSource()
+        const date = new Date()
+        date.setDate(date.getDate() + from)
+        date.setHours(12, 30, 0, 0)
+        const year = makeYear({ date_time: date.toISOString(), days_allowed: days })
+        renderResults(makeResultsResponse({}, { event_year: year, years: [year] }), '/results/test-race/2020')
+
+        await screen.findByText('Test Race Results')
+        await act(async () => {})
+        expect(MockEventSource.open()).toHaveLength(streams)
+    })
+
     it("doesn't watch once everyone has finished", async () => {
         installMockEventSource()
         liveResults('finished')
@@ -253,6 +295,45 @@ describe('Results page', () => {
             expect(rows[0][rows[0].length - 1]).toBe(shown)
             unmount()
         }
+    })
+
+    describe('people who are still out', () => {
+        const at = (bib: string, last: string, segment: string, seconds: number, ranking: number) => makeTimeResult({
+            person_id: bib, bib, first: 'X', last, segment, location: segment, finish: false, seconds, chip_seconds: seconds, ranking })
+        const segment = (name: string, distance_value: number, distance_unit = 'mi', distance_name = '5K') => ({
+            location: name, distance_name, name, distance_value, distance_unit, gps: '', map_link: '' })
+        const out = [at('1', 'Fourteen', 'Aid A', 7000, 1), at('2', 'Sixteen', 'Aid C', 9000, 5), at('3', 'Late', 'Aid B', 8500, 4), at('4', 'Early', 'Aid B', 8000, 3)]
+        // one is in another unit, and another distance has the same names
+        const segments = [segment('Aid A', 14), segment('Aid B', 15), segment('Aid C', 25.75, 'km'), segment('Aid A', 20, 'mi', '50K')]
+        const show = (sent: unknown, results = out) => {
+            const fetch = routeFetch({ '/results': makeResultsResponse({ '5K': results }), '/segments': sent })
+            renderAt('/results/test-race', '/results/:slug/:year?', <Results />)
+            return fetch
+        }
+        const order = () => tableRows(screen.getByRole('table')).map(row => row[2])
+
+        it('are in order of how far they have gotten, then their places', async () => {
+            show({ segments })
+            await waitFor(() => { expect(order()).toEqual(['X Sixteen', 'X Early', 'X Late', 'X Fourteen']) })
+        })
+
+        it('are in order of who was there first when places are hidden', async () => {
+            show({ segments }, out.map(result => ({ ...result, ranking: 0 })))
+            await waitFor(() => { expect(order()).toEqual(['X Sixteen', 'X Early', 'X Late', 'X Fourteen']) })
+        })
+
+        it.each([[{ segments: null }], [() => new Response('{}', { status: 500 })]])('are still listed without segments', async (sent) => {
+            vi.spyOn(console, 'error').mockImplementation(() => {})
+            const fetch = show(sent)
+            await waitFor(() => { expect(fetch).toHaveBeenCalledTimes(2) })
+            expect(order()).toHaveLength(4)
+        })
+
+        it("don't need segments once everyone has finished", async () => {
+            const fetch = show({ segments }, [makeTimeResult({ bib: '1' })])
+            await screen.findByText('Jane Doe')
+            expect(fetch).toHaveBeenCalledTimes(1)
+        })
     })
 
     it("has no age group to pick for people who don't have one", async () => {
